@@ -30,7 +30,6 @@
       "local": "Local account",
       "microsoft": "Microsoft Account",
       "elyby": "Ely.by account",
-      "frog": "RxClient account",
       "unknown": "Unknown account",
       "addingMs": "Adding a Microsoft Account",
       "alreadyExists": "This account has already been added",
@@ -44,13 +43,23 @@
       "reorderHint": "Drag to reorder",
       "empty": "No profiles yet — add your first nickname below",
       "deleteConfirm": "Click again to delete",
-      "add": "Add"
+      "add": "Add",
+      "enterNick": "Enter a nickname"
     },
     "home": {
       "heroAria": "Artwork for the selected Minecraft version",
       "defaultReleaseTitle": "Tricky Trials",
       "defaultReleaseDescription": "The cinematic scene changes together with the selected Minecraft version.",
-      "offlineReady": "Available offline"
+      "offlineReady": "Available offline",
+      "nickTitle": "What's your in-game name?",
+      "nickText": "Other players see it on servers. You can change it any time.",
+      "nickPlaceholder": "Enter a nickname, e.g. Steve_2009",
+      "nickButton": "Play",
+      "nickHint": "3–16 characters: Latin letters, digits and _",
+      "nickInvalid": "Only Latin letters, digits and _ — 3 to 16 characters",
+      "nickDone": "Hi, {0}!",
+      "nickDoneText": "Nickname saved — pick a version and press Play",
+      "nickFirst": "Enter a nickname first"
     },
     "changelog": {
       "title": "Update history",
@@ -157,6 +166,7 @@
       "added": "Mods added",
       "skipped": "skipped",
       "deleted": "Mod deleted",
+      "deleteFailed": "Could not delete mods",
       "duplicate": "A file with this name already exists",
       "invalidFile": "Invalid JAR",
       "confirmDeleteAll": "Delete all mods for the selected version? This cannot be undone.",
@@ -225,7 +235,8 @@
       "catalogDone": "Mod installed",
       "catalogDeps": "{0} dependencies",
       "catalogNoVersion": "The mod has no build for your game and loader",
-      "catalogFailed": "Could not install the mod"
+      "catalogFailed": "Could not install the mod",
+      "verified": "Verified by Modrinth: the file matches the published one"
     },
     "loading": {
       "progress": "Loading content",
@@ -354,61 +365,6 @@
       },
       "filesFailed": "Could not download the instance files"
     },
-    "servers": {
-      "title": "Servers",
-      "disclaimer": "The launcher developer does not guarantee the quality and integrity of the servers",
-      "ipCopied": "IP copied!",
-      "link": "How to add my server here?",
-      "privacyModeEnabled": "Private",
-      "privacyWarning": "Direct server launch is blocked by privacy mode. Use a VPN/proxy or disable privacy mode.",
-      "catalog": {
-        "subtitle": "Live server catalog with player counts, MOTD and local history",
-        "refresh": "Refresh statuses",
-        "addCustom": "Add server",
-        "filters": "Server filters",
-        "search": "Server name or address",
-        "all": "All",
-        "sort": "Sort",
-        "sortOnlineDesc": "Highest online first",
-        "sortOnlineAsc": "Lowest online first",
-        "sortName": "By name",
-        "noInternet": "The catalog requires an internet connection",
-        "noInternetHint": "Check your connection and try again. RxLaunch keeps the network catalog closed until the status service responds.",
-        "retry": "Try again",
-        "loading": "Checking connection and loading servers…",
-        "empty": "No servers match this filter",
-        "historyHint": "Peak and average are calculated from observations on this PC over 30 days",
-        "customTitle": "Add your server",
-        "customSubtitle": "It will be saved in RxLaunch and synced to Minecraft's server list before launch.",
-        "cancel": "Cancel",
-        "nameLabel": "Name",
-        "addressLabel": "IP or domain",
-        "categoryLabel": "Category",
-        "save": "Add",
-        "graphEmpty": "The chart will appear after several successful measurements",
-        "autoVersion": "Automatic version",
-        "custom": "Custom",
-        "current": "Current",
-        "peak": "Peak",
-        "average": "Average",
-        "graphTitle": "Online history",
-        "measurements": "measurements",
-        "observed": "Observations on this PC",
-        "copy": "Copy",
-        "added": "Added",
-        "addToMinecraft": "Add to game",
-        "play": "Play",
-        "delete": "Delete",
-        "online": "online",
-        "offline": "Offline",
-        "noInternetToast": "No internet connection — the Servers tab is unavailable",
-        "serverAdded": "Server added to Minecraft's list",
-        "syncFailed": "Could not update Minecraft's server list",
-        "invalidAddress": "Check the server IP or domain",
-        "duplicate": "This server is already in the catalog",
-        "customAdded": "Server added to the catalog"
-      }
-    },
     "starter": {
       "configuring": "Assembling the configuration",
       "preparingGame": "Preparing the game for launch",
@@ -421,7 +377,38 @@
       "remaining": "~{0} left",
       "sec": "s",
       "min": "min",
-      "gameFiles": "game files"
+      "gameFiles": "game files",
+      "retrying": "Connection lost — retry {0}/{1}",
+      "netFail": {
+        "title": "Couldn't download game files",
+        "text": "The connection keeps dropping or Mojang's server isn't responding. What's already downloaded is kept — a retry continues from there",
+        "file": "File",
+        "continue": "Launch anyway",
+        "mirror": "Use mirror",
+        "retry": "Retry"
+      },
+      "stopChoice": {
+        "title": "Which client to close?",
+        "all": "Close all"
+      },
+      "busy": "Wait — the previous client is still starting",
+      "memoryLowered": "Low free memory — this client gets {0} MB",
+      "serversSyncFailed": "Could not update Minecraft's server list",
+      "reasons": {
+        "version_name": "The version name has characters Windows does not allow in folder names. Rename the version folder in versions.",
+        "version_missing": "This version's files are missing or damaged. Remove it in the version list and install it again, or pick the regular version with the same loader.",
+        "loader_offline": "The loader server (Fabric, Forge, Quilt) does not answer and this version is not downloaded yet. Check your connection and try again.",
+        "bad_request": "The launcher could not read the selected version. Pick it again in the version list.",
+        "horizon_offline": "Horizon is not downloaded yet and GitHub does not answer. Check your connection and try again.",
+        "horizon_download": "Could not download or verify the Horizon build. Try again a bit later.",
+        "horizon_prepare": "Horizon could not prepare the game files. The console shows why; launching again usually helps."
+      }
+    },
+    "horizon": {
+      "checking": "Checking Horizon",
+      "unpacking": "Unpacking Horizon",
+      "preparing": "Preparing Horizon (a few minutes the first time)",
+      "updated": "Horizon updated"
     },
     "updater": {
       "available": "New update available",
@@ -429,7 +416,26 @@
       "ready": "After restarting the launcher, the update will be installed",
       "deferred": "The update will install after Minecraft closes so your statistics are not lost",
       "changelog": "List of changes",
-      "install": "Install"
+      "install": "Restart and update",
+      "availableVersion": "Version {0} is out",
+      "availableText": "The update is {0} MB",
+      "progress": "Downloading: {0} of {1} MB · {2}%",
+      "failed": "The connection dropped — we will continue where it stopped",
+      "whatsNew": "What's new",
+      "download": "Download",
+      "newVersion": "New RxLauncher version",
+      "size": "Size",
+      "inBackground": "Downloading in the background",
+      "inBackgroundText": "Keep playing — once it is downloaded, the launcher will offer to restart.",
+      "dialogTitle": "Version {0} is out",
+      "dialogText": "A new RxLauncher version is ready to download. Settings, accounts and packs are kept.",
+      "autoDownload": "Download updates automatically",
+      "autoDownloadText": "Updates download in the background as soon as they are out",
+      "later": "Later",
+      "ok": "Got it",
+      "restartInstall": "Restart and update",
+      "readyTitle": "Version {0} is downloaded",
+      "readyText": "The update is verified by the RxLauncher signature. Restart the launcher to install it — it takes a few seconds."
     },
     "settings": {
       "title": "Settings",
@@ -485,6 +491,16 @@
         "stripPasswords": {
           "title": "Do not keep passwords in history",
           "description": "Login commands with a password (/l, /login, /reg, /register, /changepassword) are removed from command_history.txt right away, even while the game is running. Works together with anti-theft"
+        },
+        "rxCapes": {
+          "title": "RxLauncher capes in game",
+          "description": "Show your cape and other RxLauncher players' capes. Create or draw your own cape (Player+) on rxlauncher.xyz",
+          "site": "My cape on the site"
+        },
+        "horizon": {
+          "title": "Horizon Rust client (experimental)",
+          "description": "Adds \"Horizon 26.3\" to the version list: Minecraft rewritten in Rust, faster world loading, no Java in game. The first launch downloads ~80 MB of client and ~0.5 GB of game files and prepares them in a few minutes. Fabric/Forge mods don't work in it; it joins 1.20.2–26.3 servers, but compatibility is not complete.",
+          "project": "Horizon on GitHub"
         }
       },
       "java": {
@@ -564,8 +580,6 @@
             "settings": "Settings",
             "instances": "Instances",
             "mods": "Mods",
-            "skins": "Skins",
-            "servers": "Servers",
             "statistics": "Statistics",
             "screenshots": "Screenshots",
             "console": "Console",
@@ -573,6 +587,10 @@
             "together": "Together",
             "friends": "Friends"
           }
+        },
+        "mediaIsland": {
+          "title": "Spotify island",
+          "description": "When music plays in Spotify, a capsule with the song's lyrics appears at the top of the launcher (like Dynamic Island on iPhone). Hover to see the title and artist. Lyrics come from the open LRCLIB service"
         }
       },
       "startup": {
@@ -630,16 +648,20 @@
           "title": "Rx performance mode",
           "description": "Adds a tuned JVM profile to reduce freezes and improve frame stability."
         },
-        "rxClientLobbyMode": {
-          "title": "Rx Client Lobby (In-Game, 1.21.4)",
-          "description": "Adds the Rx Client menu inside Minecraft (SinglePlayer/MultiPlayer/ALT manager/Discord/Telegram). Works on 1.21.4."
-        },
         "downloadSource": {
           "title": "Download source",
           "description": "Where Minecraft files come from. \"Auto\" uses Mojang servers and switches to a mirror if they do not respond",
           "auto": "Auto (Mojang + mirror)",
           "official": "Mojang only",
           "mirror": "Mirror first"
+        },
+        "autoDownloadUpdates": {
+          "title": "Download updates automatically",
+          "description": "New launcher versions download in the background; you install them with a button"
+        },
+        "ramSaverMode": {
+          "title": "Save RAM",
+          "description": "Java returns memory the game isn't using to the system, shrinks the heap after garbage collection and stores identical strings once. The game starts with 512 MB and takes more only when needed — useful with 8 GB of RAM and several clients running"
         }
       },
       "about": {
@@ -713,7 +735,16 @@
         "count_screenshots": "Screenshots: {0}",
         "count_servers": "New servers: {0}",
         "count_accounts": "New nicknames: {0}",
-        "count_cache": "Files: {0}"
+        "count_cache": "Files: {0}",
+        "instanceTitle": "Pack “{0}”",
+        "instanceText": "A new RxLauncher pack will be created: {0}. The checked items are copied into it and mods are scanned for stealers right away. The original pack stays as it is.",
+        "instanceButton": "Create pack",
+        "instanceDone": "Pack “{0}” is ready and selected",
+        "pickInstance": "Which pack to import?",
+        "firstRunTitle": "Moving from TLauncher or TL Legacy?",
+        "firstRunText": "We'll bring over worlds, mods, resource packs, shaders, game settings, servers and accounts. Your old launcher stays untouched — pick where to move from",
+        "firstRunLater": "Not now",
+        "firstRunHint": "You can move everything any time: Settings → Import"
       }
     },
     "flymenu": {
@@ -721,8 +752,6 @@
       "settings": "Settings",
       "packs": "Modpacks",
       "mods": "Mods",
-      "skins": "Skins",
-      "servers": "Servers",
       "statistics": "Statistics",
       "console": "Console",
       "folder": "Game folder",
@@ -760,74 +789,6 @@
       "deleted": "Screenshot moved to the Recycle Bin",
       "deleteFailed": "Could not delete the screenshot"
     },
-    "skins": {
-      "title": "Player skins",
-      "subtitle": "Find a Java skin by nickname and inspect it in 3D",
-      "searchPlaceholder": "Minecraft player nickname",
-      "search": "Search",
-      "preview": "3D skin preview",
-      "defaultName": "Steve",
-      "previewUnavailable": "3D is unavailable — showing the texture",
-      "loading": "Finding skin",
-      "loadingHint": "Checking the Mojang profile and downloading its texture",
-      "previewHint": "Drag to rotate, use the wheel to zoom",
-      "models": {
-        "classic": "Classic",
-        "slim": "Slim"
-      },
-      "selectedSkin": "Selected skin",
-      "cached": "Cached",
-      "profileId": "Profile UUID",
-      "model": "Model",
-      "updated": "Updated",
-      "download": "Download PNG",
-      "apply": "Use in profile",
-      "reset": "Show Steve",
-      "applyHint": "Applying changes the profile avatar inside RxLauncher. Licensed servers use the skin attached to your game account.",
-      "readyTitle": "Skin search is ready",
-      "readyHint": "Enter a Minecraft Java Edition player nickname",
-      "recent": "Recent searches",
-      "recentHint": "Up to eight recently found profiles",
-      "clearRecent": "Clear",
-      "emptyRecent": "Found players will appear here",
-      "invalidNicknameTitle": "Invalid nickname",
-      "invalidNickname": "Use 2–16 Latin letters, digits or underscores",
-      "notFoundTitle": "Skin not found",
-      "notFoundHint": "Check the nickname — standard Steve is shown",
-      "foundTitle": "Skin found",
-      "foundHint": "The texture is ready to download or use in the launcher",
-      "foundCacheHint": "A verified local copy is shown",
-      "errorTitle": "Search error",
-      "lookupError": "Could not load the skin. Check your connection and try again",
-      "downloadedTitle": "Texture saved",
-      "downloadedHint": "The PNG was saved to the selected folder",
-      "appliedTitle": "Profile avatar updated",
-      "appliedHint": "The selected launcher profile now displays this skin",
-      "noAccountTitle": "No profile selected",
-      "noAccountHint": "Select a player profile in the top bar first",
-      "actionErrorTitle": "Action failed",
-      "applyError": "Could not apply the skin to the selected profile",
-      "exportError": "Could not save the PNG texture",
-      "errors": {
-        "invalid_nickname": "The nickname must contain 2–16 Latin letters, digits or _",
-        "not_found": "No player with this nickname was found",
-        "offline": "There is no internet connection",
-        "network_error": "Could not connect to Minecraft services",
-        "rate_limited": "Too many requests. Try again shortly",
-        "service_unavailable": "Minecraft services are temporarily unavailable",
-        "invalid_response": "Minecraft returned an invalid response",
-        "invalid_signature": "The profile authenticity could not be verified",
-        "invalid_texture": "The skin texture is damaged or has an invalid format",
-        "timeout": "Minecraft services took too long to respond",
-        "no_active_account": "Select a player profile first",
-        "unsupported_account": "This profile type does not support a local avatar",
-        "cache_miss": "The skin is no longer cached. Search for it again",
-        "apply_failed": "Could not save the skin for the selected profile",
-        "export_failed": "Could not write the PNG to the selected folder",
-        "untrusted_sender": "The launcher security system rejected the request",
-        "unknown": "Unknown error. Please try again"
-      }
-    },
     "flyout": {
       "account": "ACCOUNT",
       "version": "GAME VERSION",
@@ -835,7 +796,8 @@
       "stop": "Stop",
       "cancel": "Cancel",
       "selectAccount": "Select a player profile first",
-      "selectVersion": "Select a game version first"
+      "selectVersion": "Select a game version first",
+      "stopMany": "Close ({0})"
     },
     "versions": {
       "releases": "Release versions",
@@ -874,52 +836,6 @@
       "deleted": "Version moved to the Recycle Bin",
       "errDelete": "Could not delete the version"
     },
-    "versionsPosters": [
-      {
-        "version": "1.21",
-        "description": "Tricky Trials"
-      },
-      {
-        "version": "1.20",
-        "description": "Trails & Tales"
-      },
-      {
-        "version": "1.19",
-        "description": "The Wild Update"
-      },
-      {
-        "version": "1.18",
-        "description": "Caves & Cliffs (part 2)"
-      },
-      {
-        "version": "1.17",
-        "description": "Caves & Cliffs (part 1)"
-      },
-      {
-        "version": "1.16",
-        "description": "Nether Update"
-      },
-      {
-        "version": "1.15",
-        "description": "Buzzy Bees"
-      },
-      {
-        "version": "1.14",
-        "description": "Village & Pillage"
-      },
-      {
-        "version": "1.13",
-        "description": "The Aquatic Update"
-      },
-      {
-        "version": "1.12",
-        "description": "Color World"
-      },
-      {
-        "version": "1.11",
-        "description": "Exploration Update"
-      }
-    ],
     "units": {
       "size1": [
         "KB",
@@ -944,41 +860,9 @@
       "mb": "MB",
       "gb": "GB"
     },
-    "rxAuth": {
-      "login": {
-        "title": "Login | RxID"
-      },
-      "register": {
-        "title": "Registration | RxID",
-        "repeatPassword": "Enter password again",
-        "go": "Create an account!",
-        "success": {
-          "title": "Registration successful!",
-          "description": "Done, you have created an account!",
-          "button": "Alright"
-        }
-      },
-      "goRegister": "I don't have an account",
-      "goLogin": "I already have an account",
-      "errors": {
-        "WRONG_CREDENTIALS": "Invalid login or password",
-        "PNG_REQUIRED": "Required to select a PNG file",
-        "FILE_BITMAP_TOO_BIG": "The file is too large or too large",
-        "UNKNOWN": "An error occurred while performing the action",
-        "ALREADY_EXISTS": "This user already exists, please select a different nickname"
-      },
-      "skin": {
-        "title": "Customizing the appearance",
-        "skin": "Skin",
-        "cape": "Cloak"
-      },
-      "useButton": "RxSkins skin system",
-      "fieldsError": "Fields are not filled in/filled in incorrectly",
-      "passwordsComp": "Passwords don't match"
-    },
     "console": {
       "title": "Console",
-      "subtitle": "Launcher and game events appear here instantly",
+      "subtitle": "The game log while it runs, the launcher log and past launches",
       "live": "Live",
       "search": "Search log",
       "all": "All events",
@@ -990,7 +874,26 @@
       "clear": "Clear view",
       "openDir": "Open logs folder",
       "copy": "Copy log",
-      "copied": "Log copied successfully!"
+      "copied": "Log copied successfully!",
+      "source": "Which log to show",
+      "sort": "Sort past launches",
+      "sortNew": "Newest first",
+      "sortOld": "Oldest first",
+      "sortCrash": "Crashes first",
+      "sortVersion": "By version",
+      "sortLong": "Longest first",
+      "now": "Now",
+      "launcherLog": "Launcher",
+      "history": "Past launches",
+      "archived": "Saved log",
+      "crashed": "crashed",
+      "exitOk": "Game closed normally",
+      "exitCode": "Exit code {0}",
+      "hoursShort": "h",
+      "stopClient": "Close client",
+      "empty": "Nothing here yet",
+      "deleteTitle": "Delete this launch's log?",
+      "delete": "Delete"
     },
     "selectWorld": {
       "title": "Choose a world",
@@ -1051,7 +954,8 @@
       "installMod": "Install",
       "installing": "Installing…",
       "installed": "Installed",
-      "installFailed": "Could not install automatically"
+      "installFailed": "Could not install automatically",
+      "disableRelaunch": "Disable and start again"
     },
     "instances": {
       "title": "Instances",
@@ -1199,6 +1103,8 @@
       "disableDangerous": "Disable dangerous",
       "more": "and {0} more",
       "failed": "Couldn't scan mods",
+      "incomplete": "The scan could not read all of the mod data.",
+      "disableFailed": "Some selected mods could not be disabled.",
       "noMods": "This version has no mods",
       "cleanTitle": "Nothing suspicious",
       "cleanText": "Mods scanned: {0}. No signs of stealers (Discord webhooks, Discord and Telegram bots, token or password theft) found.",
@@ -1263,7 +1169,21 @@
         "steam": "Steam",
         "screenCapture": "screenshots",
         "session": "the Minecraft session"
-      }
+      },
+      "installTitle": "Dangerous mod",
+      "installText": "Dangerous files: {0}. They look like stealers: they can steal accounts, Discord tokens and passwords. Better not to install them.",
+      "suspectTitle": "Suspicious mods",
+      "suspectText": "Suspicious mods: {0}. These files are not on Modrinth, so the check is stricter. If you know where a mod comes from, you can trust it.",
+      "suspectInstallText": "Suspicious files: {0}. They are not on Modrinth, so the check is stricter. Install only if you know where the mod comes from.",
+      "installNone": "Install nothing",
+      "installAnyway": "I trust them — install",
+      "installOthers": "Install the rest",
+      "installSkip": "Don't install",
+      "installBlocked": "The mod was not installed: the check found signs of a stealer",
+      "packDangerTitle": "The pack has dangerous mods",
+      "packSuspectTitle": "The pack has suspicious mods",
+      "packText": "“{0}” is installed, but the check found mods with signs of a stealer: {1}. Better disable them.",
+      "packKeep": "Keep them"
     },
     "launchCheck": {
       "title": "Some mods have problems",
@@ -1461,7 +1381,12 @@
         "needPassword": "Set a password first, or you will not be able to log in",
         "discordTaken": "This Discord is already linked to another account",
         "badSettings": "Invalid setting",
-        "badCode": "Could not send the setup"
+        "badCode": "Could not send the setup",
+        "notOnServer": "You can invite friends while you are playing on a server",
+        "friendOffline": "Your friend is offline",
+        "notFriend": "This player is not on your friends list",
+        "badShare": "This can't be sent",
+        "shareLimit": "Your friend already has many unopened items"
       },
       "onSite": "Account on the website",
       "onSiteText": "rxlauncher.xyz/account — profile, password and nickname",
@@ -1523,6 +1448,10 @@
         "used": "active {0}",
         "logoutAll": "Log out everywhere",
         "logoutAllText": "{0} will have to log in again on every device.",
+        "cape": "Cape",
+        "capeDelete": "Delete cape",
+        "capeDeleteText": "The cape of {0} and its linked game nicknames will be removed. The player can upload a new one.",
+        "capeDeleted": "Cape deleted",
         "loggedOutAll": "Sessions ended",
         "minutesShort": "{0} min",
         "hoursShort": "{0} h {1} min",
@@ -1591,7 +1520,38 @@
         "nobody": "Nobody",
         "friends": "All friends",
         "selected": "Selected"
-      }
+      },
+      "invite": "Invite to {0}",
+      "inviteSent": "Invite sent",
+      "inviteTitle": "{0} invites you to play",
+      "inviteText": "Server {0}. The invite is valid for 10 minutes.",
+      "inviteToast": "{0} invites you to a server",
+      "send": "Send a pack or a mod",
+      "sendTitle": "Send to {0}",
+      "sendText": "Your friend gets it even if they are offline now — the launcher shows a notification.",
+      "sendPack": "A pack",
+      "sendPackText": "Modrinth mods, resource packs and shaders — your friend installs it in one click",
+      "sendMod": "A mod",
+      "sendModText": "Recommend a mod from the current version",
+      "sendPackTitle": "Which pack to send to {0}?",
+      "sendModTitle": "Which mod to recommend to {0}?",
+      "sendModHint": "Only Modrinth mods can be sent — so your friend gets a verified file.",
+      "instance": "pack",
+      "version": "version",
+      "nothingToSend": "Nothing to send yet — install a version or a pack",
+      "noModrinthMods": "This version has no Modrinth mods",
+      "sent": "Sent",
+      "sharesTitle": "From friends",
+      "sharePackFrom": "{0} sent a pack",
+      "shareModFrom": "{0} recommends a mod",
+      "sharePackToast": "{0} sent you a pack",
+      "shareModToast": "{0} recommends a mod",
+      "shareOpen": "View",
+      "shareInstall": "Install",
+      "shareDrop": "Remove",
+      "modFallback": "Mod",
+      "shareModTitle": "Install “{0}”?",
+      "shareModText": "Recommended by {0}. It goes into {1} and is scanned for stealers first."
     },
     "feed": {
       "kinds": {
@@ -1605,6 +1565,119 @@
       "recommended": "Recommended",
       "recommendedPacks": "Recommended",
       "allPacks": "All modpacks"
+    },
+    "network": {
+      "offlineTitle": "No internet — offline mode",
+      "offlineText": "You can play versions and packs that are already downloaded. Catalogs and updates come back with the connection.",
+      "onlineTitle": "Back online"
+    },
+    "achievements": {
+      "title": "Achievements",
+      "yearForms": "year|years|years",
+      "playName": "{0} hours played",
+      "playText": "Play {0} hours with RxLauncher",
+      "playShort": "{0} h",
+      "ageName": "Account is {0} old",
+      "ageText": "Your RxLauncher account is {0} old",
+      "admin_thanks": "Thanks from the admin",
+      "admin_thanksText": "Special thanks from the RxLauncher team",
+      "admin_thanksShort": "Thanks",
+      "tester_plus": "Tester+",
+      "tester_plusText": "Helped find and fix important bugs",
+      "tester_plusShort": "Tester+",
+      "tester": "Tester",
+      "testerText": "Tests new RxLauncher versions",
+      "testerShort": "Tester",
+      "unlocked": "New achievement!",
+      "got": "Unlocked",
+      "gotAt": "Unlocked",
+      "locked": "Not unlocked yet",
+      "progress": "Progress",
+      "progressText": "{0} of {1} h",
+      "byAdmin": "Given by an administrator"
+    },
+    "mediaIsland": {
+      "paused": "Paused"
+    },
+    "profiles": {
+      "peopleTitle": "People",
+      "peopleText": "All RxLauncher players",
+      "search": "Search by nickname",
+      "more": "Show more",
+      "peopleCount": "Players: {0}",
+      "myProfile": "My profile",
+      "needAccount": "Sign in to your RxLauncher account",
+      "hours": "{0} h",
+      "online": "Online",
+      "friend": "Friend",
+      "private": "Friends only",
+      "accept": "Accept request",
+      "requested": "Request sent",
+      "add": "Add friend",
+      "edit": "Edit",
+      "adminEdit": "Edit (admin)",
+      "hiddenTitle": "Profile is hidden",
+      "hiddenText": "Only this player's friends can see it",
+      "playingNow": "Playing now",
+      "noBio": "Tell others about yourself — press “Edit”",
+      "playTime": "played",
+      "since": "member since",
+      "friends": "friends",
+      "achievements": "achievements",
+      "adminNote": "You are editing someone else's profile as an administrator",
+      "avatar": "Avatar",
+      "avatarHint": "A square image; the rest is cropped",
+      "upload": "Upload",
+      "remove": "Remove",
+      "banner": "Banner",
+      "bannerHint": "A wide 3:1 image above the profile",
+      "bannerPlus": "Banners are for Player+",
+      "bio": "About",
+      "bioPlaceholder": "A few words about yourself: where you play, what you like…",
+      "privateTitle": "Only friends can see my profile",
+      "privateText": "Others see just your nickname and avatar, and you won't show up in people search",
+      "adminBadges": "Admin awards",
+      "save": "Save",
+      "saved": "Profile saved",
+      "avatarSaved": "Avatar updated",
+      "bannerSaved": "Banner updated",
+      "badImage": "Couldn't open the image",
+      "requestSent": "Friend request sent",
+      "nowFriends": "You are now friends",
+      "you": "That's you",
+      "nobody": "Nobody found"
+    },
+    "tray": {
+      "open": "Open RxLauncher",
+      "stop": "Close the game",
+      "launch": "Launch"
+    },
+    "eula": {
+      "title": "User agreement",
+      "text": "To use RxLauncher, accept the user agreement and the privacy policy. Both documents open with the buttons below.",
+      "eula": "Agreement",
+      "privacy": "Privacy",
+      "accept": "I accept",
+      "exit": "Quit"
+    },
+    "microsoft": {
+      "title": "Microsoft account",
+      "intro": "Open the Microsoft sign-in page and enter the code {0} — it is already copied. The launcher never sees your password",
+      "waiting": "Waiting for confirmation. Enter the code {0} on the page that opened and sign in to your Microsoft account",
+      "open": "Open the sign-in page",
+      "openAgain": "Open the page again",
+      "checking": "Checking the Minecraft licence…",
+      "notConfigured": "Microsoft sign-in is not connected yet",
+      "declined": "Sign-in was cancelled on the Microsoft page",
+      "expired": "The sign-in code expired — start again",
+      "no_xbox": "This Microsoft account has no Xbox profile. Create one at xbox.com and sign in again",
+      "region": "Xbox Live is not available in this account's country",
+      "adult": "This account needs age verification at xbox.com",
+      "child": "A child account must be added to a family by an adult (account.microsoft.com/family)",
+      "no_game": "This account does not own Minecraft: Java Edition",
+      "app_not_approved": "Microsoft sign-in is not approved for RxLauncher yet. Try again later",
+      "relogin": "Sign in to the Microsoft account again",
+      "unavailable": "The sign-in service is unavailable. Check your connection and try again"
     }
   }
 }

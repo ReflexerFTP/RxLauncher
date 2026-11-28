@@ -86,28 +86,8 @@ class RxVersionsManager {
     }
 
     static getOptiFineFallbackPaths = () => {
-        const candidates = [];
-
-        try {
-            const appRoot = path.dirname(require.resolve("./../package.json"));
-            candidates.push(path.join(appRoot, "web", "assets", "data", "optifine-fallback.json"));
-        } catch (_) {}
-
-        if (typeof __dirname === "string") {
-            candidates.push(path.join(__dirname, "assets", "data", "optifine-fallback.json"));
-            candidates.push(path.join(__dirname, "web", "assets", "data", "optifine-fallback.json"));
-        }
-
-        if (typeof process !== "undefined" && process.resourcesPath) {
-            candidates.push(path.join(process.resourcesPath, "app.asar", "web", "assets", "data", "optifine-fallback.json"));
-            candidates.push(path.join(process.resourcesPath, "app", "web", "assets", "data", "optifine-fallback.json"));
-        }
-
-        if (typeof process !== "undefined" && typeof process.cwd === "function") {
-            candidates.push(path.join(process.cwd(), "web", "assets", "data", "optifine-fallback.json"));
-        }
-
-        return [...new Set(candidates)];
+        // Файлы интерфейса на диске (resources\web рядом с exe, см. tauri/build-ui.cjs)
+        return typeof __dirname === "string" ? [path.join(__dirname, "assets", "data", "optifine-fallback.json")] : [];
     }
 
     static normalizeOptiFineEntry = (version, entry) => {
@@ -539,6 +519,9 @@ class RxVersionsManager {
             });
         })
 
+        // Horizon (Minecraft на Rust) — если включён в настройках
+        if (typeof RxHorizon !== "undefined" && RxHorizon.isEnabled()) resultList.push(RxHorizon.entry());
+
         // Установленные версии показываем всегда, даже если сервер их не вернул
         const listedIds = new Set(resultList.map(item => item.id));
         RxVersionsManager.getInstalledVersionEntries().forEach(entry => {
@@ -582,6 +565,8 @@ class RxVersionsManager {
                 return `${MESSAGES.versions.pack} ${packData.displayName}`;
             case "custom":
                 return parsed.name;
+            case "horizon":
+                return `Horizon ${parsed.name}`;
             default:
                 displayType = MESSAGES.commons.version;
                 break;

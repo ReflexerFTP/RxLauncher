@@ -59,9 +59,10 @@ const {RxCollector, RxHttp, RxImport, RxCurseForge, RxDownloader} = context;
         // Ely.by отдаёт свои xuid/clientId, а не токены
         assert.match(read("web/js/RxElybyManager.js"), /meta: \{type: "mojang", xuid: "0", clientId: "0"\}/);
         assert.match(read("web/js/RxLaunchConfigurator.js"), /RxCollector\.addSecrets\(resultConfig\.authorization\.access_token, resultConfig\.authorization\.client_token\)/);
-        // MCLC подставляет meta.xuid/meta.clientId, только если их нет — берёт токены (поэтому meta обязательна)
-        const handler = fs.readFileSync(path.join(root, "node_modules/minecraft-launcher-core/components/handler.js"), "utf8");
-        assert.match(handler, /'\$\{auth_xuid\}': this\.options\.authorization\.meta\.xuid \|\|/);
+        // Ядро (game.rs) берёт xuid и clientId только из meta и никогда не подставляет вместо них токены
+        const core = fs.readFileSync(path.join(root, "src-tauri/src/game.rs"), "utf8");
+        assert.match(core, /values\.insert\("auth_xuid", str_of\(&meta, "xuid"\)\.unwrap_or\("0"\)/);
+        assert.match(core, /values\.insert\("clientid", str_of\(&meta, "clientId"\)\.unwrap_or\("0"\)/);
 
         // ---------- RX-03: DNS-имя, ведущее в локальную сеть, при загрузке сборки не открывается ----------
         assert.equal(safety.isLocalAddress("127.0.0.1"), true);
@@ -70,18 +71,21 @@ const {RxCollector, RxHttp, RxImport, RxCurseForge, RxDownloader} = context;
         assert.equal(safety.isLocalAddress("1.1.1.1"), false);
         const blocked = await new Promise(resolve => safety.safeLookup("localhost", {}, error => resolve(error)));
         assert.equal(blocked?.code, "ELOCALADDRESS");
-        // через RxHttp: с политикой URL (данные сборки) — отказ при соединении, без политики (наши запросы) — работает
-        await assert.rejects(RxHttp.open(`http://localhost:${port}/file`, {urlPolicy: () => {}}), /local network/);
-        const plain = await RxHttp.open(`http://localhost:${port}/file`, {});
-        plain.stream.resume();
-        assert.equal(plain.status, 200);
+        // RxHttp в ветке Tauri работает через Rust-ядро — эти проверки там в src-tauri/src/tests.rs
+        if (typeof window !== 'undefined') {
+            // через RxHttp: с политикой URL (данные сборки) — отказ при соединении, без политики (наши запросы) — работает
+            await assert.rejects(RxHttp.open(`http://localhost:${port}/file`, {urlPolicy: () => {}}), /local network/);
+            const plain = await RxHttp.open(`http://localhost:${port}/file`, {});
+            plain.stream.resume();
+            assert.equal(plain.status, 200);
 
-        // ---------- RX-04: заявленный размер — жёсткий предел, общий бюджет загрузки ----------
-        await assert.rejects(RxHttp.download(`http://127.0.0.1:${port}/file`, path.join(temp, "dl", "one.bin"), {expectedSize: 1}), /size limit|Size mismatch/);
-        assert.ok(!fs.existsSync(path.join(temp, "dl", "one.bin")), "oversized file is not kept");
-        await assert.rejects(RxHttp.download(`http://127.0.0.1:${port}/file`, path.join(temp, "dl", "two.bin"), {expectedSize: 200 * 1024}), /Incomplete|Size mismatch/);
-        const ok = await RxHttp.download(`http://127.0.0.1:${port}/file`, path.join(temp, "dl", "three.bin"), {expectedSize: 128 * 1024});
-        assert.equal(ok.bytes, 128 * 1024);
+            // ---------- RX-04: заявленный размер — жёсткий предел, общий бюджет загрузки ----------
+            await assert.rejects(RxHttp.download(`http://127.0.0.1:${port}/file`, path.join(temp, "dl", "one.bin"), {expectedSize: 1}), /size limit|Size mismatch/);
+            assert.ok(!fs.existsSync(path.join(temp, "dl", "one.bin")), "oversized file is not kept");
+            await assert.rejects(RxHttp.download(`http://127.0.0.1:${port}/file`, path.join(temp, "dl", "two.bin"), {expectedSize: 200 * 1024}), /Incomplete|Size mismatch/);
+            const ok = await RxHttp.download(`http://127.0.0.1:${port}/file`, path.join(temp, "dl", "three.bin"), {expectedSize: 128 * 1024});
+            assert.equal(ok.bytes, 128 * 1024);
+        }
         assert.throws(() => RxDownloader.assertBudget([1, 2, 3].map(i => ({path: path.join(temp, `big${i}`), size: 12 * 1024 ** 3}))), /too large/);
         assert.throws(() => RxDownloader.assertBudget([{path: path.join(temp, "neg"), size: -5}]), /Invalid download size/);
         assert.ok(RxDownloader.assertBudget([{path: path.join(temp, "small"), size: 1024}, {path: path.join(temp, "nosize")}]) >= 1024);

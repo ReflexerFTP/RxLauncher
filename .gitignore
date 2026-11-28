@@ -39,3 +39,13 @@ site/
 server/
 
 bot/
+
+# Tauri: сгенерированный интерфейс и сборка
+dist-tauri/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/resources/
+tauri/.deps/
+
+# Заметки о версиях для сайта (tauri/export-patchnotes.cjs)
+/patchnotes.json

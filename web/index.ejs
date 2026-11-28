@@ -24,6 +24,7 @@
     <link href="./css/animate.min.css" rel="stylesheet">
 
     <script type="application/x-rx-script" src="./js/RxConsoleUI.js"></script>
+    <script type="application/x-rx-script" src="./js/RxGameLogs.js"></script>
     <script type="application/x-rx-script" src="./js/RxCollector.js"></script>
     <script type="application/x-rx-script" src="./js/RxTranslator.js"></script>
     <script type="application/x-rx-script">RxTranslator.loadCurrentLanguageToGlobalVariable()</script>
@@ -39,8 +40,10 @@
     <script type="application/x-rx-script" src="./js/RxCrashAnalyzer.js"></script>
     <script type="application/x-rx-script" src="./js/RxCrashUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxElybyManager.js"></script>
+    <script type="application/x-rx-script" src="./js/RxMicrosoft.js"></script>
     <script type="application/x-rx-script" src="./js/RxFlyout.js"></script>
     <script type="application/x-rx-script" src="./js/RxJavaManager.js"></script>
+    <script type="application/x-rx-script" src="./js/RxHorizon.js"></script>
     <script type="application/x-rx-script" src="./js/RxLaunchConfigurator.js"></script>
     <script type="application/x-rx-script" src="./js/RxModals.js"></script>
     <script type="application/x-rx-script" src="./js/RxModMeta.js"></script>
@@ -54,9 +57,8 @@
     <script type="application/x-rx-script" src="./js/RxStatisticsUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxRequests.js"></script>
     <script type="application/x-rx-script" src="./js/RxMinecraftServers.js"></script>
-    <script type="application/x-rx-script" src="./js/RxServersUI.js"></script>
-    <script type="application/x-rx-script" src="./js/RxSkinBrowserUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxStarter.js"></script>
+    <script type="application/x-rx-script" src="./js/RxTray.js"></script>
     <script type="application/x-rx-script" src="./js/RxTests.js"></script>
     <script type="application/x-rx-script" src="./js/RxThemes.js"></script>
     <script type="application/x-rx-script" src="./js/RxToasts.js"></script>
@@ -74,10 +76,14 @@
     <script type="application/x-rx-script" src="./js/RxVersionsUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxWorldsManager.js"></script>
     <script type="application/x-rx-script" src="./js/RxDialog.js"></script>
+    <script type="application/x-rx-script" src="./js/RxEula.js"></script>
+    <script type="application/x-rx-script" src="./js/RxHotkeys.js"></script>
     <script type="application/x-rx-script" src="./js/RxImport.js"></script>
     <script type="application/x-rx-script" src="./js/RxImportUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxCatalog.js"></script>
     <script type="application/x-rx-script" src="./js/RxLaunchCheck.js"></script>
+    <script type="application/x-rx-script" src="./js/RxNetwork.js"></script>
+    <script type="application/x-rx-script" src="./js/RxModrinthVerify.js"></script>
     <script type="application/x-rx-script" src="./js/RxModScan.js"></script>
     <script type="application/x-rx-script" src="./js/RxWorldBackups.js"></script>
     <script type="application/x-rx-script" src="./js/RxWorldsUI.js"></script>
@@ -87,7 +93,11 @@
     <script type="application/x-rx-script" src="./js/RxFriends.js"></script>
     <script type="application/x-rx-script" src="./js/RxFriendsUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxAdminUI.js"></script>
+    <script type="application/x-rx-script" src="./js/RxAchievements.js"></script>
+    <script type="application/x-rx-script" src="./js/RxMediaIsland.js"></script>
+    <script type="application/x-rx-script" src="./js/RxProfiles.js"></script>
     <script type="application/x-rx-script" src="./js/RxFeed.js"></script>
+    <script type="application/x-rx-script" src="./js/RxCapes.js"></script>
     <link href="./css/rx-dialog.css" rel="stylesheet">
 
     <title>RxLauncher</title>
@@ -115,8 +125,6 @@
         <%- include('modals/changelog'); %>
         <%- include('modals/installMods'); %>
         <%- include('modals/mods'); %>
-        <%- include('modals/servers'); %>
-        <%- include('modals/skins'); %>
         <%- include('modals/statistics'); %>
         <%- include('modals/screenshots'); %>
         <%- include('modals/instances'); %>
@@ -141,6 +149,7 @@
 <%- include('modals/elybyLogin'); %>
 <%- include('modals/rxAccount'); %>
 <%- include('modals/rxAdmin'); %>
+<%- include('modals/profile'); %>
 <%- include('modals/crash'); %>
 <%- include('modals/selectWorld'); %>
 <%- include('modals/packManager'); %>
@@ -187,6 +196,7 @@
         // Инициализация менеджера Java
         RxJavaManager.init();
         RxCollector.writeLog("JavaManager initialized");
+        RxHorizon.init();
 
         // Настраиваем кнопку для сбора debug data
         $(document).keyup((e) => {
@@ -202,6 +212,8 @@
             $("html").addClass("noEffects");
         }
 
+        // Окно появляется, когда интерфейс готов: без пустого тёмного окна, анимация видна с первого кадра
+        await RxUI.revealWindow();
         if (!IS_APP_IN_DEV && RxConfig.read("disableStartupAnimation", false) !== true) {
             // Запустить загрузочную анимацию
             RxUI.startLoadScreenAnimation();
@@ -254,6 +266,7 @@
         await RxAccountsManager.refreshElybyProfiles();
         RxAccountsUI.reloadAccountsManager();
         RxAccountsUI.reloadAccountSelect();
+        RxAccountsUI.bindQuickNick();
 
         // Загружаем список версий
         RxVersionsUI.loadVersions();
@@ -266,6 +279,15 @@
         RxAssetsParsers.clearAssetsCache();
 
         loadSettingsUI();
+        RxTray.init();
+        RxHotkeys.init();
+        RxMicrosoft.init();
+
+        // Первый запуск: соглашение, затем предложение перенести всё из TLauncher / TL Legacy
+        if (!IS_APP_IN_TEST) setTimeout(async () => {
+            if (!(await RxEula.ensure())) return;
+            RxImportUI.offerFirstRun().catch(error => RxCollector.writeLog(`Import: first-run offer failed [error=${error?.message || error}]`));
+        }, 1500);
 
         // Начинаем тестирование
         if (IS_APP_IN_TEST) {

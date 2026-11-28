@@ -114,16 +114,15 @@ class RxFlyout {
     // Запустить выбранную версию
     static startSelectedVersion = async () => {
         if (RxAccountsManager.getActiveAccount() === "none") {
+            // Ник вводится прямо на главной — подсвечиваем карточку, а не прячем её за окном аккаунтов
+            await RxModals.switchModal("content");
+            if (RxAccountsUI.shakeNick()) {
+                RxToasts.create(MESSAGES.home.nickFirst, "badge");
+                return false;
+            }
             RxToasts.create(MESSAGES.flyout.selectAccount, "manage_accounts");
             RxAccountsUI.open();
             return false;
-        }
-
-        if (RxConfig.read("rxClientLobbyMode", false) === true) {
-            const rxVersionResolved = await RxLaunchConfigurator.enforceRxClientCompatibleActiveVersion(true);
-            if (rxVersionResolved !== true) {
-                return false;
-            }
         }
 
         let activeVersion = RxVersionsManager.getActiveVersion();

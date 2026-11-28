@@ -185,9 +185,31 @@ class RxAdminUI {
                 <div class="rxad-people">${data.friends.length ? data.friends.map(friend => `<span>${friend.online ? "<i></i>" : ""}${esc(friend.nick)}</span>`).join("") : `<em>${esc(RxAdminUI.t("none"))}</em>`}</div>
                 <div class="rxad-section">${esc(RxAdminUI.t("devices"))} · ${data.sessions.length}</div>
                 <div class="rxad-sessions">${data.sessions.map(item => `<div><span class="material-symbols-outlined">devices</span>${esc(RxAdminUI.t("signedIn").replace("{0}", RxAdminUI.dateTime(item.created)))}<em>${esc(RxAdminUI.t("used").replace("{0}", RxAdminUI.dateTime(item.used)))}</em></div>`).join("") || `<em>${esc(RxAdminUI.t("none"))}</em>`}</div>
+                <div class="rxad-section">${esc(RxAdminUI.t("cape"))}</div>
+                ${user.cape ? `<div class="rxad-cape">
+                    <img alt="" src="${esc(user.cape.url)}"/>
+                    <div><span>${esc(`${user.cape.width}×${user.cape.height} · ${RxAdminUI.dateTime(user.cape.updated)}`)}</span>
+                        <em>${esc([user.nick, ...(user.capeNicks || [])].join(", "))}</em></div>
+                    <button class="transparent" data-admin-cape-delete><span class="material-symbols-outlined">delete</span><span>${esc(RxAdminUI.t("capeDelete"))}</span></button>
+                </div>` : `<em class="rxad-none">${esc(RxAdminUI.t("none"))}</em>`}
+                <div class="rxad-section">${esc(RxAchievements.t("title", "Достижения"))}</div>
+                ${RxAchievements.adminHtml(user.achievements)}
                 <div class="rxad-player-actions">
                     <button class="transparent" data-admin-logout-all ${data.sessions.length ? "" : "disabled"}><span class="material-symbols-outlined">logout</span><span>${esc(RxAdminUI.t("logoutAll"))}</span></button>
                 </div>`);
+            RxAchievements.bindAdmin($pane, id, () => RxAdminUI.openPlayer(id));
+            // Неподобающий плащ: удалить картинку и привязанные ники
+            $pane.find("[data-admin-cape-delete]").on("click", async () => {
+                const confirmed = await RxDialog.confirm({icon: "delete", title: RxAdminUI.t("capeDelete"), text: RxAdminUI.t("capeDeleteText").replace("{0}", user.nick), confirmText: RxAdminUI.t("capeDelete"), danger: true});
+                if (!confirmed) return;
+                try {
+                    await RxAccount.call("admin/cape/delete", {id});
+                    RxToasts.create(RxAdminUI.t("capeDeleted"), "delete", user.nick, "success");
+                    RxAdminUI.openPlayer(id);
+                } catch (error) {
+                    RxToasts.create(RxAccount.errorText(error), "error", "", "error");
+                }
+            });
             $pane.find("[data-admin-logout-all]").on("click", async () => {
                 const confirmed = await RxDialog.confirm({icon: "logout", title: RxAdminUI.t("logoutAll"), text: RxAdminUI.t("logoutAllText").replace("{0}", user.nick), confirmText: RxAdminUI.t("logoutAll")});
                 if (!confirmed) return;
@@ -226,6 +248,8 @@ class RxAdminUI {
             const tile = (value, label, hint = "") => `<div class="rxad-kpi"><b>${esc(value)}</b><span>${esc(label)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</div>`;
             const top = (title, items, value) => {
                 const max = Math.max(1, ...items.map(item => item.v));
+                // Первые пять — так статистика помещается в окно без прокрутки
+                items = items.slice(0, 5);
                 return `<div class="rxad-top"><div class="rxad-section">${esc(title)}</div>${items.length ? items.map(item => `<div class="rxad-top-row"><span>${esc(item.name)}</span><b>${esc(value(item))}</b><i style="width:${Math.max(4, item.v / max * 100)}%"></i></div>`).join("") : `<em>${esc(RxAdminUI.t("noData"))}</em>`}</div>`;
             };
             // Онлайн по часам за 48 часов (максимум за час из замеров раз в 5 минут)
@@ -246,11 +270,11 @@ class RxAdminUI {
                     ${tile(RxAdminUI.hoursText(t.playSeconds), RxAdminUI.t("playTotal"))}
                 </div>
                 <div class="rxad-charts">
-                    <div><div class="rxad-section">${esc(RxAdminUI.t("chartRegistrations"))}</div>${RxAdminUI.bars(stats.registrations.map(item => ({n: item.n, label: dayLabel(item.day), tip: `${dayLabel(item.day)}: ${item.n}`})))}</div>
-                    <div><div class="rxad-section">${esc(RxAdminUI.t("chartActive"))}</div>${RxAdminUI.bars(stats.active.map(item => ({n: item.n, label: dayLabel(item.day), tip: `${dayLabel(item.day)}: ${item.n}`})))}</div>
+                    <div class="rxad-chartbox"><div class="rxad-section">${esc(RxAdminUI.t("chartRegistrations"))}</div>${RxAdminUI.bars(stats.registrations.map(item => ({n: item.n, label: dayLabel(item.day), tip: `${dayLabel(item.day)}: ${item.n}`})))}</div>
+                    <div class="rxad-chartbox"><div class="rxad-section">${esc(RxAdminUI.t("chartActive"))}</div>${RxAdminUI.bars(stats.active.map(item => ({n: item.n, label: dayLabel(item.day), tip: `${dayLabel(item.day)}: ${item.n}`})))}</div>
                 </div>
-                <div class="rxad-section">${esc(RxAdminUI.t("chartOnline"))}</div>
-                ${RxAdminUI.bars(hours.map(hour => ({n: byHour.get(hour) || 0, label: hourLabel(hour), tip: `${hourLabel(hour)}: ${byHour.get(hour) || 0}`})))}
+                <div class="rxad-chartbox"><div class="rxad-section">${esc(RxAdminUI.t("chartOnline"))}</div>
+                ${RxAdminUI.bars(hours.map(hour => ({n: byHour.get(hour) || 0, label: hourLabel(hour), tip: `${hourLabel(hour)}: ${byHour.get(hour) || 0}`})))}</div>
                 <div class="rxad-tops">
                     ${top(RxAdminUI.t("topVersions"), stats.topVersions.map(item => ({name: item.name, v: item.n})), item => item.v)}
                     ${top(RxAdminUI.t("topLoaders"), stats.topLoaders.map(item => ({name: loaders[item.name] || item.name, v: item.n})), item => item.v)}

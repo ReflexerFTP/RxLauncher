@@ -1,13 +1,14 @@
 # RxLauncher
 
-Бесплатный Minecraft-лаунчер с открытым исходным кодом. Любые версии игры, готовые сборки в один клик, моды без поиска по сайтам, проверка модов на стилеры и игра с друзьями.
+Бесплатный Minecraft-лаунчер с открытым исходным кодом. Любые версии игры, готовые сборки в один клик, моды без поиска по сайтам, проверка модов на стилеры, игра с друзьями и даже Minecraft на Rust (Horizon).
 
 ![Главный экран RxLauncher](.github/home.webp)
 
 ## Скачать
 
-- **[RxLauncher для Windows — последний релиз](https://github.com/ReflexerFTP/RxLauncher/releases/latest)** (установщик `RxLauncher Setup …exe`, ~53 МБ, Windows 10 и 11)
-- [Сайт лаунчера](https://rxlauncher.xyz) · [Аккаунт и друзья](https://rxlauncher.xyz/account/)
+- **[RxLauncher для Windows — последний релиз](https://github.com/ReflexerFTP/RxLauncher/releases/latest)** (установщик `RxLauncher Setup …exe`, ~10 МБ, Windows 10 и 11)
+- [Сайт лаунчера](https://rxlauncher.xyz) · [Аккаунт, друзья и плащи](https://rxlauncher.xyz/account/) · [Серверы](https://rxlauncher.xyz/servers/) · [Скины](https://rxlauncher.xyz/skins/)
+- Если GitHub не открывается — [зеркало на сайте](https://rxlauncher.xyz/#download)
 - [Discord](https://discord.gg/eDF6cUmAfN) · [Telegram](https://t.me/rxlauncher)
 
 Дальше лаунчер обновляется сам: показывает, что нового, качает обновление в фоне (с докачкой при обрывах) и ставит его после перезапуска. Каждое обновление подписано ключом RxLauncher — поддельное лаунчер не установит.
@@ -15,20 +16,23 @@
 ## Возможности
 
 - **Любые версии Minecraft**: релизы, снапшоты, бета и альфа; Fabric, Forge, NeoForge, Quilt и Forge с OptiFine; свои версии.
+- **Horizon** — Minecraft 26.3, переписанный на Rust: включается в настройках, клиент, файлы игры и Java 25 ставятся сами, сборка проверяется по подписи проекта.
 - **Каталог Modrinth**: сборки, моды, ресурспаки, шейдеры и датапаки. Мод ставится вместе с зависимостями, сборка — целиком, одной кнопкой. Обновления модов проверяются сами.
 - **Защита от стилеров**: моды проверяются ещё до установки и перед каждым запуском — Discord-вебхуки и боты, Telegram-боты, кража токенов, паролей и сессии. Файлы, совпадающие с Modrinth, отмечены значком «Проверено Modrinth».
 - **Сборки**: отдельные игры со своими модами, мирами, настройками и памятью. Импорт из Prism Launcher, MultiMC, PolyMC, CurseForge, TLauncher и Legacy Launcher.
-- **Друзья**: кто где играет, «Зайти к другу», «Позвать на сервер», отправить другу сборку или мод — даже если он не в сети.
+- **Друзья и профиль**: кто где играет, «Зайти к другу», «Позвать на сервер», отправить сборку или мод — даже если друг не в сети. Профиль с аватаркой, баннером и достижениями.
+- **Свои плащи**: рисуются или загружаются на сайте, их видят все игроки RxLauncher на любых серверах — в игре ничего ставить не нужно (vanilla, Fabric, Forge, NeoForge).
 - **Играть вместе**: код сборки и приглашение на сервер, экспорт в `.mrpack`.
 - **Разбор вылетов**: причина простыми словами, виновный мод по трассировке ошибки и кнопка «Отключить и запустить снова».
+- **Несколько клиентов сразу** и консоль с логом каждого клиента; экономия памяти для второго клиента.
 - **Офлайн-режим**: без интернета запускается всё, что уже скачано.
 - **Защита аккаунтов**: анти-кража истории команд (пароли `/login` не остаются в файлах игры), история входов в аккаунт RxLauncher на сайте.
-- **Копии миров, статистика, скины, серверы, скриншоты, Discord Rich Presence** и широкие настройки оформления.
+- **Копии миров, статистика, скриншоты, Discord Rich Presence**, остров Spotify с текстом песни, меню в трее, горячие клавиши и широкие настройки оформления.
 
 | | |
 |---|---|
-| ![Моды и проверка на стилеры](.github/mods.webp) | ![Друзья](.github/friends.webp) |
-| ![Каталог сборок](.github/catalog.webp) | ![Разбор вылета](.github/crash.webp) |
+| ![Моды и проверка на стилеры](.github/mods.webp) | ![Друзья и профиль](.github/friends.webp) |
+| ![Каталог сборок](.github/catalog.webp) | ![Статистика](.github/statistics.webp) |
 
 ## Как устроен
 
@@ -44,18 +48,19 @@ RxLauncher 4 написан на [Tauri 2](https://tauri.app): ядро на **R
 Нужны Node.js 22+ и Rust (stable) с Visual Studio Build Tools.
 
 ```bash
-git clone -b tauri https://github.com/ReflexerFTP/RxLauncher.git
+git clone https://github.com/ReflexerFTP/RxLauncher.git
 cd RxLauncher
-npm install --prefix tauri/.deps ejs jquery mcnbt toml@npm:@iarna/toml @tauri-apps/cli@2
+npm ci
 node tauri/build-ui.cjs
-node tauri/.deps/node_modules/@tauri-apps/cli/tauri.js build
+node node_modules/@tauri-apps/cli/tauri.js build
 ```
 
-Проверки: `node tests/run.cjs` (интерфейс и модули) и `cargo test --manifest-path src-tauri/Cargo.toml` (ядро). Релизы собираются в GitHub Actions (`.github/workflows/tauri.yml`).
+Проверки: `node tests/run.cjs` (интерфейс и модули) и `cargo test --manifest-path src-tauri/Cargo.toml` (ядро). Релизы собираются в GitHub Actions (`.github/workflows/tauri.yml`). Разработка идёт в ветке `tauri`, `main` повторяет её после каждого релиза.
 
 ## Безопасность и приватность
 
 - Токены аккаунтов шифруются средствами Windows (DPAPI + AES-GCM), история команд с паролями между сессиями хранится в зашифрованном хранилище.
+- Интерфейс лаунчера видит только папки лаунчера и игры и то, что вы сами выбрали в окне Windows или перетащили; остальной диск для него закрыт.
 - Сеть для модов и сборок — только HTTPS, без обращений к локальной сети; архивы проверяются на опасные пути и ссылки; файлы сверяются по хешам.
 - Игровая статистика остаётся на вашем компьютере. Аккаунт RxLauncher (друзья) — по желанию.
 - Нашли уязвимость — напишите в [Issues](https://github.com/ReflexerFTP/RxLauncher/issues) или в Discord.

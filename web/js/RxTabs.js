@@ -1,13 +1,14 @@
 // Какие вкладки показывать в боковом меню. Главная и Настройки есть всегда.
-// По умолчанию включены Главная, Настройки, Каталог, Друзья, Статистика и Консоль; остальное пользователь включает сам
+// По умолчанию включены Главная, Настройки, Каталог, Друзья, Статистика и Консоль; остальное пользователь включает сам.
+// Скины, плащи и каталог серверов с 4.4 — на сайте rxlauncher.xyz (из сохранённых настроек они просто отбрасываются)
 // (в настройках или прямо в установщике — тот оставляет installer-tabs.json рядом с config.json).
 // Меню сгруппировано и разворачивается: свёрнуто — значки, развёрнуто — значки с подписями (sidebarExpanded).
 class RxTabs {
-    static ALL = ["content", "settings", "catalog", "instances", "mods", "friends", "skins", "servers", "statistics", "together", "screenshots", "console"];
+    static ALL = ["content", "settings", "catalog", "instances", "mods", "friends", "statistics", "together", "screenshots", "console"];
     static LOCKED = ["content", "settings"];
     static DEFAULT = ["content", "settings", "catalog", "friends", "statistics", "together", "console"];
     // Вкладки, о которых установщик не знает: его выбор их не выключает
-    static INSTALLER_TABS = ["content", "settings", "instances", "mods", "skins", "servers", "statistics", "screenshots", "console"];
+    static INSTALLER_TABS = ["content", "settings", "instances", "mods", "statistics", "screenshots", "console"];
     // Новые разделы один раз включаются и у тех, кто настроил меню раньше
     static ADDED_IN_3 = ["catalog", "together"];
     static ADDED_IN_3_9 = ["friends"];
@@ -15,7 +16,7 @@ class RxTabs {
     static EXPANDED_KEY = "sidebarExpanded";
     static ICONS = {
         content: "home", settings: "settings", catalog: "travel_explore", instances: "stacks", mods: "extension", friends: "diversity_3",
-        skins: "accessibility_new", servers: "dns", statistics: "monitoring", together: "group", screenshots: "photo_library", console: "terminal"
+        statistics: "monitoring", together: "group", screenshots: "photo_library", console: "terminal"
     };
 
     static normalize = (list) => {

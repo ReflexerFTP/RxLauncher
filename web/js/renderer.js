@@ -51,11 +51,14 @@ global.LAUNCHER_VERSION = packageJson.version;
 
 // Ссылки на сайт
 global.SITE_URL = "https://rxlauncher.xyz";
-global.CDN_URL = "https://cdn.rxlauncher.ru";
-global.SKINS_API_URL = "https://skins.rxlauncher.ru";
-global.STATS_URL = "https://statscol.rxlauncher.ru/save_fl?savedata=";
-global.AUTHLIB_INJECTOR_URL = CDN_URL + "/authlib-injector.jar";
+// Старые сервисы на rxlauncher.ru (скины, сбор статистики, CDN) больше не существуют, а домен никому не принадлежит:
+// туда нельзя отправлять ни данные, ни пароли. Пустой адрес — функция выключена
+global.SKINS_API_URL = "";
+global.STATS_URL = "";
 global.REPO_NAME = "ReflexerFTP/RxLauncher";
+// Идентификатор приложения Azure для входа через Microsoft (Application (client) ID). Приложение должно быть
+// одобрено для сервисов Minecraft (aka.ms/mce-reviewappid). Пустая строка — вход через Microsoft выключен
+global.MICROSOFT_CLIENT_ID = "";
 
 // Ссылка на Java
 global.JAVA_LIST_URL = "https://api.adoptium.net/v3/info/available_releases";
@@ -140,3 +143,33 @@ const animateCSSNode = (node, animation, fast = true, prefix = "animate__") => {
         node.addEventListener("animationend", handleAnimationEnd, {once: true});
     });
 }
+
+// Системные подсказки Windows (атрибут title) в лаунчере не показываем — по просьбе автора они только мешают.
+// Подпись переносится в aria-label, чтобы кнопки без текста остались понятны экранному диктору
+(() => {
+    const strip = (element) => {
+        const title = element.getAttribute("title");
+        if (title === null) return;
+        if (title && !element.hasAttribute("aria-label")) element.setAttribute("aria-label", title);
+        element.removeAttribute("title");
+    };
+    const observer = new MutationObserver((records) => {
+        for (const record of records) {
+            if (record.type === "attributes") {
+                strip(record.target);
+                continue;
+            }
+            record.addedNodes.forEach((node) => {
+                if (node.nodeType !== 1) return;
+                strip(node);
+                node.querySelectorAll("[title]").forEach(strip);
+            });
+        }
+    });
+    const start = () => {
+        document.querySelectorAll("[title]").forEach(strip);
+        observer.observe(document.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: ["title"]});
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once: true});
+    else start();
+})();

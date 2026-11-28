@@ -11,12 +11,14 @@ class RxModsManager {
         const versionId = RxVersionsManager.getActiveVersion();
         if (!versionId || versionId === "none" || !versionId.includes("-")) return false;
         const gameRoot = path.resolve(RxUtils.getGameRoot(versionId));
+        const version = RxVersionsManager.parseVersionID(versionId);
         return {
             versionId,
             displayName: RxVersionsManager.versionToDisplayName(versionId),
             gameRoot,
             modsPath: path.join(gameRoot, "mods"),
-            loader: RxVersionsManager.parseVersionID(versionId).type
+            loader: version.type,
+            packId: version.type === "pack" ? version.name : null
         };
     };
 
@@ -25,7 +27,10 @@ class RxModsManager {
         return modsPath;
     };
 
-    static isJarFileName = fileName => /\.jar(?:\.disabled)?$/i.test(String(fileName || ""));
+    static isJarFileName = fileName => /\.jar(?:\.disabled|\.dis)?$/i.test(String(fileName || ""));
+
+    static isJarSignature = signature => Boolean(signature) && signature.length >= 4
+        && signature[0] === 0x50 && signature[1] === 0x4b && [0x03, 0x05, 0x07].includes(signature[2]);
 
     static hasJarSignature = filePath => {
         try {
@@ -34,10 +39,27 @@ class RxModsManager {
             const signature = Buffer.alloc(4);
             fs.readSync(handle, signature, 0, 4, 0);
             fs.closeSync(handle);
-            return signature[0] === 0x50 && signature[1] === 0x4b && [0x03, 0x05, 0x07].includes(signature[2]);
+            return RxModsManager.isJarSignature(signature);
         } catch (_) {
             return false;
         }
+    };
+
+    // Файлы модов с размером, временем и подписью. Ядро лаунчера отдаёт всё одним обращением —
+    // иначе на каждый мод уходило по четыре (stat, open, read, close), и окно замирало на больших сборках
+    static listJars = (root) => {
+        if (typeof fs.rxListSync === "function") {
+            return fs.rxListSync(root, {head: 4})
+                .filter(entry => entry.kind === "file" && RxModsManager.isJarFileName(entry.name))
+                .map(entry => ({name: entry.name, bytes: entry.size, modified: entry.mtimeMs, valid: RxModsManager.isJarSignature(entry.head)}));
+        }
+        return fs.readdirSync(root, {withFileTypes: true})
+            .filter(entry => entry.isFile() && RxModsManager.isJarFileName(entry.name))
+            .map(entry => {
+                const fullPath = path.resolve(root, entry.name);
+                const stat = fs.statSync(fullPath, {throwIfNoEntry: false});
+                return stat && {name: entry.name, bytes: stat.size, modified: stat.mtimeMs, valid: RxModsManager.hasJarSignature(fullPath)};
+            }).filter(Boolean);
     };
 
     static isValidJar = filePath => /\.jar$/i.test(filePath) && RxModsManager.hasJarSignature(filePath);
@@ -49,7 +71,7 @@ class RxModsManager {
     };
 
     static displayName = fileName => String(fileName || "")
-        .replace(/\.jar(?:\.disabled)?$/i, "")
+        .replace(/\.jar(?:\.disabled|\.dis)?$/i, "")
         .replace(/[-_](?:fabric|forge|neoforge|quilt)?[-_]?\d+(?:\.\d+){1,3}.*$/i, "")
         .replace(/[-_]+/g, " ")
         .replace(/\b\w/g, character => character.toUpperCase())
@@ -60,20 +82,18 @@ class RxModsManager {
         if (!context) return [];
         RxModsManager.ensureDirectory(context.modsPath);
         const resolvedRoot = path.resolve(context.modsPath);
-        return fs.readdirSync(resolvedRoot, {withFileTypes: true})
-            .filter(entry => entry.isFile() && RxModsManager.isJarFileName(entry.name))
+        return RxModsManager.listJars(resolvedRoot)
             .map(entry => {
                 const fullPath = path.resolve(resolvedRoot, entry.name);
                 if (path.dirname(fullPath) !== resolvedRoot) return false;
-                const stat = fs.statSync(fullPath);
                 return {
                     fileName: entry.name,
                     fullPath,
                     title: RxModsManager.displayName(entry.name),
                     enabled: /\.jar$/i.test(entry.name),
-                    valid: RxModsManager.hasJarSignature(fullPath),
-                    bytes: stat.size,
-                    modified: stat.mtimeMs,
+                    valid: entry.valid,
+                    bytes: entry.bytes,
+                    modified: entry.modified,
                     meta: null,
                     compat: null
                 };
@@ -158,7 +178,25 @@ class RxModsManager {
         });
         if (RxModsManager.getSort() === "problems") RxModsManager.render();
         else files.forEach(file => RxModsManager.updateRow(file));
+        RxModsManager.loadVerified(generation);
         return true;
+    };
+
+    // Значок «Проверено Modrinth»: SHA-1 берём из проверки на стилеры (кеш), сверка — одним запросом
+    static loadVerified = async (generation) => {
+        const context = RxModsManager.getContext();
+        if (!context || typeof RxModrinthVerify === "undefined" || RxPrivacy.isParanoid()) return;
+        let report;
+        try { report = await RxModScan.scan(context.modsPath); } catch (_) { return; }
+        const verified = await RxModScan.verified(report.files);
+        if (generation !== RxModsManager.metaGeneration) return;
+        const byName = new Map(report.files.map(item => [item.name, item]));
+        RxModsManager.files.forEach(file => {
+            const modrinth = verified.get(byName.get(file.fileName)?.sha1) || null;
+            if (Boolean(modrinth) === Boolean(file.modrinth)) return;
+            file.modrinth = modrinth;
+            RxModsManager.updateRow(file);
+        });
     };
 
     static statusFor = (file) => {
@@ -186,9 +224,12 @@ class RxModsManager {
         const $icon = $("<div>").addClass("mods-row-icon");
         if (meta?.iconData) $icon.append($("<img>").attr({src: meta.iconData, alt: ""}));
         else $icon.append($("<span>").addClass("material-symbols-outlined").text("extension"));
+        const $file = $("<span>").addClass("mods-row-file").text(file.fileName).attr("title", file.fileName);
+        if (file.modrinth) $file.prepend($("<span>").addClass("material-symbols-outlined mods-row-verified").text("verified")
+            .attr("title", RxModsManager.message("verified", "Проверено Modrinth: файл совпадает с опубликованным")));
         const $main = $("<div>").addClass("mods-row-main").append($icon, $("<div>").addClass("mods-row-copy")
             .append($("<span>").addClass("mods-row-title").text(meta?.name || file.title))
-            .append($("<span>").addClass("mods-row-file").text(file.fileName).attr("title", file.fileName)));
+            .append($file));
 
         const $details = $("<div>").addClass("mods-row-details");
         if (meta?.version) $details.append($("<span>").text(`v${meta.version}`).attr("title", meta.version));
@@ -275,8 +316,7 @@ class RxModsManager {
         return true;
     };
 
-    static resolveManagedPath = fileName => {
-        const context = RxModsManager.getContext();
+    static resolveManagedPath = (fileName, context = RxModsManager.getContext()) => {
         if (!context || path.basename(fileName) !== fileName || !RxModsManager.isJarFileName(fileName)) return false;
         const root = path.resolve(context.modsPath);
         const target = path.resolve(root, fileName);
@@ -284,20 +324,22 @@ class RxModsManager {
     };
 
     // Скопировать JAR-файлы в папку модов (общая логика для кнопки и перетаскивания)
-    static installFiles = (sources) => {
+    static installFiles = async (sources) => {
         const context = RxModsManager.getContext();
         if (!context) return {added: 0, skipped: 0, rejected: 0};
         RxModsManager.ensureDirectory(context.modsPath);
         let added = 0;
         let skipped = 0;
-        let rejected = 0;
-        for (const source of sources) {
-            if (!RxModsManager.isValidJar(source)) {
-                rejected++;
-                continue;
-            }
+        // Проверка на стилеры до того, как файл попадёт в моды
+        const jars = sources.filter(source => RxModsManager.isValidJar(source));
+        const rejected = sources.length - jars.length;
+        const root = path.resolve(context.modsPath);
+        const outside = jars.filter(source => path.dirname(path.resolve(source)) !== root);
+        const allowed = new Set([...jars.filter(source => !outside.includes(source)), ...await RxModScan.checkBeforeInstall(outside)]);
+        for (const source of jars) {
+            if (!allowed.has(source)) continue;
             const destination = path.join(context.modsPath, path.basename(source));
-            if (path.resolve(source) === path.resolve(destination) || fs.existsSync(destination) || fs.existsSync(`${destination}.disabled`)) {
+            if (path.resolve(source) === path.resolve(destination) || fs.existsSync(destination) || fs.existsSync(`${destination}.disabled`) || fs.existsSync(`${destination}.dis`)) {
                 skipped++;
                 continue;
             }
@@ -326,7 +368,7 @@ class RxModsManager {
             filters: [{name: "Minecraft JAR", extensions: ["jar"]}]
         });
         if (!selected) return false;
-        return RxModsManager.installFiles(selected).added > 0;
+        return (await RxModsManager.installFiles(selected)).added > 0;
     };
 
     static toggle = fileName => {
@@ -337,7 +379,7 @@ class RxModsManager {
             return false;
         }
         const enabled = /\.jar$/i.test(fileName);
-        const target = enabled ? `${source}.disabled` : source.replace(/\.disabled$/i, "");
+        const target = enabled ? `${source}.disabled` : source.replace(/\.(?:disabled|dis)$/i, "");
         if (fs.existsSync(target)) {
             RxToasts.create(RxModsManager.message("duplicate", "Файл с таким именем уже существует"), "warning");
             return false;
@@ -349,32 +391,50 @@ class RxModsManager {
         return true;
     };
 
-    static remove = fileName => {
-        const target = RxModsManager.resolveManagedPath(fileName);
-        if (!target || !fs.existsSync(target)) return false;
-        fs.unlinkSync(target);
-        RxModsManager.expanded.delete(fileName);
-        RxCollector.writeLog(`Mods: Deleted ${fileName}`);
-        RxToasts.create(RxModsManager.message("deleted", "Мод удалён"), "delete", fileName);
-        RxModsManager.refresh();
-        return true;
-    };
+    static remove = fileName => RxModsManager.removeFiles([fileName], false);
 
     static removeAll = () => {
-        if (RxModsManager.files.length === 0) return false;
-        if (!window.confirm(RxModsManager.message("confirmDeleteAll", "Удалить все моды выбранной версии?"))) return false;
-        let removed = 0;
-        for (const file of RxModsManager.files) {
-            const target = RxModsManager.resolveManagedPath(file.fileName);
-            if (target && fs.existsSync(target)) {
-                fs.unlinkSync(target);
-                removed++;
+        const context = RxModsManager.getContext();
+        if (!context) return false;
+        const names = RxModsManager.scan().map(file => file.fileName);
+        if (context.packId) {
+            const keys = new Set(names.map(name => RxPacks.modKey("mods/" + name)));
+            for (const item of RxPacks.getModpackManifest(context.packId)?.files || []) {
+                const relative = String(item.path || item.name || "").replaceAll("\\", "/");
+                const match = /^mods\/([^/]+\.jar(?:\.disabled|\.dis)?)$/i.exec(relative);
+                const key = RxPacks.modKey(relative);
+                if (match && !keys.has(key)) { names.push(match[1]); keys.add(key); }
             }
         }
-        RxCollector.writeLog(`Mods: Deleted all [count=${removed}]`);
-        RxToasts.create(RxModsManager.message("allDeleted", "Все моды удалены"), "delete_sweep", String(removed));
-        RxModsManager.refresh();
-        return true;
+        if (!names.length) return false;
+        if (!window.confirm(RxModsManager.message("confirmDeleteAll", "Удалить все моды выбранной версии?"))) return false;
+        return RxModsManager.removeFiles(names, true);
+    };
+
+    static removeFiles = async (names, all) => {
+        const context = RxModsManager.getContext();
+        if (!context || !names.length) return false;
+        try {
+            if (context.packId !== null) {
+                if (!await RxPacks.deletePackMods(context.packId, names)) throw new Error(context.displayName);
+            } else {
+                for (const name of names) {
+                    const file = RxModsManager.resolveManagedPath(name, context);
+                    if (!file || !fs.existsSync(file)) return false;
+                    fs.unlinkSync(file);
+                }
+            }
+            names.forEach(name => RxModsManager.expanded.delete(name));
+            RxCollector.writeLog(`Mods: Deleted ${names.length} [version=${context.versionId}]`);
+            if (all) RxToasts.create(RxModsManager.message("allDeleted", "Все моды удалены"), "delete_sweep", String(names.length));
+            else RxToasts.create(RxModsManager.message("deleted", "Мод удалён"), "delete", names[0]);
+            return true;
+        } catch (error) {
+            RxToasts.create(MESSAGES.mods.deleteFailed, "error", error.message, "error");
+            return false;
+        } finally {
+            RxModsManager.refresh();
+        }
     };
 
     static backup = async () => {

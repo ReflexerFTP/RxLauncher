@@ -11,6 +11,63 @@ class RxModScan {
 
     static scan = (dir, onlyEnabled = false) => ipcRenderer.invoke("mod-scan", {dir, onlyEnabled});
 
+    static verified = async (files) => {
+        if (typeof RxModrinthVerify === "undefined") return new Map();
+        try { return await RxModrinthVerify.lookup(files.map(file => file.sha1).filter(Boolean)); } catch (_) { return new Map(); }
+    };
+
+    // Опасные — всегда. Подозрительные — только если файла нет на Modrinth: там такие находки обычно легальные интеграции
+    static flagged = (files, verified) => {
+        const trusted = RxModScan.trusted();
+        return files.filter(file => !trusted.has(file.sha1)
+            && (file.verdict === "danger" || file.verdict === "unknown" || file.error || (file.verdict === "warning" && !verified.has(file.sha1))));
+    };
+
+    static items = (files) => {
+        const shown = files.slice(0, RxModScan.MAX_ITEMS);
+        return shown.map(file => ({icon: file.verdict === "danger" ? "error" : "warning", level: file.verdict === "danger" ? "error" : "warn",
+            title: file.name, text: RxModScan.summary(file)}))
+            .concat(files.length > shown.length ? [{icon: "more_horiz", title: RxModScan.t("more").replace("{0}", files.length - shown.length)}] : []);
+    };
+
+    // Перед установкой (файл ещё не в папке модов): какие из файлов можно ставить
+    static checkBeforeInstall = async (paths) => {
+        if (!RxModScan.isEnabled() || !paths.length) return paths;
+        const files = [];
+        try {
+            for (let start = 0; start < paths.length; start += 200) {
+                const batch = paths.slice(start, start + 200);
+                const report = await ipcRenderer.invoke("mod-scan-files", {files: batch});
+                if (report.files?.length !== batch.length || batch.some((p, i) => p !== report.files[i]?.path)) throw Error("Incomplete scan response");
+                files.push(...report.files);
+            }
+        } catch (error) {
+            RxCollector.writeLog(`ModScan: Pre-install check failed [error=${error?.message || error}]`);
+            RxToasts.create(RxModScan.t("failed"), "error");
+            return [];
+        }
+        const flagged = RxModScan.flagged(files, await RxModScan.verified(files));
+        flagged.forEach(file => RxCollector.writeLog(`ModScan: Pre-install ${file.verdict} ${file.name} [${file.findings.map(item => item.id).join(",")}]`));
+        if (!flagged.length) return paths;
+        const danger = flagged.some(file => file.verdict === "danger");
+        const answer = await RxDialog.confirm({
+            icon: danger ? "gpp_bad" : "gpp_maybe",
+            title: RxModScan.t(danger ? "installTitle" : "suspectTitle"),
+            text: RxModScan.t(danger ? "installText" : flagged.some(f => f.verdict === "unknown" || f.error) ? "incomplete" : "suspectInstallText").replace("{0}", flagged.length),
+            items: RxModScan.items(flagged),
+            cancelText: paths.length > flagged.length ? RxModScan.t("installNone") : MESSAGES.dialog.cancel,
+            extraButton: {text: RxModScan.t("installAnyway"), icon: "warning"},
+            confirmText: RxModScan.t(paths.length > flagged.length ? "installOthers" : "installSkip")
+        });
+        if (answer === "extra") {
+            RxModScan.trust(flagged);
+            return paths;
+        }
+        if (answer !== true) return [];
+        const blocked = new Set(flagged.map(file => file.path));
+        return paths.filter(item => !blocked.has(item));
+    };
+
     // «Похоже на стилер: ищет токены Discord и пароли браузеров, может отправить через Telegram-бота»
     static reasonText = (finding) => {
         const reasons = MESSAGES.modScan.reasons;
@@ -22,6 +79,7 @@ class RxModScan {
     };
 
     static summary = (file, max = 2) => {
+        if (file.verdict === "unknown") return RxModScan.t("incomplete");
         const shown = file.findings.filter(item => item.severity === file.verdict).slice(0, max).map(RxModScan.reasonText);
         const rest = file.findings.filter(item => item.severity !== "info").length - shown.length;
         return shown.join(" · ") + (rest > 0 ? ` · ${RxModScan.t("more").replace("{0}", rest)}` : "");
@@ -58,6 +116,34 @@ class RxModScan {
         flagged.forEach(file => RxCollector.writeLog(`ModScan: ${file.verdict} ${file.name} [${file.findings.map(item => item.id).join(",")}]`));
     };
 
+    // Сборка от друга или из файла .mrpack только что установлена: найденное сразу показываем и предлагаем отключить
+    static reviewInstalled = async (modsDir, name = "") => {
+        if (!RxModScan.isEnabled() || !modsDir || !fs.existsSync(modsDir)) return true;
+        let report;
+        try {
+            report = await RxModScan.scan(modsDir);
+        } catch (error) {
+            RxCollector.writeLog(`ModScan: Pack review failed [error=${error?.message || error}]`);
+            RxToasts.create(RxModScan.t("failed"), "error");
+            return false;
+        }
+        RxModScan.logReport(report);
+        const flagged = RxModScan.flagged(report.files.filter(file => file.enabled), await RxModScan.verified(report.files));
+        if (!flagged.length) return true;
+        const danger = flagged.some(file => file.verdict === "danger");
+        const answer = await RxDialog.confirm({
+            icon: danger ? "gpp_bad" : "gpp_maybe",
+            title: RxModScan.t(danger ? "packDangerTitle" : "packSuspectTitle"),
+            text: RxModScan.t("packText").replace("{0}", name || "—").replace("{1}", flagged.length),
+            items: RxModScan.items(flagged),
+            cancelText: RxModScan.t("packKeep"),
+            confirmText: RxModScan.t("disableDangerous"),
+            danger: true
+        });
+        if (answer !== true) return false;
+        return RxModScan.disableChecked(flagged);
+    };
+
     // Перед запуском: true — можно играть (опасные моды отключены или им доверяют)
     static beforeLaunch = async (modsDir) => {
         if (!RxModScan.isEnabled()) return true;
@@ -66,20 +152,20 @@ class RxModScan {
             RxFlyout.setText(RxModScan.t("checking"), "");
             report = await RxModScan.scan(modsDir, true);
         } catch (error) {
-            RxCollector.writeLog(`ModScan: Skipped [error=${error?.message || error}]`);
-            return true;
+            RxCollector.writeLog(`ModScan: Prelaunch check failed [error=${error?.message || error}]`);
+            RxToasts.create(RxModScan.t("failed"), "error");
+            return false;
         }
         RxModScan.logReport(report);
-        const trusted = RxModScan.trusted();
-        const dangerous = report.files.filter(file => file.verdict === "danger" && !trusted.has(file.sha1));
+        // Подозрительные моды не с Modrinth тоже показываем (проверка строже для файлов неизвестного происхождения)
+        const dangerous = RxModScan.flagged(report.files, await RxModScan.verified(report.files));
         if (!dangerous.length) return true;
-        const shown = dangerous.slice(0, RxModScan.MAX_ITEMS);
+        const danger = dangerous.some(file => file.verdict === "danger");
         const answer = await RxDialog.confirm({
-            icon: "gpp_bad",
-            title: RxModScan.t("title"),
-            text: RxModScan.t("text").replace("{0}", dangerous.length),
-            items: shown.map(file => ({icon: "error", level: "error", title: file.name, text: RxModScan.summary(file)}))
-                .concat(dangerous.length > shown.length ? [{icon: "more_horiz", title: RxModScan.t("more").replace("{0}", dangerous.length - shown.length)}] : []),
+            icon: danger ? "gpp_bad" : "gpp_maybe",
+            title: RxModScan.t(danger ? "title" : "suspectTitle"),
+            text: RxModScan.t(danger ? "text" : dangerous.some(f => f.verdict === "unknown" || f.error) ? "incomplete" : "suspectText").replace("{0}", dangerous.length),
+            items: RxModScan.items(dangerous),
             cancelText: MESSAGES.dialog.cancel,
             extraButton: {text: RxModScan.t("trustAndPlay"), icon: "warning"},
             confirmText: RxModScan.t("disableAndPlay")
@@ -89,7 +175,15 @@ class RxModScan {
             return true;
         }
         if (answer !== true) return false;
-        const disabled = RxModScan.disable(dangerous);
+        return RxModScan.disableChecked(dangerous);
+    };
+
+    static disableChecked = files => {
+        const disabled = RxModScan.disable(files);
+        if (disabled !== files.length) {
+            RxToasts.create(RxModScan.t("disableFailed"), "error");
+            return false;
+        }
         RxToasts.create(RxModScan.t("disabled"), "gpp_good", String(disabled));
         return true;
     };
@@ -116,7 +210,7 @@ class RxModScan {
         }
         const trusted = RxModScan.trusted();
         const order = {danger: 0, warning: 1, unknown: 2};
-        const flagged = report.files.filter(file => file.verdict === "danger" || file.verdict === "warning")
+        const flagged = report.files.filter(file => file.verdict in order)
             .sort((a, b) => order[a.verdict] - order[b.verdict]);
         if (!flagged.length) {
             await RxDialog.open({icon: "verified_user", title: RxModScan.t("cleanTitle"), text: RxModScan.t("cleanText").replace("{0}", report.files.length),

@@ -1,10 +1,336 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "4.7.0-horizon",
+            version: "4.7.0",
+            date: "2026-11-24T18:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "НОВОЕ", en: "NEW"},
+            title: {ru: "Minecraft на Rust: Horizon в лаунчере", en: "Minecraft in Rust: Horizon in the launcher"},
+            summary: {
+                ru: "В лаунчере можно играть в Horizon — Minecraft 26.3, переписанный на Rust. Включите его в настройках, выберите «Horizon 26.3» в списке версий и нажмите «Играть»: всё нужное скачается и подготовится само.",
+                en: "You can play Horizon in the launcher: Minecraft 26.3 rewritten in Rust. Turn it on in the settings, pick \"Horizon 26.3\" in the version list and press Play: everything it needs is downloaded and prepared for you."
+            },
+            changes: {
+                ru: [
+                    "Настройки → Игровой процесс → «Rust-клиент Horizon»: после включения в списке версий появляется «Horizon 26.3» и вкладка Horizon (Rust).",
+                    "Первый запуск скачивает клиент Horizon (~80 МБ), файлы Minecraft 26.3 (~0,5 ГБ) и Java 25 и за несколько минут готовит ресурсы игры. Следующие запуски — сразу.",
+                    "Сборка Horizon проверяется по подписи проекта и SHA-256, новые сборки скачиваются сами. Без интернета запускается уже скачанная.",
+                    "Работает с любым аккаунтом лаунчера. Миры и настройки Horizon хранятся отдельно, в папке horizon.",
+                    "Это ранняя версия проекта: моды Fabric/Forge не поддерживаются, на серверы 1.20.2–26.3 заходит, но возможны отличия от обычного Minecraft."
+                ],
+                en: [
+                    "Settings → Gameplay → \"Horizon Rust client\": once it is on, the version list shows \"Horizon 26.3\" and a Horizon (Rust) tab.",
+                    "The first launch downloads the Horizon client (~80 MB), the Minecraft 26.3 files (~0.5 GB) and Java 25, and prepares the game resources in a few minutes. Later launches start right away.",
+                    "The Horizon build is checked against the project's signature and SHA-256, and new builds download by themselves. Offline, the build you already have starts.",
+                    "Works with any launcher account. Horizon worlds and settings are kept separately in the horizon folder.",
+                    "The project is at an early stage: Fabric/Forge mods are not supported, and it joins 1.20.2–26.3 servers, but it may still differ from regular Minecraft."
+                ]
+            }
+        },
+        {
+            id: "4.6.0-fixes",
+            version: "4.6.0",
+            date: "2026-11-19T18:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ИСПРАВЛЕНИЯ", en: "FIXES"},
+            title: {ru: "Исправлены баги, оптимизация лучше", en: "Bug fixes and better performance"},
+            summary: {
+                ru: "Лаунчер стал стабильнее и быстрее: исправлены ошибки с модами и сборками, закрытием окна, обновлениями и островом Spotify, а работа с файлами стала надёжнее.",
+                en: "The launcher is more stable and faster: fixes for mods and packs, closing the window, updates and the Spotify island, and safer file handling."
+            },
+            changes: {
+                ru: [
+                    "Удаление модов в сборках: мод убирается и из папки, и из списка сборки, поэтому при запуске он больше не скачивается заново. Отключённые моды (.disabled и .dis) видны везде.",
+                    "Проверка модов на стилеры: если мод не удалось проверить, лаунчер предупредит, а не пропустит его молча.",
+                    "Крестик закрывает лаунчер сразу, даже во время загрузок. Во время игры он, как и раньше, прячет лаунчер в трей, а после игры окно возвращается само.",
+                    "Обновления лаунчера: скачанный установщик проверяется ещё раз прямо перед запуском.",
+                    "Распаковка архивов, Java и библиотек: файл появляется только после полной проверки, оборванная загрузка больше не оставляет битых файлов.",
+                    "Остров Spotify работает в отдельном потоке и не подвешивает лаунчер, если служба мультимедиа Windows зависла.",
+                    "Вход через Discord не теряется, если браузер вернул ответ раньше времени.",
+                    "Ядро собрано на новых версиях библиотек: распаковка быстрее, установщик модов-загрузчиков закрывается вместе с лаунчером."
+                ],
+                en: [
+                    "Deleting mods in packs: the mod is removed from both the folder and the pack list, so it is no longer downloaded again on launch. Disabled mods (.disabled and .dis) show up everywhere.",
+                    "Stealer scan: if a mod could not be checked, the launcher warns you instead of silently letting it through.",
+                    "The close button closes the launcher right away, even during downloads. While playing it still hides the launcher to the tray, and the window comes back by itself after the game.",
+                    "Launcher updates: the downloaded installer is verified again right before it runs.",
+                    "Unpacking archives, Java and libraries: a file appears only after a full check, and an interrupted download no longer leaves broken files.",
+                    "The Spotify island runs on its own thread and no longer freezes the launcher when the Windows media service hangs.",
+                    "Discord sign-in is no longer lost when the browser answers too early.",
+                    "The core is built on newer libraries: faster unpacking, and the mod loader installer closes together with the launcher."
+                ]
+            }
+        },
+        {
+            id: "4.5.0-lighter",
+            version: "4.5.0",
+            date: "2026-11-11T18:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "НОВОЕ", en: "NEW"},
+            title: {ru: "Лёгкий установщик, защита файлов и горячие клавиши", en: "A lighter installer, file protection and hotkeys"},
+            summary: {
+                ru: "Установщик и обновления стали намного меньше, большие папки модов и скриншотов открываются быстрее, интерфейс лаунчера видит только папки игры, а в трее появилось меню с быстрым запуском.",
+                en: "The installer and updates are much smaller, large mod and screenshot folders open faster, the launcher interface only sees game folders, and the tray icon got a quick-launch menu."
+            },
+            changes: {
+                ru: [
+                    "Установщик и обновления стали намного меньше: убран Rx Client с его модами, обложки версий и шрифт значков сжаты, удалены неиспользуемые файлы.",
+                    "Моды, скриншоты и копии миров открываются быстрее на больших папках: список файлов читается одним обращением к диску, окно не замирает.",
+                    "Защита файлов: интерфейс лаунчера работает только с папками лаунчера и игры и с тем, что вы сами выбрали или перетащили. Остальной диск для него закрыт.",
+                    "Значок в трее во время игры: можно закрыть игру или запустить ещё одну версию, не открывая лаунчер.",
+                    "Горячие клавиши: Ctrl+1…9 — разделы меню, Ctrl+, — настройки, Ctrl+F — поиск в открытом окне, Ctrl+Enter — «Играть».",
+                    "При первом запуске лаунчер показывает пользовательское соглашение и политику конфиденциальности.",
+                    "Описания версий в ленте патчей можно исправлять без обновления лаунчера.",
+                    "Свои версии с пробелами в имени (как «Fabric 1.21.4» из TLauncher) снова запускаются. Сборки с закреплённым загрузчиком берут его с диска и не ждут сервер Fabric, а если запуск невозможен — лаунчер объясняет почему.",
+                    "Остров Spotify переключает треки сразу и больше не тормозит лаунчер при быстром листании."
+                ],
+                en: [
+                    "The installer and updates are much smaller: Rx Client and its mods are gone, version covers and the icon font are compressed, unused files were removed.",
+                    "Mods, screenshots and world backups open faster in large folders: the file list is read in a single disk request and the window no longer freezes.",
+                    "File protection: the launcher interface only works with launcher and game folders and with what you picked or dropped yourself. The rest of the disk is closed to it.",
+                    "Tray icon while playing: close the game or launch another version without opening the launcher.",
+                    "Hotkeys: Ctrl+1…9 — menu sections, Ctrl+, — settings, Ctrl+F — search in the open window, Ctrl+Enter — Play.",
+                    "On first launch the launcher shows the user agreement and the privacy policy.",
+                    "Version descriptions in the patch feed can be corrected without updating the launcher.",
+                    "Custom versions with spaces in the name (like TLauncher's \"Fabric 1.21.4\") launch again. Packs with a pinned loader take it from disk instead of waiting for the Fabric server, and when a launch is impossible the launcher explains why.",
+                    "The Spotify island switches tracks instantly and no longer slows the launcher down when you skip quickly."
+                ]
+            }
+        },
+        {
+            id: "4.4.0-profiles",
+            version: "4.4.0",
+            date: "2026-11-10T03:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "НОВОЕ", en: "NEW"},
+            title: {ru: "Профили, остров Spotify и несколько клиентов", en: "Profiles, Spotify island and multiple clients"},
+            summary: {
+                ru: "Профили игроков с аватарками и баннерами, поиск людей, достижения, остров Spotify в шапке, сколько угодно клиентов одновременно и новая консоль с логами игры.",
+                en: "Player profiles with avatars and banners, people search, achievements, a Spotify island in the title bar, any number of clients at once and a new console with game logs."
+            },
+            changes: {
+                ru: [
+                    "Профили: своя аватарка, баннер для Игрок+, описание и достижения. Профиль можно открыть у любого игрока — лупа в шапке показывает всех людей в RxLauncher. Профиль можно скрыть от всех, кроме друзей.",
+                    "Достижения: 10, 100 и 1000 часов в игре, возраст аккаунта от 1 до 8 лет и награды от администрации — «Благодарность от админа», «Тестер+» и «Тестер».",
+                    "Остров Spotify: если в Spotify играет музыка, сверху лаунчера появляется капсула с текстом песни. Выключается в настройках оформления.",
+                    "Можно запускать сколько угодно клиентов Minecraft одновременно. Второму клиенту лаунчер выделяет не больше памяти, чем свободно.",
+                    "Консоль показывает лог самой игры: выберите любой из запущенных клиентов, лог лаунчера или прошлые запуски с сортировкой.",
+                    "Экономия оперативной памяти: Java отдаёт системе неиспользуемую память, игра стартует с 512 МБ.",
+                    "Плохой интернет: обновления и файлы игры докачиваются с места обрыва, до 6 повторов и запасное зеркало, если GitHub или Mojang не открываются.",
+                    "При первом запуске лаунчер предлагает перенести всё из TLauncher или TL Legacy.",
+                    "Скины, плащи и каталог серверов переехали на сайт rxlauncher.xyz. Плащи в игре по-прежнему видны (переключатель — в настройках игры).",
+                    "Лаунчер стал легче: удалён старый код и лишние файлы."
+                ],
+                en: [
+                    "Profiles: your own avatar, a banner for Player+, a bio and achievements. Open anyone's profile — the magnifier in the title bar shows everyone in RxLauncher. A profile can be hidden from everyone except friends.",
+                    "Achievements: 10, 100 and 1000 hours played, account age from 1 to 8 years and staff awards — Thanks from the admin, Tester+ and Tester.",
+                    "Spotify island: when music plays in Spotify, a capsule with the lyrics appears at the top of the launcher. Turn it off in appearance settings.",
+                    "Run as many Minecraft clients at once as you like. An extra client never gets more memory than is free.",
+                    "The console shows the game's own log: pick any running client, the launcher log or past launches with sorting.",
+                    "RAM saver: Java returns unused memory to the system and the game starts with 512 MB.",
+                    "Bad internet: updates and game files resume where they stopped, up to 6 retries and a backup mirror when GitHub or Mojang won't load.",
+                    "On first launch the launcher offers to move everything from TLauncher or TL Legacy.",
+                    "Skins, capes and the server catalog moved to rxlauncher.xyz. Capes still show in game (toggle in game settings).",
+                    "The launcher got lighter: old code and unused files were removed."
+                ]
+            }
+        },
+        {
+            id: "4.3.0-capes",
+            version: "4.3.0",
+            date: "2026-11-08T19:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "НОВОЕ", en: "NEW"},
+            title: {ru: "Свои плащи", en: "Custom capes"},
+            summary: {
+                ru: "Новая вкладка «Плащи»: нарисуйте плащ прямо в лаунчере или загрузите PNG. Его видят все, кто играет через RxLauncher, — на любых серверах и версиях.",
+                en: "New Capes tab: draw a cape right in the launcher or upload a PNG. Everyone playing through RxLauncher sees it — on any server and version."
+            },
+            changes: {
+                ru: [
+                    "Редактор плаща: кисть, ластик, заливка, пипетка, отмена, заготовка и 3D-просмотр плаща и элитр. Поддерживаются PNG 64×32 и HD до 512×256, старый формат 22×17 тоже подойдёт.",
+                    "Сохранить свой плащ может группа Игрок+. Плащ виден на нике аккаунта и на игровом нике, с которым вы заходите в игру.",
+                    "В игре ничего ставить не нужно: лаунчер сам подключает модуль плащей к vanilla, Fabric, Forge и NeoForge. Отключить его можно во вкладке «Плащи».",
+                    "Администраторы видят плащ в карточке игрока и могут удалить неподходящий."
+                ],
+                en: [
+                    "Cape editor: brush, eraser, fill, color picker, undo, a starter template and a 3D preview of the cape and elytra. 64×32 PNGs and HD up to 512×256 are supported, the old 22×17 format works too.",
+                    "Saving your own cape is available to Player+. The cape shows on your account nickname and on the game nickname you play with.",
+                    "Nothing to install in game: the launcher attaches the cape module to vanilla, Fabric, Forge and NeoForge by itself. It can be turned off in the Capes tab.",
+                    "Admins see the cape on the player card and can remove an inappropriate one."
+                ]
+            }
+        },
+        {
+            id: "4.2.3-assets",
+            version: "4.2.3",
+            date: "2026-11-08T17:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ИСПРАВЛЕНИЕ", en: "FIX"},
+            title: {ru: "Вернулись языки, звуки и фон меню", en: "Languages, sounds and menu background are back"},
+            summary: {
+                ru: "Версии, скачанные старым лаунчером, снова запускаются с русским языком, звуками и фоном главного меню.",
+                en: "Versions downloaded by the old launcher start with all languages, sounds and the main menu background again."
+            },
+            changes: {
+                ru: [
+                    "Лаунчер на Electron сохранял индекс ресурсов под именем сборки (например, fabric-1.21.4.json), а игра ищет его по номеру (19.json). Из-за этого Minecraft запускался только с английским языком, без звуков и без панорамы в меню.",
+                    "Теперь лаунчер сам кладёт индекс под нужным именем — ничего перекачивать не нужно."
+                ],
+                en: [
+                    "The Electron launcher saved the asset index under the build name (e.g. fabric-1.21.4.json), while the game looks it up by number (19.json). Minecraft therefore started with English only, no sounds and no menu panorama.",
+                    "The launcher now places the index under the expected name — nothing needs to be re-downloaded."
+                ]
+            }
+        },
+        {
+            id: "4.2.2-java",
+            version: "4.2.2",
+            date: "2026-11-08T16:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ИСПРАВЛЕНИЕ", en: "FIX"},
+            title: {ru: "Java больше не качается заново", en: "Java is no longer downloaded again"},
+            summary: {
+                ru: "Установленная Java используется сразу: лаунчер больше не скачивает её целиком при каждой новой патч-сборке, а проверка перед запуском стала в 5 раз быстрее.",
+                en: "Installed Java is used right away: the launcher no longer re-downloads it for every new patch build, and the pre-launch check is 5 times faster."
+            },
+            changes: {
+                ru: [
+                    "Если нужная Java уже установлена и цела, лаунчер берёт её и не ходит в интернет. Раньше при выходе новой патч-сборки Java (например, 21.0.13 вместо 21.0.12) он скачивал её заново — около 190 МБ.",
+                    "Проверка файлов Java перед запуском: ~4 секунды вместо ~20 — контрольные суммы считает ядро на Rust, и за один запуск игры проверка не повторяется.",
+                    "Подмена файлов Java по-прежнему ловится: изменённая Java не запустится и будет переустановлена."
+                ],
+                en: [
+                    "If the required Java is already installed and intact, the launcher uses it without going online. It used to re-download Java (~190 MB) whenever a new patch build came out (e.g. 21.0.13 instead of 21.0.12).",
+                    "Java file check before launch: ~4 seconds instead of ~20 — checksums are computed by the Rust core and the check isn't repeated within one launch.",
+                    "Tampered Java files are still detected: modified Java won't start and is reinstalled."
+                ]
+            }
+        },
+        {
+            id: "4.2.1-security",
+            version: "4.2.1",
+            date: "2026-11-08T14:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "БЕЗОПАСНОСТЬ", en: "SECURITY"},
+            title: {ru: "Исправления безопасности", en: "Security fixes"},
+            summary: {
+                ru: "Лаунчер больше не обращается к старым адресам rxlauncher.ru, а при первом запуске показывает понятное окно правил.",
+                en: "The launcher no longer contacts the old rxlauncher.ru addresses and shows a clear terms window on first start."
+            },
+            changes: {
+                ru: [
+                    "Убраны старые адреса rxlauncher.ru (сбор статистики и старая система скинов): этот домен нам больше не принадлежит, поэтому туда не уходят ни данные, ни пароли.",
+                    "Окно правил при первом запуске показывает текст прямо в лаунчере со ссылками на соглашение и политику конфиденциальности — раньше оно было пустым.",
+                    "Старые аккаунты скинов RxLauncher отключены: для скинов используйте вкладку «Скины»."
+                ],
+                en: [
+                    "Removed the old rxlauncher.ru addresses (statistics and the old skin system): we no longer own that domain, so no data or passwords go there.",
+                    "The first-start terms window now shows its text inside the launcher with links to the terms and privacy policy — it used to be empty.",
+                    "Old RxLauncher skin accounts are disabled: use the Skins tab for skins."
+                ]
+            }
+        },
+        {
+            id: "4.2.0-updates-import",
+            version: "4.2.0",
+            date: "2026-11-08T12:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "УДОБСТВО", en: "CONVENIENCE"},
+            title: {ru: "Обновления сами, импорт сборок и офлайн", en: "Self-updating, pack import and offline mode"},
+            summary: {
+                ru: "Лаунчер сам сообщает о новой версии и качает её в фоне, переносит сборки из Prism, MultiMC и CurseForge, работает без интернета, а сборки и моды можно отправить другу.",
+                en: "The launcher tells you about new versions and downloads them in the background, imports packs from Prism, MultiMC and CurseForge, works offline, and you can send packs and mods to a friend."
+            },
+            changes: {
+                ru: [
+                    "Обновления лаунчера: после каждого запуска — окно «Вышла версия», загрузка в фоне с докачкой при обрывах и кнопка «Перезапустить и обновить». Автозагрузку можно выключить в настройках.",
+                    "Импорт сборок из Prism Launcher, MultiMC, PolyMC и CurseForge: переносятся отдельной сборкой с тем же Minecraft и загрузчиком, моды сразу проверяются на стилеры. TLauncher и Legacy Launcher — как раньше.",
+                    "Офлайн-режим: без интернета лаунчер не ждёт серверов и сразу запускает уже скачанные версии и сборки.",
+                    "Ник прямо на главной: новым игрокам — заметная карточка «Как тебя зовут в игре?» с подсказкой, какой ник подойдёт.",
+                    "Друзья: «Отправить сборку или мод» — даже если друг не в сети. Присланное появляется в разделе «Прислали друзья».",
+                    "Сборки от друзей и файлы .mrpack сразу после установки проверяются на стилеры.",
+                    "Аккаунт под защитой: на сайте видны последние входы (устройство и страна) и есть «Выйти на других устройствах», сервер защищён от флуда запросами.",
+                    "Вёрстка: кнопки модов, вкладки версий и карточки истории обновлений больше не вылезают за край в маленьком окне."
+                ],
+                en: [
+                    "Launcher updates: after every start — a “Version is out” window, background download that resumes after drops, and a “Restart and update” button. Auto-download can be turned off in settings.",
+                    "Pack import from Prism Launcher, MultiMC, PolyMC and CurseForge: each becomes a separate pack with the same Minecraft and loader, and mods are scanned for stealers right away. TLauncher and Legacy Launcher work as before.",
+                    "Offline mode: without internet the launcher doesn't wait for servers and starts already downloaded versions and packs right away.",
+                    "Nickname right on the home screen: new players get a clear “What's your in-game name?” card with a hint about valid names.",
+                    "Friends: “Send a pack or a mod” — even if your friend is offline. Received items show up under “From friends”.",
+                    "Packs from friends and .mrpack files are scanned for stealers right after installation.",
+                    "Account protection: the website shows recent sign-ins (device and country) and has “Sign out on other devices”; the server is protected against request floods.",
+                    "Layout: mod buttons, version tabs and changelog cards no longer overflow in a small window."
+                ]
+            }
+        },
+        {
+            id: "4.1.0-safer-mods",
+            version: "4.1.0",
+            date: "2026-11-06T22:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "БЕЗОПАСНОСТЬ", en: "SECURITY"},
+            title: {ru: "Моды под защитой и приглашения друзей", en: "Safer mods and friend invites"},
+            summary: {
+                ru: "Моды сверяются с Modrinth и проверяются на стилеры ещё до установки, вылеты указывают на виновный мод, а друга можно позвать на свой сервер.",
+                en: "Mods are checked against Modrinth and scanned for stealers before they are installed, crashes point to the guilty mod, and you can invite a friend to your server."
+            },
+            changes: {
+                ru: [
+                    "«Проверено Modrinth»: моды, которые совпадают с файлами на Modrinth, отмечены значком. Для файлов не с Modrinth проверка на стилеры строже — о подозрительных находках лаунчер спросит перед игрой.",
+                    "Проверка до установки: моды из каталога, обновления и добавленные вручную файлы сначала проверяются на стилеры и только потом попадают в папку модов.",
+                    "Обновления модов: проверка запускается сама при открытии окна модов, а новые обязательные зависимости ставятся вместе с обновлением.",
+                    "Разбор вылета находит мод по трассировке ошибки и предлагает «Отключить и запустить снова».",
+                    "Друзья: кнопка «Позвать на сервер» — друг получит приглашение и зайдёт к вам одной кнопкой.",
+                    "Окно лаунчера появляется, когда интерфейс уже готов: без пустого тёмного окна при запуске.",
+                    "Java, скачанная старыми версиями лаунчера, больше не скачивается заново — её проверяют и принимают."
+                ],
+                en: [
+                    "“Verified by Modrinth”: mods that match files on Modrinth get a badge. Files not from Modrinth get a stricter stealer check — the launcher asks about suspicious findings before you play.",
+                    "Check before install: mods from the catalog, updates and manually added files are scanned for stealers before they reach the mods folder.",
+                    "Mod updates: the check runs by itself when you open the mods window, and new required dependencies are installed with the update.",
+                    "The crash report finds the mod from the error stack trace and offers “Disable and start again”.",
+                    "Friends: an “Invite to server” button — your friend gets an invite and joins you in one click.",
+                    "The launcher window appears once the interface is ready: no empty dark window on startup.",
+                    "Java downloaded by older launcher versions is no longer downloaded again — it is checked and kept."
+                ]
+            }
+        },
+        {
+            id: "4.0.0-tauri",
+            version: "4.0.0",
+            date: "2026-11-06T15:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "НОВЫЙ ДВИЖОК", en: "NEW ENGINE"},
+            title: {ru: "RxLauncher на Tauri и Rust", en: "RxLauncher on Tauri and Rust"},
+            summary: {
+                ru: "Лаунчер переехал с Electron на Tauri: ядро на Rust, интерфейс прежний. Установщик в разы меньше, памяти уходит меньше, обновления подписаны.",
+                en: "The launcher moved from Electron to Tauri: a Rust core with the same interface. A far smaller installer, less memory, and signed updates."
+            },
+            changes: {
+                ru: [
+                    "Ядро переписано на Rust: запуск игры, загрузка файлов, Java, Fabric/Quilt/Forge/NeoForge, архивы, проверка модов на стилеры и шифрование данных.",
+                    "Интерфейс остался тем же — все вкладки, настройки, друзья и сборки на месте. Данные, аккаунты и статистика подхватываются от прошлой версии.",
+                    "Установщик весит в несколько раз меньше, лаунчер быстрее запускается и меньше занимает памяти: вместо своего Chromium используется встроенный в Windows WebView2.",
+                    "Автообновление с подписью Ed25519: лаунчер ставит только обновления, подписанные ключом RxLauncher.",
+                    "Логи игры в консоли — обычным текстом, а защитный конфиг логов (Log4Shell) включён для всех версий."
+                ],
+                en: [
+                    "The core was rewritten in Rust: game launch, downloads, Java, Fabric/Quilt/Forge/NeoForge, archives, the stealer scan and data encryption.",
+                    "The interface is the same — every tab, setting, friend and pack is in place. Data, accounts and statistics carry over from the previous version.",
+                    "The installer is several times smaller, the launcher starts faster and uses less memory: Windows' built-in WebView2 replaces a bundled Chromium.",
+                    "Auto-update signed with Ed25519: the launcher installs only updates signed with the RxLauncher key.",
+                    "Game logs in the console are plain text, and the protective logging config (Log4Shell) is on for every version."
+                ]
+            }
+        },
+        {
             id: "3.13.0-security",
             version: "3.13.0",
             date: "2026-11-06T12:00:00+03:00",
-            image: "assets/version-heroes/1.20.png",
+            image: "assets/version-heroes/1.20.webp",
             tag: {ru: "БЕЗОПАСНОСТЬ", en: "SECURITY"},
             title: {ru: "Защита от стилеров и режим слабого ПК", en: "Stealer protection and low-end PC mode"},
             summary: {
@@ -36,7 +362,7 @@ class RxPatchNotes {
             id: "3.12.0-reliability",
             version: "3.12.0",
             date: "2026-10-29T22:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "НАДЁЖНОСТЬ", en: "RELIABILITY"},
             title: {ru: "Отключённые моды и безопасный откат", en: "Disabled mods and safe rollback"},
             summary: {
@@ -60,7 +386,7 @@ class RxPatchNotes {
             id: "3.11.0-security-audit",
             version: "3.11.0",
             date: "2026-10-29T18:00:00+03:00",
-            image: "assets/version-heroes/1.20.png",
+            image: "assets/version-heroes/1.20.webp",
             tag: {ru: "БЕЗОПАСНОСТЬ", en: "SECURITY"},
             title: {ru: "Исправления по аудиту безопасности", en: "Security audit fixes"},
             summary: {
@@ -92,7 +418,7 @@ class RxPatchNotes {
             id: "3.10.0-announcements-recommended",
             version: "3.10.0",
             date: "2026-10-29T12:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "НОВОСТИ", en: "NEWS"},
             title: {ru: "Объявления и рекомендации", en: "Announcements and picks"},
             summary: {
@@ -122,7 +448,7 @@ class RxPatchNotes {
             id: "3.9.0-friends-tab-menu-login",
             version: "3.9.0",
             date: "2026-10-29T01:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ИНТЕРФЕЙС", en: "INTERFACE"},
             title: {ru: "Вкладка «Друзья», новое меню и вход", en: "Friends tab, new menu and login"},
             summary: {
@@ -152,7 +478,7 @@ class RxPatchNotes {
             id: "3.8.0-friends-copy-discord",
             version: "3.8.0",
             date: "2026-10-28T23:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ДРУЗЬЯ", en: "FRIENDS"},
             title: {ru: "Сборки друзей, Discord и новое меню", en: "Friends' setups, Discord and a new menu"},
             summary: {
@@ -182,7 +508,7 @@ class RxPatchNotes {
             id: "3.7.0-friends-accounts",
             version: "3.7.0",
             date: "2026-10-28T20:00:00+03:00",
-            image: "assets/version-heroes/1.20.png",
+            image: "assets/version-heroes/1.20.webp",
             tag: {ru: "ДРУЗЬЯ", en: "FRIENDS"},
             title: {ru: "Друзья и аккаунт RxLauncher", en: "Friends and RxLauncher account"},
             summary: {
@@ -214,7 +540,7 @@ class RxPatchNotes {
             id: "3.6.0-command-history-anti-theft",
             version: "3.6.0",
             date: "2026-10-28T00:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ЗАЩИТА", en: "PROTECTION"},
             title: {ru: "Анти-кража истории команд", en: "Command history anti-theft"},
             summary: {
@@ -242,7 +568,7 @@ class RxPatchNotes {
             id: "3.5.0-import-fast-downloads",
             version: "3.5.0",
             date: "2026-10-27T12:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ИМПОРТ", en: "IMPORT"},
             title: {ru: "Импорт из других лаунчеров", en: "Import from other launchers"},
             summary: {
@@ -272,7 +598,7 @@ class RxPatchNotes {
             id: "3.4.0-rpc-avatar",
             version: "3.4.0",
             date: "2026-10-26T19:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "DISCORD", en: "DISCORD"},
             title: {ru: "Новая аватарка в Discord", en: "A new Discord avatar"},
             summary: {
@@ -294,7 +620,7 @@ class RxPatchNotes {
             id: "3.3.0-hardening",
             version: "3.3.0",
             date: "2026-10-26T10:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "БЕЗОПАСНОСТЬ", en: "SECURITY"},
             title: {ru: "Безопасность и надёжность", en: "Security and reliability"},
             summary: {
@@ -326,7 +652,7 @@ class RxPatchNotes {
             id: "3.2.0-community",
             version: "3.2.0",
             date: "2026-10-26T01:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "СООБЩЕСТВО", en: "COMMUNITY"},
             title: {ru: "Новые Discord, Telegram и сайт", en: "New Discord, Telegram and website"},
             summary: {
@@ -356,7 +682,7 @@ class RxPatchNotes {
             id: "3.1.0-pale-garden",
             version: "3.1.0",
             date: "2026-10-26T00:45:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ДИЗАЙН", en: "DESIGN"},
             title: {ru: "Скрипун — новый фон по умолчанию", en: "The Creaking is the new default wallpaper"},
             summary: {
@@ -380,7 +706,7 @@ class RxPatchNotes {
             id: "3.0.0-catalog-together",
             version: "3.0.0",
             date: "2026-10-26T00:30:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "3.0", en: "3.0"},
             title: {ru: "Каталог, игра с друзьями и новая статистика", en: "Catalog, playing together and new statistics"},
             summary: {
@@ -416,7 +742,7 @@ class RxPatchNotes {
             id: "2.12.0-catalog-scroll",
             version: "2.12.0",
             date: "2026-10-26T21:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ФИКСЫ", en: "FIXES"},
             title: {ru: "Каталог Modrinth листается", en: "The Modrinth catalog scrolls"},
             summary: {
@@ -440,7 +766,7 @@ class RxPatchNotes {
             id: "2.11.0-uninstaller-tabs",
             version: "2.11.0",
             date: "2026-10-26T18:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "НОВОЕ", en: "NEW"},
             title: {ru: "Вкладки на выбор и красивое удаление", en: "Pick your tabs and a better uninstaller"},
             summary: {
@@ -468,7 +794,7 @@ class RxPatchNotes {
             id: "2.10.0-installer",
             version: "2.10.0",
             date: "2026-10-26T12:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "ДИЗАЙН", en: "DESIGN"},
             title: {ru: "Новый установщик", en: "A new installer"},
             summary: {
@@ -496,7 +822,7 @@ class RxPatchNotes {
             id: "2.9.0-instances-modrinth",
             version: "2.9.0",
             date: "2026-10-25T21:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "БОЛЬШОЕ ОБНОВЛЕНИЕ", en: "MAJOR UPDATE"},
             title: {ru: "Сборки, каталог Modrinth и скриншоты", en: "Instances, Modrinth catalog and screenshots"},
             summary: {
@@ -530,7 +856,7 @@ class RxPatchNotes {
             id: "2.8.0-versions-offline-custom",
             version: "2.8.0",
             date: "2026-10-25T18:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "НОВОЕ", en: "NEW"},
             title: {ru: "Новый выбор версий и свои версии", en: "New version picker and custom versions"},
             summary: {
@@ -560,7 +886,7 @@ class RxPatchNotes {
             id: "2.7.0-crash-analyzer-mods",
             version: "2.7.0",
             date: "2026-10-24T22:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "БОЛЬШОЕ ОБНОВЛЕНИЕ", en: "MAJOR UPDATE"},
             title: {ru: "Разбор вылетов и умный менеджер модов", en: "Crash analysis and a smarter mod manager"},
             summary: {
@@ -594,7 +920,7 @@ class RxPatchNotes {
             id: "2.6.0-lan-rooms-performance",
             version: "2.6.0",
             date: "2026-09-24T18:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "НОВОЕ", en: "NEW"},
             title: {
                 ru: "Комнаты друзей и ускорение лаунчера",
@@ -627,7 +953,7 @@ class RxPatchNotes {
             id: "2.5.0-interface-mods",
             version: "2.5.0",
             date: "2026-08-24T18:00:00+03:00",
-            image: "assets/version-heroes/1.21.png",
+            image: "assets/version-heroes/1.21.webp",
             tag: {ru: "БОЛЬШОЕ ОБНОВЛЕНИЕ", en: "MAJOR UPDATE"},
             title: {ru: "Новый интерфейс и менеджер модов", en: "New interface and mod manager"},
             summary: {
@@ -657,7 +983,7 @@ class RxPatchNotes {
             id: "2.4.0-skins-personalization",
             version: "2.4.0",
             date: "2026-08-20T21:00:00+03:00",
-            image: "assets/version-heroes/1.20.png",
+            image: "assets/version-heroes/1.20.webp",
             tag: {ru: "НОВОЕ", en: "NEW"},
             title: {ru: "3D-скины и новая персонализация", en: "3D skins and new personalization"},
             summary: {
@@ -906,11 +1232,81 @@ class RxPatchNotes {
         return RxPatchNotes.language() === "ru" ? "ru-RU" : "en-US";
     };
 
-    static getAll = () => RxPatchNotes.ITEMS.map(item => ({
+    // ---------- заметки с сайта ----------
+    // rxlauncher.xyz/patchnotes.json: исправленный текст уже выпущенной версии доходит до игроков без нового релиза.
+    // Встроенный список остаётся основой и работает без сети; с сайта берутся только версии не новее установленной
+    static REMOTE_URL = "https://rxlauncher.xyz/patchnotes.json";
+    static remote = [];
+
+    static cacheFile = () => path.join(USERDATA_PATH, "cache", "patchnotes.json");
+
+    static versionParts = (value) => String(value || "").split(".").map(part => parseInt(part, 10) || 0);
+
+    static isNewer = (version, than) => {
+        const a = RxPatchNotes.versionParts(version), b = RxPatchNotes.versionParts(than);
+        for (let index = 0; index < 3; index++) {
+            if ((a[index] || 0) !== (b[index] || 0)) return (a[index] || 0) > (b[index] || 0);
+        }
+        return false;
+    };
+
+    static cleanText = (value, max) => typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, max) : "";
+
+    // Только ожидаемые поля и разумные размеры: файл приходит из сети
+    static normalizeRemote = (raw, currentVersion) => {
+        const text = (value, max) => ({ru: RxPatchNotes.cleanText(value?.ru, max), en: RxPatchNotes.cleanText(value?.en, max)});
+        const list = (value) => (Array.isArray(value) ? value : []).slice(0, 30).map(line => RxPatchNotes.cleanText(line, 600)).filter(Boolean);
+        return (Array.isArray(raw?.items) ? raw.items : []).slice(0, 200).map(item => {
+            const id = RxPatchNotes.cleanText(item?.id, 80), version = RxPatchNotes.cleanText(item?.version, 20), date = RxPatchNotes.cleanText(item?.date, 40);
+            if (!/^[A-Za-z0-9._-]+$/.test(id) || !/^\d+\.\d+\.\d+$/.test(version) || Number.isNaN(Date.parse(date))) return null;
+            if (RxPatchNotes.isNewer(version, currentVersion)) return null;
+            const title = text(item.title, 160);
+            if (!title.ru && !title.en) return null;
+            return {id, version, date, tag: text(item.tag, 24), title, summary: text(item.summary, 800), changes: {ru: list(item.changes?.ru), en: list(item.changes?.en)}};
+        }).filter(Boolean);
+    };
+
+    // Встроенные заметки с правками с сайта; заметки, которых в лаунчере нет, встают на своё место по версии
+    static merged = () => {
+        if (!RxPatchNotes.remote.length) return RxPatchNotes.ITEMS;
+        const byId = new Map(RxPatchNotes.remote.map(item => [item.id, item]));
+        const known = new Set(RxPatchNotes.ITEMS.map(item => item.id));
+        const items = RxPatchNotes.ITEMS.map(item => byId.has(item.id) ? {...item, ...byId.get(item.id)} : item);
+        const extra = RxPatchNotes.remote.filter(item => !known.has(item.id));
+        if (!extra.length) return items;
+        return [...items, ...extra].sort((a, b) => RxPatchNotes.isNewer(b.version, a.version) ? 1 : RxPatchNotes.isNewer(a.version, b.version) ? -1 : 0);
+    };
+
+    // Сохранённая копия — сразу при запуске, без ожидания сети
+    static initRemote = () => {
+        try {
+            RxPatchNotes.remote = RxPatchNotes.normalizeRemote(JSON.parse(fs.readFileSync(RxPatchNotes.cacheFile(), "utf8")), LAUNCHER_VERSION);
+        } catch (_) {
+            RxPatchNotes.remote = [];
+        }
+    };
+
+    // true — заметки изменились (лента на главной перерисовывается по событию rxPatchNotesChanged)
+    static refreshRemote = async () => {
+        try {
+            const items = RxPatchNotes.normalizeRemote(await RxHttp.json(RxPatchNotes.REMOTE_URL, {timeout: 10000, maxBytes: 512 * 1024}), LAUNCHER_VERSION);
+            if (JSON.stringify(items) === JSON.stringify(RxPatchNotes.remote)) return false;
+            RxPatchNotes.remote = items;
+            fs.mkdirSync(path.dirname(RxPatchNotes.cacheFile()), {recursive: true});
+            fs.writeFileSync(RxPatchNotes.cacheFile(), JSON.stringify({items}));
+            document.dispatchEvent(new CustomEvent("rxPatchNotesChanged"));
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`PatchNotes: Site notes not loaded [error=${error?.message || error}]`);
+            return false;
+        }
+    };
+
+    static getAll = () => RxPatchNotes.merged().map(item => ({
         id: item.id,
         version: item.version,
         date: item.date,
-        image: item.image || "assets/version-heroes/1.18.png",
+        image: item.image || "assets/version-heroes/1.18.webp",
         tag: RxPatchNotes.localized(item.tag),
         title: RxPatchNotes.localized(item.title),
         summary: RxPatchNotes.localized(item.summary),

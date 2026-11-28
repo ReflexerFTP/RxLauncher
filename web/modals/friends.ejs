@@ -62,12 +62,19 @@
                     </div>
                 </div>
                 <div class="fx-me-actions">
+                    <button class="fx-me-profile" data-friends-action="profile"><span class="material-symbols-outlined">badge</span><span>{{profiles.myProfile}}</span></button>
                     <button class="fx-me-admin" data-friends-action="admin" hidden><span class="material-symbols-outlined">shield_person</span><span>{{friends.admin.title}}</span></button>
                     <button class="transparent" data-friends-action="rename"><span class="material-symbols-outlined">edit</span><span>{{friends.short.rename}}</span></button>
                     <button class="transparent" data-friends-action="password"><span class="material-symbols-outlined">key</span><span data-friends-password-text>{{friends.short.password}}</span></button>
                     <button class="transparent" data-friends-action="site"><span class="material-symbols-outlined">open_in_new</span><span>{{friends.short.site}}</span></button>
                     <button class="transparent" data-friends-action="logout"><span class="material-symbols-outlined">logout</span><span>{{friends.short.logout}}</span></button>
                 </div>
+            </div>
+
+            <!-- Достижения: часы в игре, возраст аккаунта, награды от админа -->
+            <div class="fx-card fx-ach" data-achievements-card hidden>
+                <div class="fx-card-title"><span class="material-symbols-outlined">emoji_events</span><strong>{{achievements.title}}</strong><span class="fx-ach-count" data-achievements-count></span></div>
+                <div class="fx-ach-grid" data-achievements></div>
             </div>
 
             <div class="fx-card">
