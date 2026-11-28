@@ -87,10 +87,11 @@ class RxCatalog {
         }
         const generation = ++state.generation;
         state.loading = true;
+        // «Загружаем ещё» виден только во время догрузки: его спиннер перерисовывает окно каждый кадр
+        $modal.find("[data-catalog-more]").prop("hidden", !append);
         if (!append) {
             RxCatalog.setStatus("progress_activity", RxCatalog.t("loading"), "");
             $modal.find("[data-catalog-list]").empty();
-            $modal.find("[data-catalog-more]").prop("hidden", true);
         }
 
         const query = new URLSearchParams({
@@ -113,7 +114,7 @@ class RxCatalog {
             if (!append) $modal.find("[data-catalog-scroll]").scrollTop(0);
             if (state.total === 0) RxCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
             else RxCatalog.setStatus(null);
-            $modal.find("[data-catalog-more]").prop("hidden", state.offset >= state.total);
+            $modal.find("[data-catalog-more]").prop("hidden", true);
         } catch (error) {
             if (generation !== state.generation) return;
             RxCollector.writeLog(`Catalog: Search failed [type=${state.type}] [error=${error}]`);

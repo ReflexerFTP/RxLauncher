@@ -1,6 +1,33 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "4.9.0-smooth",
+            version: "4.9.0",
+            date: "2026-11-29T21:00:00+03:00",
+            image: "assets/version-heroes/1.19.webp",
+            tag: {ru: "ФИКСЫ", en: "FIXES", pl: "POPRAWKI"},
+            title: {ru: "Плавная прокрутка на частоте монитора", en: "Smooth scrolling at your monitor's refresh rate", pl: "Płynne przewijanie z częstotliwością monitora"},
+            summary: {
+                ru: "Каталог и списки снова прокручиваются с частотой вашего монитора — 60, 144 Гц или больше. Раньше при масштабе Windows ниже 150 % прокрутка каталога проседала примерно до 30 кадров.",
+                en: "The catalog and lists scroll at your monitor's refresh rate again — 60, 144 Hz or more. Before, with Windows scaling below 150%, catalog scrolling dropped to about 30 frames.",
+                pl: "Katalog i listy znów przewijają się z częstotliwością twojego monitora — 60, 144 Hz lub więcej. Wcześniej przy skalowaniu Windows poniżej 150% przewijanie katalogu spadało do około 30 klatek."
+            },
+            changes: {
+                ru: [
+                    "Прокрутка каталога, модов, друзей, настроек и других списков идёт на видеокарте: на мониторе 144 Гц — 144 кадра вместо примерно 30.",
+                    "Открытый каталог больше не нагружает компьютер: индикатор «Загружаем ещё» крутился всё время и перерисовывал окно 144 раза в секунду. Теперь он виден только во время догрузки."
+                ],
+                en: [
+                    "The catalog, mods, friends, settings and other lists now scroll on the GPU: 144 frames on a 144 Hz monitor instead of about 30.",
+                    "An open catalog no longer loads your PC: the \"Loading more\" indicator kept spinning and redrew the window 144 times a second. Now it shows only while more results load."
+                ],
+                pl: [
+                    "Katalog, mody, znajomi, ustawienia i inne listy przewijają się na karcie graficznej: na monitorze 144 Hz — 144 klatki zamiast około 30.",
+                    "Otwarty katalog nie obciąża już komputera: wskaźnik „Ładujemy więcej” kręcił się cały czas i przerysowywał okno 144 razy na sekundę. Teraz widać go tylko podczas doładowywania."
+                ]
+            }
+        },
+        {
             id: "4.8.0-together",
             version: "4.8.0",
             date: "2026-11-29T18:00:00+03:00",

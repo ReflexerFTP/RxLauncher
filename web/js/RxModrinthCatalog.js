@@ -97,10 +97,9 @@ class RxModrinthCatalog {
         }
         const generation = ++state.generation;
         state.loading = true;
-        if (!append) {
-            RxModrinthCatalog.setStatus("progress_activity", MESSAGES.mods.catalogLoading, "");
-            $view.find("[data-catalog-more]").prop("hidden", true);
-        }
+        // «Загружаем ещё» виден только во время догрузки: его спиннер перерисовывает окно каждый кадр
+        $view.find("[data-catalog-more]").prop("hidden", !append);
+        if (!append) RxModrinthCatalog.setStatus("progress_activity", MESSAGES.mods.catalogLoading, "");
 
         const facets = [["project_type:mod"], RxModrinthCatalog.loadersFor(target.loader).map(loader => `categories:${loader}`), [`versions:${target.game}`]];
         if (state.category) facets.push([`categories:${state.category}`]);
@@ -123,8 +122,7 @@ class RxModrinthCatalog {
             if (!append) $view.find("[data-catalog-scroll]").scrollTop(0);
             if (state.total === 0) RxModrinthCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
             else RxModrinthCatalog.setStatus(null);
-            // Индикатор внизу виден, пока есть что подгружать
-            $view.find("[data-catalog-more]").prop("hidden", state.offset >= state.total);
+            $view.find("[data-catalog-more]").prop("hidden", true);
         } catch (error) {
             if (generation !== state.generation) return;
             RxCollector.writeLog(`Modrinth: Search failed [error=${error}]`);
