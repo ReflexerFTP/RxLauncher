@@ -117,10 +117,10 @@ class RxTranslator {
         return rdValue;
     }
 
-    // Задать стандартный язык лаунчера: английский для англоязычной системы, иначе русский
+    // Задать стандартный язык лаунчера: английский или польский — по языку системы, иначе русский
     static setDefaultLanguage = () => {
         const system = String(RxTranslator.getSystemLanguage() || "").slice(0, 2).toLowerCase();
-        const defaultValue = system === "en" && RxTranslator.isLanguageExists("en") ? "en" : "ru";
+        const defaultValue = ["en", "pl"].includes(system) && RxTranslator.isLanguageExists(system) ? system : "ru";
         RxConfig.write("language", defaultValue);
         return defaultValue;
     }

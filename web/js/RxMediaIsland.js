@@ -7,7 +7,14 @@
 class RxMediaIsland {
     static CONFIG_KEY = "mediaIsland";
     static POLL_MS = 2000;
-    static IDLE_POLL_MS = 5000;   // Spotify не запущен — спрашиваем реже
+    static IDLE_POLL_MS = 5000;
+    // Значок сервиса слева в капсуле (ядро выбирает сессию по приоритету: Spotify > SoundCloud > YouTube Music = Яндекс)
+    static ICONS = {
+        "spotify": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.6 9.4c3.7-1.1 7.6-.8 10.9 1M7.2 12.6c3.1-.8 6.2-.5 8.9.9M7.8 15.7c2.4-.5 4.7-.3 6.8.7" stroke="#000" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg>',
+        "soundcloud": '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M10.2 8.4c.8-.5 1.7-.8 2.7-.8 2.7 0 4.9 2 5.1 4.6a2.9 2.9 0 0 1 .4 5.8h-8.2z"/><path d="M2.6 14.6v3M4.8 12.6v5M7 11.2v6.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+        "youtube-music": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><circle cx="12" cy="12" r="5.6" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M10.6 9.6v4.8l4-2.4z" fill="#fff"/></svg>',
+        "yandex-music": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M13.6 6.4v8.3a2.4 2.4 0 1 1-1.6-2.3V8.5l4.3-1.2v1.9z" fill="#000"/></svg>'
+    };   // Spotify не запущен — спрашиваем реже
     static EVENT_DELAY_MS = 120;  // события Windows приходят пачкой — опрашиваем один раз после последнего
     static LYRICS_DELAY_MS = 600; // текст ищем, когда трек продержался — при быстром листании запросов нет
     static LEAD_MS = 250;         // строку показываем чуть раньше — так она совпадает с голосом
@@ -101,6 +108,7 @@ class RxMediaIsland {
         RxMediaIsland.track = {
             key, title: String(data.title), artist: String(data.artist || ""), album: String(data.album || ""),
             durationMs: Math.max(0, Number(data.durationMs) || 0), playing: data.playing === true,
+            source: RxMediaIsland.ICONS[data.source] ? data.source : "spotify",
             positionMs, updatedAt, sampleTime, samplePosition, ignoreThrough
         };
         if (previous?.key !== key) RxMediaIsland.scheduleLyrics(RxMediaIsland.track);
@@ -222,6 +230,10 @@ class RxMediaIsland {
             shown.text = "";
             return;
         }
+        set("source", track.source, value => {
+            $island.attr("data-source", value);
+            $island.find("[data-mi-source]").html(RxMediaIsland.ICONS[value] || "");
+        });
         set("title", track.title, value => $island.find("[data-mi-title]").text(value));
         set("artist", track.artist, value => $island.find("[data-mi-artist]").text(value));
         // Полоса — через transform: без пересчёта раскладки шапки

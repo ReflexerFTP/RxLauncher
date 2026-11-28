@@ -1,6 +1,51 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "4.8.0-together",
+            version: "4.8.0",
+            date: "2026-11-29T18:00:00+03:00",
+            image: "assets/version-heroes/1.20.webp",
+            tag: {ru: "НОВОЕ", en: "NEW", pl: "NOWOŚĆ"},
+            title: {ru: "Переписка с друзьями, зеркала и польский язык", en: "Friend chat, download mirrors and Polish", pl: "Czat ze znajomymi, mirrory pobierania i język polski"},
+            summary: {
+                ru: "Пишите друзьям прямо из лаунчера, сохраняйте конфиги и моды на сайт, а файлы игры теперь качаются через самое быстрое из трёх зеркал — даже там, где Mojang не открывается. Плюс остров с Яндекс Музыкой, YouTube Music и SoundCloud, польский язык и обновлённый интерфейс.",
+                en: "Message friends right from the launcher, back up configs and mods to the site, and game files now download through the fastest of three mirrors — even where Mojang does not open. Plus Yandex Music, YouTube Music and SoundCloud in the island, Polish and a refreshed interface.",
+                pl: "Pisz do znajomych prosto z launchera, zapisuj konfiguracje i mody na stronie, a pliki gry pobierają się teraz przez najszybszy z trzech mirrorów — nawet tam, gdzie Mojang się nie otwiera. Do tego Yandex Music, YouTube Music i SoundCloud na wyspie, język polski i odświeżony interfejs."
+            },
+            changes: {
+                ru: [
+                    "Переписка с друзьями: кнопка «Написать» у друга. Сообщения исчезают через 6 часов, хранятся 7 последних. Друга можно заглушить. Адрес сервера из каталога сайта приходит карточкой с кнопкой «Играть».",
+                    "Зеркала загрузки: серверы Mojang, зеркало RxLauncher и BMCLAPI. «Авто» само проверяет их и берёт самое быстрое рабочее — версии, библиотеки, ассеты, Fabric, Forge, NeoForge и Quilt качаются даже там, где Mojang заблокирован.",
+                    "Бэкапы на сайте для Игрок+: конфиги до 50 МБ, моды до 100 МБ, ресурспаки до 30 МБ. Сохранить и вернуть — одной кнопкой («Друзья» → «Бэкапы»).",
+                    "Остров с музыкой: кроме Spotify — SoundCloud, YouTube Music и Яндекс Музыка, со значком сервиса. Если открыто несколько — Spotify, затем SoundCloud, затем YouTube Music и Яндекс.",
+                    "Польский язык в лаунчере.",
+                    "Discord: новый текст статуса без лишнего и значок роли — Developer, Admin, Tester+, Tester, Plus или Player.",
+                    "Интерфейс: окно «Люди» — аккуратный список, в шапке понятная кнопка «Указать ник», карточка ника подсказывает правила сразу, меню всегда с подписями (переключатель — в «Оформлении»), анимации быстрее.",
+                    "Новые роли Developer и Tester+."
+                ],
+                en: [
+                    "Friend chat: a Message button next to each friend. Messages disappear after 6 hours, the last 7 are kept. A friend can be muted. A server address from the site catalog arrives as a card with a Play button.",
+                    "Download mirrors: Mojang servers, the RxLauncher mirror and BMCLAPI. \"Auto\" checks them and picks the fastest working one — versions, libraries, assets, Fabric, Forge, NeoForge and Quilt download even where Mojang is blocked.",
+                    "Backups on the site for Player+: configs up to 50 MB, mods up to 100 MB, resource packs up to 30 MB. Save and restore with one button (Friends → Backups).",
+                    "Music island: besides Spotify — SoundCloud, YouTube Music and Yandex Music, with the service icon. If several are open: Spotify, then SoundCloud, then YouTube Music and Yandex.",
+                    "Polish language in the launcher.",
+                    "Discord: a cleaner status text and a role badge — Developer, Admin, Tester+, Tester, Plus or Player.",
+                    "Interface: the People window is a tidy list, a clear \"Set nickname\" button in the title bar, the nickname card shows the rules right away, the menu always has labels (toggle in Appearance), faster animations.",
+                    "New Developer and Tester+ roles."
+                ],
+                pl: [
+                    "Czat ze znajomymi: przycisk „Napisz” przy znajomym. Wiadomości znikają po 6 godzinach, zostaje 7 ostatnich. Znajomego można wyciszyć. Adres serwera z katalogu strony przychodzi jako karta z przyciskiem „Graj”.",
+                    "Mirrory pobierania: serwery Mojang, mirror RxLauncher i BMCLAPI. „Auto” sam je sprawdza i wybiera najszybszy działający — wersje, biblioteki, zasoby, Fabric, Forge, NeoForge i Quilt pobierają się nawet tam, gdzie Mojang jest zablokowany.",
+                    "Kopie na stronie dla Player+: konfiguracje do 50 MB, mody do 100 MB, paczki zasobów do 30 MB. Zapisz i przywróć jednym przyciskiem (Znajomi → Kopie).",
+                    "Wyspa z muzyką: oprócz Spotify — SoundCloud, YouTube Music i Yandex Music, z ikoną serwisu. Gdy otwartych jest kilka: Spotify, potem SoundCloud, potem YouTube Music i Yandex.",
+                    "Język polski w launcherze.",
+                    "Discord: czytelniejszy status i ikona roli — Developer, Admin, Tester+, Tester, Plus lub Player.",
+                    "Interfejs: okno „Ludzie” to schludna lista, w nagłówku jasny przycisk „Ustaw nick”, karta nicku od razu pokazuje zasady, menu zawsze z podpisami (przełącznik w „Wyglądzie”), szybsze animacje.",
+                    "Nowe role Developer i Tester+."
+                ]
+            }
+        },
+        {
             id: "4.7.0-horizon",
             version: "4.7.0",
             date: "2026-11-24T18:00:00+03:00",
@@ -1219,17 +1264,18 @@ class RxPatchNotes {
 
     static language = () => {
         const language = String(typeof RxTranslator !== "undefined" ? RxTranslator.getCurrentLanguage() : "ru").toLowerCase();
-        return language === "ru" ? "ru" : "en";
+        return ["ru", "pl"].includes(language) ? language : "en";
     };
 
     static localized = (value) => {
         if (typeof value === "string") return value;
         const language = RxPatchNotes.language();
+        // Старые заметки только на ru/en: польскому — английский текст
         return value?.[language] || value?.en || value?.ru || "";
     };
 
     static locale = () => {
-        return RxPatchNotes.language() === "ru" ? "ru-RU" : "en-US";
+        return {ru: "ru-RU", pl: "pl-PL"}[RxPatchNotes.language()] || "en-US";
     };
 
     // ---------- заметки с сайта ----------

@@ -1,0 +1,20 @@
+/* 4.8: анимации быстрее и короче по расстоянию — переход понятен, но ждать его не нужно.
+   animate.css: «faster» = половина --animate-duration (было 0,5 с, стало 0,28 с) */
+:root {
+    --animate-duration: .56s;
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translate3d(0, 16px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes fadeOutDown {
+    from { opacity: 1; }
+    to { opacity: 0; transform: translate3d(0, 10px, 0); }
+}
+
+@keyframes fadeInLeft {
+    from { opacity: 0; transform: translate3d(-16px, 0, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}

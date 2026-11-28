@@ -20,7 +20,9 @@ class RxDiscordRpc {
             && !RxPrivacy.isParanoid(),
         showTime: RxConfig.read("discordRpcShowTime", true) === true,
         nickname: RxDiscordRpc.getActiveNickname(),
-        language: typeof RxTranslator !== "undefined" ? RxTranslator.getCurrentLanguage() : "ru"
+        language: typeof RxTranslator !== "undefined" ? RxTranslator.getCurrentLanguage() : "ru",
+        // Роль в статусе — группа аккаунта RxLauncher (без входа роли нет; в режиме паранойи тоже)
+        role: typeof RxAccount !== "undefined" && RxAccount.user && !RxPrivacy.isParanoid() ? RxAccount.user.group || "player" : ""
     });
 
     static syncSettings = () => {
@@ -97,3 +99,6 @@ class RxDiscordRpc {
         ipcRenderer.send("discord-rpc-game-stop");
     };
 }
+
+// Вход, выход или новая группа в аккаунте RxLauncher — обновить роль в статусе Discord
+document.addEventListener("rxAccountChanged", () => { try { RxDiscordRpc.syncSettings(); } catch (_) {} });

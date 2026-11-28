@@ -188,7 +188,7 @@ class RxAccountsUI {
         // Нет аккаунта — на главной карточка «Как тебя зовут в игре?», в чипе — подсказка
         $("[data-nick-card]").prop("hidden", activeAccount !== "none");
         if (activeAccount === "none") {
-            $select.append($(`<span class="material-symbols-outlined">person_add</span>`), $(`<span class="title"></span>`).text(MESSAGES.accounts.enterNick || MESSAGES.commons.notSelected));
+            $select.append($(`<span class="material-symbols-outlined chip-add">badge</span>`), $(`<span class="title"></span>`).text(MESSAGES.accounts.enterNick || MESSAGES.commons.notSelected));
         } else {
             const acc = RxAccountsManager.getAccount(activeAccount);
             const $icon = $(`<div class="icon"><img class="avatar" alt=""/></div>`);
@@ -229,14 +229,51 @@ class RxAccountsUI {
         return true;
     };
 
+    // Идеи ника: имя из списка и пара случайных цифр
+    static nickIdeas = () => {
+        const names = ["Steve", "Alex", "Creeper", "Miner", "Pixel", "Nova", "Blaze", "Frost", "Ender", "Shadow", "Rex", "Lumen"];
+        const picked = new Set();
+        while (picked.size < 3) {
+            const name = names[Math.floor(Math.random() * names.length)];
+            picked.add(`${name}_${10 + Math.floor(Math.random() * 990)}`);
+        }
+        return [...picked];
+    };
+
+    // Правила ника подсвечиваются сразу: длина 3–16, только латиница, цифры и _
+    static checkNick = () => {
+        const $card = $("[data-nick-card]");
+        const value = String($card.find("[data-nick-input]").val() || "");
+        const lengthOk = value.length >= 3 && value.length <= 16;
+        const charsOk = /^[A-Za-z0-9_]*$/.test(value);
+        $card.find('[data-nick-rule="length"]').toggleClass("ok", lengthOk);
+        $card.find('[data-nick-rule="chars"]').toggleClass("ok", charsOk && value.length > 0).toggleClass("bad", !charsOk);
+        $card.find("[data-nick-count]").text(`${value.length}/16`);
+        $card.toggleClass("valid", lengthOk && charsOk).removeClass("invalid");
+        $card.find("[data-nick-submit]").prop("disabled", !(lengthOk && charsOk));
+        return lengthOk && charsOk;
+    };
+
+    static renderNickIdeas = () => {
+        const $ideas = $("[data-nick-card] [data-nick-ideas]");
+        $ideas.empty().append($("<b></b>").text(MESSAGES.home.nickIdeas || "Идеи:"));
+        RxAccountsUI.nickIdeas().forEach(nick => $ideas.append($(`<button type="button" class="transparent"></button>`).attr("data-nick-idea", nick).text(nick)));
+    };
+
     static bindQuickNick = () => {
         const $card = $("[data-nick-card]");
         $card.on("submit", event => { event.preventDefault(); RxAccountsUI.quickNick(); });
         $card.on("input", "[data-nick-input]", function () {
-            const value = String(this.value || "");
-            const bad = value.length > 0 && !/^[A-Za-z0-9_]{0,16}$/.test(value);
-            $card.toggleClass("invalid", bad).find("[data-nick-hint]").text(bad ? MESSAGES.home.nickInvalid : MESSAGES.home.nickHint);
+            // Пробел — частая ошибка: сразу превращаем его в _
+            if (this.value.includes(" ")) this.value = this.value.replace(/ /g, "_");
+            RxAccountsUI.checkNick();
         });
+        $card.on("click", "[data-nick-idea]", function () {
+            $card.find("[data-nick-input]").val(this.dataset.nickIdea).trigger("focus");
+            RxAccountsUI.checkNick();
+        });
+        RxAccountsUI.renderNickIdeas();
+        RxAccountsUI.checkNick();
     };
 
     // Получить текст из типа аккаунта

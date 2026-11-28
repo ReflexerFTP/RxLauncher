@@ -123,7 +123,7 @@ class RxDownloader {
     static NETWORK_RETRIES = 6;
 
     // Скачать много файлов параллельно (файлы сборки): повтор при обрыве, проверка хеша, общий прогресс.
-    // items: [{url, fallbackUrl, path, hashes, size, displayName}]; вторая попытка идёт через fallbackUrl (зеркало), если он есть.
+    // items: [{url, fallbackUrl, urls, path, hashes, size, displayName}]; попытки идут по очереди через все адреса urls (или url/fallbackUrl).
     // Ошибка любого файла после всех попыток — ошибка всей загрузки
     // Общий бюджет одной загрузки (сборка или файлы версии) и запас свободного места на диске
     static MAX_BATCH_BYTES = 24 * 1024 ** 3;
@@ -208,7 +208,9 @@ class RxDownloader {
                 try {
                     if (signal.aborted) throw new Error("Download aborted");
                     recordBytes(item, 0);
-                    const url = item.fallbackUrl && attempt % 2 === 0 ? item.fallbackUrl : item.url;
+                    // Каждая следующая попытка — через следующий источник (Mojang, зеркало RxLauncher, BMCLAPI)
+                    const urls = item.urls?.length ? item.urls : [item.url, item.fallbackUrl].filter(Boolean);
+                    const url = urls[(attempt - 1) % urls.length];
                     // Известный размер — жёсткий предел и обязательная сверка; неизвестный — ограничен бюджетом
                     const size = Number.isSafeInteger(item.size) && item.size > 0 ? item.size : null;
                     await RxHttp.download(url, item.path, {
@@ -225,7 +227,8 @@ class RxDownloader {
                     // Отмену и ответ 4xx (файла нет) повторять бесполезно — разве что через ещё не опробованное зеркало
                     const missing = error.status >= 400 && error.status < 500;
                     const limit = RxDownloader.isNetworkError(error) ? RxDownloader.NETWORK_RETRIES : RxDownloader.RETRIES;
-                    if (signal.aborted || attempt >= limit || (missing && (!item.fallbackUrl || attempt >= 2))) throw error;
+                    const sources = item.urls?.length || (item.fallbackUrl ? 2 : 1);
+                    if (signal.aborted || attempt >= limit || (missing && attempt >= sources)) throw error;
                     RxCollector.writeLog(`Download retry ${attempt} [file=${item.displayName || path.basename(item.path)}] [error=${error.message}]`);
                     retrying = {attempt: attempt + 1, until: Date.now() + 4000};
                     updateUI(true);

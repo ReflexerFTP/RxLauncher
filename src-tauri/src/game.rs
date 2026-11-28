@@ -98,7 +98,7 @@ async fn read_or_fetch_version(root: &Path, id: &str, child: Option<&str>, sourc
         }
     }
     events.debug(format!("Downloading version manifest for {id}"));
-    let manifest: Value = serde_json::from_slice(&crate::http::get_bytes(MANIFEST, Duration::from_secs(45), 32 * 1024 * 1024).await?)
+    let manifest: Value = serde_json::from_slice(&crate::mirrors::get_bytes(MANIFEST, Duration::from_secs(45), 32 * 1024 * 1024).await?)
         .map_err(|e| BridgeError::new(format!("Bad version manifest: {e}")))?;
     let entry = manifest
         .get("versions")

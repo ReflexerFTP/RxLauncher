@@ -26,8 +26,10 @@ class RxFriendsUI {
         return [RxFriendsUI.t("playing"), version, friend.server, RxFriendsUI.duration(friend.since)].filter(Boolean).join(" · ");
     };
 
-    static GROUPS = ["admin", "tester", "player_plus", "player"];
-    static GROUP_ICONS = {admin: "shield_person", tester: "science", player_plus: "star", player: "person"};
+    static GROUPS = ["developer", "admin", "tester_plus", "tester", "player_plus", "player"];
+    static GROUP_ICONS = {developer: "code", admin: "shield_person", tester_plus: "verified", tester: "science", player_plus: "star", player: "person"};
+    static STAFF = ["developer", "admin"];
+    static isStaff = (group) => RxFriendsUI.STAFF.includes(group);
     static groupName = (group) => RxFriendsUI.t("groups")[group] || RxFriendsUI.t("groups").player;
     // Значок группы с иконкой (у обычных игроков не показывается)
     static groupBadge = (group) => RxFriendsUI.GROUPS.includes(group) && group !== "player"
@@ -91,6 +93,7 @@ class RxFriendsUI {
             if (person.online && person.server) actions += b("copy", "content_copy", RxFriendsUI.t("copyServer"));
             const mine = RxFriends.myServer();
             if (person.online && mine && person.server !== mine) actions += b("invite", "send", RxFriendsUI.t("invite").replace("{0}", mine));
+            actions += b("chat", "chat", MESSAGES.chat?.open || "Написать");
             actions += b("send", "forward_to_inbox", RxFriendsUI.t("send"));
             actions += b("remove", "person_remove", RxFriendsUI.t("remove"));
         } else if (kind === "incoming") {
@@ -220,7 +223,7 @@ class RxFriendsUI {
         $card.find("[data-friends-me-nick]").text(user.nick);
         $card.find("[data-friends-me-group]").html(RxFriendsUI.groupBadge(user.group) || `<span class="rx-group" data-group="player"><span class="material-symbols-outlined">person</span>${RxFriendsUI.escape(RxFriendsUI.groupName("player"))}</span>`);
         $card.find("[data-friends-me-head]").attr("src", RxFriendsUI.avatar(user, 54));
-        $card.find('[data-friends-action="admin"]').prop("hidden", user.group !== "admin");
+        $card.find('[data-friends-action="admin"]').prop("hidden", !RxFriendsUI.isStaff(user.group));
         $card.find("[data-friends-password-text]").text(user.hasPassword === false ? RxFriendsUI.t("setPassword") : RxFriendsUI.t("short").password);
         const mode = RxFriends.copyMode();
         $card.find("[data-copy-mode]").each(function () { $(this).toggleClass("active", this.dataset.copyMode === mode); });
@@ -259,6 +262,7 @@ class RxFriendsUI {
         $card.find("[data-friends-list]").html(sorted.length
             ? groups.filter(([, list]) => list.length).map(([state, list]) => RxFriendsUI.section(titles[state], list.length) + list.map(friend => RxFriendsUI.row(friend, "friend")).join("")).join("")
             : (RxFriends.loaded ? `<div class="fx-empty"><span class="material-symbols-outlined">group_add</span><b>${RxFriendsUI.escape(RxFriendsUI.t("emptyTitle"))}</b><span>${RxFriendsUI.escape(RxFriendsUI.t("empty"))}</span></div>` : ""));
+        if (typeof RxChat !== "undefined") RxChat.decorate();
     };
 
     // Значок на вкладке меню: заявки в друзья (красный) или сколько друзей в игре (зелёный)
@@ -308,6 +312,7 @@ class RxFriendsUI {
             return RxToasts.create(RxFriendsUI.t("serverCopied"), "content_copy", person.server, "success");
         }
         if (action === "join") return RxFriendsUI.join(person);
+        if (action === "chat") return RxChat.open(person.id);
         if (action === "send") return RxFriendsUI.send(person);
         if (action === "invite") {
             const sent = await RxFriendsUI.busy($button, () => RxFriends.invite(id));
@@ -413,6 +418,7 @@ class RxFriendsUI {
     static profileAction = async (action) => {
         if (action === "admin") return RxAdminUI.open();
         if (action === "profile") return RxProfiles.open({id: RxAccount.user?.id});
+        if (action === "backups") return RxBackups.open();
         if (action === "rename") return RxFriendsUI.rename();
         if (action === "site") return openExternal(`${SITE_URL}/account/`);
         if (action === "password" || action === "delete") return RxFriendsUI.openAccount(action);

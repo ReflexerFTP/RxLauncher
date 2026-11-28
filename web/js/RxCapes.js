@@ -4,7 +4,7 @@
 class RxCapes {
     // Агент лежит в assets/agents; перед запуском копируется в кэш и сверяется по SHA-256
     static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "36a7244db03b8a948d353723bfb42c3bea4d1939f95e3e672ac004cdd4c625e1"});
-    static GROUPS = ["admin", "player_plus"];
+    static GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static CONFIG_KEY = "rxCapesInGame";
     static NICK = /^[A-Za-z0-9_]{1,16}$/;
 

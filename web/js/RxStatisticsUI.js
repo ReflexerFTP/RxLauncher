@@ -6,7 +6,7 @@ class RxStatisticsUI {
     static refreshTimer = null;
 
     static locale = () => {
-        return String(RxTranslator.getCurrentLanguage() || "ru").toLowerCase() === "en" ? "en-US" : "ru-RU";
+        return {en: "en-US", pl: "pl-PL"}[String(RxTranslator.getCurrentLanguage() || "ru").toLowerCase()] || "ru-RU";
     };
 
     static init = () => {

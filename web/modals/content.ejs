@@ -30,21 +30,28 @@
                     <div class="hero-nick-head">
                         <span class="hero-nick-icon material-symbols-outlined">badge</span>
                         <div>
+                            <span class="hero-nick-step">{{home.nickStep}}</span>
                             <span class="hero-nick-title">{{home.nickTitle}}</span>
-                            <span>{{home.nickText}}</span>
                         </div>
                     </div>
+                    <label class="hero-nick-field">
+                        <span class="material-symbols-outlined">person</span>
+                        <input type="text" maxlength="16" spellcheck="false" data-nick-input placeholder="{{home.nickPlaceholder}}"/>
+                        <span class="hero-nick-count" data-nick-count>0/16</span>
+                        <span class="material-symbols-outlined hero-nick-ok">check_circle</span>
+                    </label>
+                    <div class="hero-nick-rules">
+                        <span data-nick-rule="length"><span class="material-symbols-outlined">check</span><span>{{home.nickRuleLength}}</span></span>
+                        <span data-nick-rule="chars"><span class="material-symbols-outlined">check</span><span>{{home.nickRuleChars}}</span></span>
+                    </div>
                     <div class="hero-nick-row">
-                        <label class="hero-nick-field">
-                            <span class="material-symbols-outlined">person</span>
-                            <input type="text" maxlength="16" spellcheck="false" data-nick-input placeholder="{{home.nickPlaceholder}}"/>
-                        </label>
-                        <button type="submit" class="pill" data-nick-submit>
+                        <div class="hero-nick-ideas" data-nick-ideas></div>
+                        <button type="submit" class="pill" data-nick-submit disabled>
                             <span>{{home.nickButton}}</span>
-                            <span class="material-symbols-outlined">arrow_forward</span>
+                            <span class="material-symbols-outlined">check</span>
                         </button>
                     </div>
-                    <small data-nick-hint>{{home.nickHint}}</small>
+                    <small data-nick-hint>{{home.nickText}}</small>
                 </form>
             </div>
 

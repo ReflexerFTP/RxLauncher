@@ -379,3 +379,41 @@ fn horizon_release_signature() {
         Some("479c3b70c2a7f2b83b86489d6686d6ce5a9dad7334ac3349eb383c6d637adfe5"));
     assert!(crate::horizon::sum_for(HORIZON_SUMS.as_bytes(), "windows-x64.zip").is_none());
 }
+
+#[test]
+fn mirrors_rewrite_known_hosts_only() {
+    use crate::mirrors::rewrite;
+    let asset = "https://resources.download.minecraft.net/ab/abcdef";
+    assert_eq!(rewrite("official", asset).as_deref(), Some(asset));
+    assert_eq!(rewrite("rx", asset).as_deref(), Some("https://rxlauncher.xyz/mirror/assets/ab/abcdef"));
+    assert_eq!(rewrite("bmclapi", asset).as_deref(), Some("https://bmclapi2.bangbang93.com/assets/ab/abcdef"));
+    assert_eq!(rewrite("bmclapi", "https://maven.neoforged.net/releases/net/neoforged/neoforge/x.jar").as_deref(),
+        Some("https://bmclapi2.bangbang93.com/maven/net/neoforged/neoforge/x.jar"));
+    assert_eq!(rewrite("rx", "https://meta.fabricmc.net/v2/versions/loader?x=1").as_deref(), Some("https://rxlauncher.xyz/mirror/fabric-meta/v2/versions/loader?x=1"));
+    assert_eq!(rewrite("rx", "https://example.com/file.jar"), None);
+    assert_eq!(rewrite("rx", "http://libraries.minecraft.net/a.jar"), None);
+    assert_eq!(rewrite("bmclapi", "https://meta.quiltmc.org/v3/versions/game"), None);
+    assert_eq!(crate::mirrors::normalize("mirror"), "bmclapi");
+    assert_eq!(crate::mirrors::normalize("weird"), "auto");
+}
+
+#[test]
+fn media_sources_and_priority() {
+    use crate::media::{app_source, browser_source, priority, Kind};
+    assert_eq!(app_source("Spotify.exe"), Kind::App("spotify"));
+    assert_eq!(app_source("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), Kind::App("spotify"));
+    assert_eq!(app_source("ru.yandex.desktop.music"), Kind::App("yandex-music"));
+    assert_eq!(app_source("com.github.th-ch.youtube-music"), Kind::App("youtube-music"));
+    assert_eq!(app_source("chrome.exe"), Kind::Browser);
+    assert_eq!(app_source("MSEdge"), Kind::Browser);
+    assert_eq!(app_source("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), Kind::Other);
+    let titles = vec!["Новая вкладка - Google Chrome".to_string(), "Blinding Lights - YouTube Music - Google Chrome".to_string()];
+    assert_eq!(browser_source("Blinding Lights", &titles), Some("youtube-music"));
+    assert_eq!(browser_source("Other song", &titles), Some("youtube-music"));
+    let two = vec!["Song A by X | SoundCloud".to_string(), "Song B - YouTube Music".to_string()];
+    assert_eq!(browser_source("Song B", &two), Some("youtube-music"));
+    assert_eq!(browser_source("Song C", &two), None);
+    assert_eq!(browser_source("Video", &["Funny cats - YouTube - Google Chrome".to_string()]), None);
+    assert!(priority("spotify") > priority("soundcloud") && priority("soundcloud") > priority("youtube-music"));
+    assert_eq!(priority("youtube-music"), priority("yandex-music"));
+}

@@ -371,6 +371,14 @@ pub async fn run(app: &AppHandle, op: &str, args: Value, payload: Vec<u8>) -> Br
     match op {
         "request" => request(app, args, payload).await,
         "download" => download(app, args).await,
+        "upload" => upload(args).await,
+        // Источники загрузки: выбор из настроек и какие сейчас работают (порядок попыток для интерфейса)
+        "mirrors" => {
+            if let Some(source) = args.get("source").and_then(Value::as_str) {
+                crate::mirrors::set_source(source);
+            }
+            ok(crate::mirrors::status(args.get("force").and_then(Value::as_bool).unwrap_or(false)).await)
+        }
         "abort" => {
             let id = arg_u64(&args, "id").unwrap_or(0);
             let reason = args.get("reason").and_then(Value::as_str).map(str::to_string);
@@ -383,6 +391,54 @@ pub async fn run(app: &AppHandle, op: &str, args: Value, payload: Vec<u8>) -> Br
         }
         other => Err(BridgeError::code(format!("Unknown http operation: {other}"), "ENOSYS")),
     }
+}
+
+// Бэкап игрока (Игрок+) на сайт: файл уходит потоком с диска, интерфейс не держит его в памяти.
+// Только на API бэкапов rxlauncher.xyz — отправить локальный файл куда-то ещё интерфейс не может
+const UPLOAD_PREFIX: &str = "https://rxlauncher.xyz/api/backups/";
+const UPLOAD_LIMIT: u64 = 110 * 1024 * 1024;
+
+async fn upload(args: Value) -> BridgeResult {
+    use tokio::io::AsyncReadExt;
+    let url = arg_str(&args, "url")?;
+    if !url.starts_with(UPLOAD_PREFIX) || url.contains("..") {
+        return Err(BridgeError::code("Upload is allowed only to the RxLauncher backups API", "EPERM"));
+    }
+    let path = arg_str(&args, "path")?;
+    let file = tokio::fs::File::open(path).await.map_err(|e| crate::fsops::io_error(e, "open", path, None))?;
+    let size = file.metadata().await.map_err(|e| crate::fsops::io_error(e, "stat", path, None))?.len();
+    if size == 0 || size > UPLOAD_LIMIT {
+        return Err(BridgeError::code(format!("Upload size {size} is out of range"), "EFBIG"));
+    }
+    let stream = futures_util::stream::unfold(file, |mut file| async move {
+        let mut buffer = vec![0u8; 256 * 1024];
+        match file.read(&mut buffer).await {
+            Ok(0) => None,
+            Ok(count) => {
+                buffer.truncate(count);
+                Some((Ok::<bytes::Bytes, std::io::Error>(bytes::Bytes::from(buffer)), file))
+            }
+            Err(error) => Some((Err(error), file)),
+        }
+    });
+    let mut request = client(true, true).post(url).header("User-Agent", user_agent()).header("Content-Type", "application/zip")
+        .header("Content-Length", size).body(reqwest::Body::wrap_stream(stream));
+    for (name, value) in args.get("headers").and_then(Value::as_object).into_iter().flatten() {
+        if let Some(value) = value.as_str() {
+            if matches!(name.to_ascii_lowercase().as_str(), "authorization" | "x-rx-backup") {
+                request = request.header(name.as_str(), value);
+            }
+        }
+    }
+    let response = tokio::time::timeout(Duration::from_secs(30 * 60), request.send())
+        .await
+        .map_err(|_| BridgeError::code("Upload timed out", "ETIMEDOUT"))?
+        .map_err(net_error)?;
+    let status = response.status().as_u16();
+    let text = tokio::time::timeout(Duration::from_secs(60), response.text()).await
+        .map_err(|_| BridgeError::code("Upload timed out", "ETIMEDOUT"))?
+        .map_err(net_error)?;
+    ok(json!({"status": status, "body": text.chars().take(64 * 1024).collect::<String>()}))
 }
 
 // Простой GET для кода ядра (запуск игры, загрузчики): JSON или байты
@@ -410,6 +466,16 @@ pub async fn get_bytes(url: &str, idle: Duration, max: u64) -> Result<Vec<u8>, B
         }
     }
     Ok(body)
+}
+
+// Проверка источника загрузки (mirrors.rs): время до ответа сервера, тело не читаем
+pub async fn probe(url: &str, limit: Duration) -> Option<u64> {
+    let start = std::time::Instant::now();
+    let response = tokio::time::timeout(limit, client(false, true).get(url).header("User-Agent", user_agent()).send()).await.ok()?.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    Some(start.elapsed().as_millis() as u64)
 }
 
 // Размер файла по HEAD (после переходов по ссылкам) — для докачки через fetch_to_file

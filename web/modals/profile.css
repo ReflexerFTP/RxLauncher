@@ -24,6 +24,8 @@
 }
 .pf-banner[data-group="player_plus"] { background-image: linear-gradient(135deg, #8a5a00, #2a1d05); }
 .pf-banner[data-group="admin"] { background-image: linear-gradient(135deg, #7f1d1d, #1f0d0d); }
+.pf-banner[data-group="developer"] { background-image: linear-gradient(135deg, #5b21b6, #160b2b); }
+.pf-banner[data-group="tester_plus"] { background-image: linear-gradient(135deg, #0f766e, #0a1d1c); }
 .pf-banner[data-group="tester"] { background-image: linear-gradient(135deg, #0f5e5a, #0a1d1c); }
 #modal-profile.has-banner .pf-banner { background-color: #000; }
 
@@ -111,28 +113,38 @@
 .pp-search .material-symbols-outlined { color: var(--text-sub); font-size: 20px; }
 .pp-search input { flex: 1 1 auto; height: 100%; padding: 0 !important; border: 0 !important; background: transparent !important; }
 .pp-search input:focus { box-shadow: none !important; }
-.pp-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; gap: 8px; }
+.pp-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-content: start; gap: 6px; padding-right: 2px; }
 .pp-card {
-    display: flex;
-    flex-direction: column;
+    display: grid !important;
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
     align-items: center;
-    gap: 6px;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
     height: auto !important;
-    padding: 14px 8px 12px !important;
+    min-height: 64px;
+    padding: 10px 12px !important;
+    text-align: left;
+    line-height: 1.25;
     border: 1px solid var(--rx-stroke) !important;
     border-radius: 14px !important;
     background: var(--theme-primaryBgLight) !important;
     color: var(--text-color) !important;
-    transition: transform .15s ease, border-color .15s ease;
+    transition: border-color .12s ease, background .12s ease;
 }
-.pp-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--theme-primary) 45%, transparent) !important; }
-.pp-avatar { position: relative; }
-.pp-avatar img { width: 56px; height: 56px; border-radius: 15px; image-rendering: pixelated; background: var(--theme-primaryBg); }
-.pp-avatar i { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--theme-primaryBgLight); background: var(--success); }
-.pp-name { display: flex; flex-direction: column; align-items: center; gap: 3px; max-width: 100%; }
-.pp-name b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5pt; }
-.pp-meta { min-height: 14px; color: var(--text-sub); font-size: 8pt; }
-.pp-card { width: 100%; min-width: 0; }
+.pp-card:hover { border-color: color-mix(in srgb, var(--theme-primary) 45%, transparent) !important; background: color-mix(in srgb, var(--theme-primary) 6%, var(--theme-primaryBgLight)) !important; }
+.pp-card.self { border-color: color-mix(in srgb, var(--theme-primary) 30%, var(--rx-stroke)) !important; }
+.pp-avatar { position: relative; width: 44px; height: 44px; }
+.pp-avatar img { display: block; width: 44px; height: 44px; border-radius: 12px; image-rendering: pixelated; background: var(--theme-primaryBg); }
+.pp-avatar i { position: absolute; right: -3px; bottom: -3px; width: 13px; height: 13px; border-radius: 50%; border: 3px solid var(--theme-primaryBgLight); background: var(--success); }
+.pp-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pp-line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pp-line b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11pt; font-weight: 800; }
+.pp-line .rx-group { flex: 0 0 auto; }
+.pp-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-sub); font-size: 9pt; }
+.pp-card.online .pp-meta { color: color-mix(in srgb, var(--success) 75%, var(--text-sub)); }
+.pp-go { color: var(--text-sub); font-size: 18px; opacity: .35; transition: opacity .12s ease, transform .12s ease; }
+.pp-card:hover .pp-go { opacity: 1; transform: translateX(2px); }
 .pp-more { align-self: center; height: 34px !important; padding: 0 16px !important; font-size: 9.5pt !important; }
 
 @media (max-width: 760px) {

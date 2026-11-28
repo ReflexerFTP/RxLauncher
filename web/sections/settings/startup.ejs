@@ -37,11 +37,14 @@
     <div class="flex flex-grow flex-col flex-justify-center flex-gap-4">
         <span class="name">{{settings.startup.downloadSource.title}}</span>
         <div class="description">{{settings.startup.downloadSource.description}}</div>
+        <div class="description mirror-status" id="downloadSourceStatus"></div>
     </div>
+    <button type="button" class="small secondary" id="downloadSourceCheck">{{settings.startup.downloadSource.check}}</button>
     <select id="downloadSourceSelect" aria-label="{{settings.startup.downloadSource.title}}">
         <option value="auto">{{settings.startup.downloadSource.auto}}</option>
         <option value="official">{{settings.startup.downloadSource.official}}</option>
-        <option value="mirror">{{settings.startup.downloadSource.mirror}}</option>
+        <option value="rx">{{settings.startup.downloadSource.rx}}</option>
+        <option value="bmclapi">{{settings.startup.downloadSource.bmclapi}}</option>
     </select>
 </div>
 

@@ -8,8 +8,9 @@
         <span class="material-symbols-outlined brand-caret">expand_more</span>
     </div>
 
-    <!-- «Остров» Spotify: строка текста песни по центру шапки (RxMediaIsland) -->
+    <!-- «Остров» с музыкой (Spotify, SoundCloud, YouTube Music, Яндекс Музыка): строка текста песни по центру шапки (RxMediaIsland) -->
     <div class="media-island" data-media-island>
+        <span class="mi-source" data-mi-source aria-hidden="true"></span>
         <span class="mi-bars" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="mi-body">
             <span class="mi-line" data-mi-line></span>
@@ -21,8 +22,8 @@
     <!-- Правый кластер -->
     <div class="topbar-right flex flex-align-center flex-gap-8">
         <!-- Люди в RxLauncher: поиск и профили -->
-        <button type="button" class="square small transparent topbar-people" data-rx-onclick="RxProfiles.openPeople()" aria-label="{{profiles.peopleTitle}}">
-            <span class="material-symbols-outlined">search</span>
+        <button type="button" class="topbar-people" data-rx-onclick="RxProfiles.openPeople()" aria-label="{{profiles.peopleTitle}}" title="{{profiles.peopleTitle}}">
+            <span class="material-symbols-outlined">person_search</span>
         </button>
 
         <!-- Аккаунт-чип -->
@@ -42,6 +43,7 @@
         <div class="lang-toggle">
             <div class="lang-opt" data-lang="en" data-rx-onclick="RxTranslator.setCurrentLanguage('en')">EN</div>
             <div class="lang-opt" data-lang="ru" data-rx-onclick="RxTranslator.setCurrentLanguage('ru')">RU</div>
+            <div class="lang-opt" data-lang="pl" data-rx-onclick="RxTranslator.setCurrentLanguage('pl')">PL</div>
         </div>
 
         <!-- Кнопки сворачивания и закрытия окна -->

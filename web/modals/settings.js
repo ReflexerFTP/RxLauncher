@@ -62,6 +62,20 @@ function loadSettingsUI() {
     // Директория игры
     $("#gameDirectoryInput").val(GAME_DATA);
     $("#downloadSourceSelect").val(RxGameFiles.source());
+    renderMirrorStatus();
+}
+
+// Какие источники загрузки сейчас работают: «Mojang 120 мс · RxLauncher 80 мс · BMCLAPI недоступно — качаем с RxLauncher»
+async function renderMirrorStatus(force = false) {
+    const t = MESSAGES.settings?.startup?.downloadSource || {};
+    const $status = $("#downloadSourceStatus");
+    $status.text(t.checking || "Проверяем источники…");
+    const status = await RxGameFiles.refreshOrder(force);
+    if (!status?.mirrors) return $status.text("");
+    const names = t.names || {official: "Mojang", rx: "RxLauncher", bmclapi: "BMCLAPI"};
+    const parts = status.mirrors.map(mirror => `${names[mirror.id] || mirror.id} ${mirror.ok ? `${mirror.ms} ${t.ms || "мс"}` : (t.down || "недоступно")}`);
+    const active = names[status.active] || status.active;
+    $status.text(`${parts.join(" · ")} — ${(t.active || "качаем с: $1").replace("$1", active)}`);
 }
 
 function updateWallpaperAppearanceUI(appearance) {
@@ -112,7 +126,9 @@ $(function () {
     $("#downloadSourceSelect").on("change", function () {
         const value = String($(this).val());
         if (RxGameFiles.SOURCES.includes(value)) RxConfig.write("downloadSource", value);
+        renderMirrorStatus();
     });
+    $("#downloadSourceCheck").on("click", () => renderMirrorStatus(true));
 
     // Сохранение настроек при изменении
     $("#modal-settings input[type='checkbox']").on("change", function () {
@@ -126,6 +142,10 @@ $(function () {
             } else {
                 $("html").removeClass("noAnimations");
             }
+        }
+
+        if (setting === "sidebarExpanded") {
+            RxTabs.applyExpanded();
         }
 
         if (setting === "lowEndMode") {
