@@ -103,7 +103,7 @@ class RxModsManager {
     };
 
     static formatDate = timestamp => new Intl.DateTimeFormat(
-        RxTranslator.getCurrentLanguage() === "ru" ? "ru-RU" : "en-US",
+        {ru: "ru-RU", pl: "pl-PL"}[RxTranslator.getCurrentLanguage()] || "en-US",
         {day: "2-digit", month: "short", year: "numeric"}
     ).format(new Date(timestamp));
 

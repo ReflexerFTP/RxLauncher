@@ -40,7 +40,7 @@
         // Классы интерфейса объявлены через class на верхнем уровне скриптов — это глобальные имена, но не свойства window
         if (version && /^[\w.-]{1,64}$/.test(version.dataset.rxPlayVersion)) RxStarter.simpleStart(`vanilla-${version.dataset.rxPlayVersion}`); // eslint-disable-line no-undef
         const language = target.closest("[data-rx-language]");
-        if (language && ["ru", "en"].includes(language.dataset.rxLanguage)) RxTranslator.setCurrentLanguage(language.dataset.rxLanguage); // eslint-disable-line no-undef
+        if (language && ["ru", "en", "pl"].includes(language.dataset.rxLanguage)) RxTranslator.setCurrentLanguage(language.dataset.rxLanguage); // eslint-disable-line no-undef
     });
 
     // Перетаскивание файлов: Tauri сообщает пути, интерфейс получает обычные drop-события с File.rxPath
