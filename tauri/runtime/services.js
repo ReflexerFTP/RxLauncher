@@ -41,17 +41,25 @@ const RPC = {
     discord: "https://discord.gg/eDF6cUmAfN",
     retryDelay: 15000,
     minInterval: 4200,
+    site: "https://rxlauncher.xyz",
+    // Значок роли поверх картинки (группа аккаунта RxLauncher), подпись — при наведении
+    roleIcon: role => `https://rxlauncher.xyz/assets/rpc/role-${role}.png`,
+    roles: {developer: "Developer", admin: "Admin", tester_plus: "Tester+", tester: "Tester", player_plus: "Plus", player: "Player"},
+    // Без смайлов: только «·» как разделитель
     texts: {
-        ru: {menuDetails: "В лаунчере", menuState: "Выбирает, во что сыграть", menuStateNamed: "Профиль {nick}", gameDetails: "Играет в Minecraft",
-            playingAs: "Играет за {nick}", inGame: "В игре", server: "Сервер {server}", imageText: "RxLaunch — лаунчер Minecraft",
-            button: "Telegram RxLaunch", discordButton: "Discord RxLaunch"},
-        en: {menuDetails: "In the launcher", menuState: "Choosing what to play", menuStateNamed: "Profile {nick}", gameDetails: "Playing Minecraft",
-            playingAs: "Playing as {nick}", inGame: "In game", server: "Server {server}", imageText: "RxLaunch — Minecraft launcher",
-            button: "RxLaunch on Telegram", discordButton: "RxLaunch on Discord"}
+        ru: {menuDetails: "В лаунчере", menuState: "Выбирает, во что сыграть", gameDetails: "Играет в Minecraft", inGame: "В игре",
+            onServer: "На сервере {server}", singleplayer: "Одиночная игра", role: "Роль: {role}", imageText: "RxLauncher {version} · rxlauncher.xyz",
+            siteButton: "Скачать RxLauncher", discordButton: "Discord RxLauncher"},
+        en: {menuDetails: "In the launcher", menuState: "Choosing what to play", gameDetails: "Playing Minecraft", inGame: "In game",
+            onServer: "On {server}", singleplayer: "Singleplayer", role: "Role: {role}", imageText: "RxLauncher {version} · rxlauncher.xyz",
+            siteButton: "Get RxLauncher", discordButton: "RxLauncher Discord"},
+        pl: {menuDetails: "W launcherze", menuState: "Wybiera, w co zagrać", gameDetails: "Gra w Minecraft", inGame: "W grze",
+            onServer: "Na serwerze {server}", singleplayer: "Gra jednoosobowa", role: "Rola: {role}", imageText: "RxLauncher {version} · rxlauncher.xyz",
+            siteButton: "Pobierz RxLauncher", discordButton: "Discord RxLauncher"}
     }
 };
 const rpc = {
-    settings: {enabled: true, showNickname: true, showServer: true, showTime: true, language: "ru"},
+    settings: {enabled: true, showNickname: true, showServer: true, showTime: true, language: "ru", role: ""},
     mode: "main", nickname: "", mainStart: Date.now(), gameStart: null, game: {},
     ready: false, last: null, lastSignature: "", lastUpdate: 0, retryTimer: null, queue: Promise.resolve()
 };
@@ -90,29 +98,36 @@ const rpcLoadConfig = async () => {
         rpcUpdate(true);
     } catch (_) {}
 };
+// Две строки и значок роли:
+//   в лаунчере — «В лаунчере» / «Ник · Developer»;
+//   в игре — «Minecraft 1.21.4 · Fabric» / «Ник · На сервере mc.example.net».
+// Роль (группа аккаунта RxLauncher) — маленький значок поверх картинки с подписью «Роль: Developer»
 const rpcActivity = () => {
     const version = typeof LAUNCHER_VERSION === "string" ? LAUNCHER_VERSION : "";
+    const role = RPC.roles[rpc.settings.role] || "";
     const activity = {
         details: rpcText("menuDetails"),
         state: rpcText("menuState"),
-        assets: {large_image: RPC.largeImage, large_text: `${rpcText("imageText")} · v${version}`},
-        buttons: [{label: rpcText("discordButton"), url: RPC.discord}, {label: rpcText("button"), url: RPC.telegram}],
+        assets: {large_image: RPC.largeImage, large_text: rpcText("imageText", {version: version ? `v${version}` : ""}).replace(/\s+·/, " ·")},
+        buttons: [{label: rpcText("discordButton"), url: RPC.discord}, {label: rpcText("siteButton"), url: RPC.site}],
         instance: false
     };
+    if (role) {
+        activity.assets.small_image = RPC.roleIcon(rpc.settings.role);
+        activity.assets.small_text = rpcText("role", {role});
+    }
     if (rpc.mode === "game") {
         const game = rpc.game;
         const nickname = rpc.settings.showNickname ? rpcClean(game.nickname, 32) : "";
         const server = rpc.settings.showServer ? rpcServer(game.server) : "";
         const loader = game.loaderType && game.loaderType !== "vanilla" ? (rpcClean(game.loaderDisplay, 40) || LOADER_NAMES[game.loaderType] || "Vanilla") : "";
         activity.details = game.version ? [`Minecraft ${rpcClean(game.version, 40)}`, loader].filter(Boolean).join(" · ") : rpcText("gameDetails");
-        if (nickname && server) activity.state = `${nickname} · ${server}`;
-        else if (nickname) activity.state = rpcText("playingAs", {nick: nickname});
-        else if (server) activity.state = rpcText("server", {server});
-        else activity.state = rpcText("inGame");
+        const where = server ? rpcText("onServer", {server}) : rpcText("inGame");
+        activity.state = [nickname, where].filter(Boolean).join(" · ");
         if (rpc.settings.showTime && rpc.gameStart) activity.timestamps = {start: rpc.gameStart};
     } else {
         const nickname = rpc.settings.showNickname ? rpc.nickname : "";
-        if (nickname) activity.state = rpcText("menuStateNamed", {nick: nickname});
+        if (nickname) activity.state = [nickname, role].filter(Boolean).join(" · ");
         if (rpc.settings.showTime) activity.timestamps = {start: rpc.mainStart};
     }
     activity.details = activity.details.slice(0, 128);
@@ -159,7 +174,8 @@ const discordHandlers = {
     },
     "discord-rpc-settings": (settings = {}) => {
         rpc.settings = {enabled: settings.enabled !== false, showNickname: settings.showNickname !== false, showServer: settings.showServer !== false,
-            showTime: settings.showTime !== false, language: settings.language === "en" ? "en" : "ru"};
+            showTime: settings.showTime !== false, language: ["en", "pl"].includes(settings.language) ? settings.language : "ru",
+            role: Object.prototype.hasOwnProperty.call(RPC.roles, settings.role) ? settings.role : ""};
         if (Object.prototype.hasOwnProperty.call(settings, "nickname")) rpc.nickname = rpcClean(settings.nickname, 32);
         rpcUpdate();
     },

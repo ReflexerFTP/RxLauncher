@@ -1405,7 +1405,15 @@
         "friendOffline": "Your friend is offline",
         "notFriend": "This player is not on your friends list",
         "badShare": "This can't be sent",
-        "shareLimit": "Your friend already has many unopened items"
+        "shareLimit": "Your friend already has many unopened items",
+        "cooldown": "Not so fast — wait a couple of seconds",
+        "emptyMessage": "Empty message",
+        "ipBlocked": "Too many requests — access is blocked for 30 minutes",
+        "needPlus": "Player+ is required",
+        "badKind": "Unknown backup type",
+        "badZip": "The archive is damaged",
+        "tooLarge": "The archive is too large",
+        "storageFull": "Backup storage is full — try later"
       },
       "onSite": "Account on the website",
       "onSiteText": "rxlauncher.xyz/account — profile, password and nickname",
@@ -1413,7 +1421,9 @@
         "admin": "Admin",
         "tester": "Tester",
         "player_plus": "Player+",
-        "player": "Player"
+        "player": "Player",
+        "developer": "Developer",
+        "tester_plus": "Tester+"
       },
       "admin": {
         "title": "Admin panel",
@@ -1698,6 +1708,50 @@
       "app_not_approved": "Microsoft sign-in is not approved for RxLauncher yet. Try again later",
       "relogin": "Sign in to the Microsoft account again",
       "unavailable": "The sign-in service is unavailable. Check your connection and try again"
+    },
+    "chat": {
+      "open": "Message",
+      "placeholder": "Message… a server address becomes a card",
+      "note": "Messages disappear after 6 hours, the last 7 are kept",
+      "empty": "Nothing yet. Say hi — or send a server address",
+      "mute": "Mute friend",
+      "unmute": "Turn notifications on",
+      "mutedNote": "Friend is muted — their new messages don't reach you",
+      "mutedToast": "Friend muted",
+      "unmutedToast": "Notifications on",
+      "newMessage": "Message from {0}",
+      "openChat": "Open",
+      "play": "Play",
+      "copyIp": "Copy address",
+      "ipBlocked": "Too many messages — sending is blocked for 30 minutes"
+    },
+    "backups": {
+      "short": "Backups",
+      "title": "Backups on the site",
+      "text": "Save your configs, mods and resource packs — if something goes missing, bring it back in one click",
+      "from": "Game folder",
+      "noVersion": "Pick a version or pack first",
+      "locked": "Backups on the site are available to Player+",
+      "none": "Not saved yet",
+      "configs": "Configs",
+      "mods": "Mods",
+      "resourcepacks": "Resource packs",
+      "upTo": "up to {0}",
+      "save": "Save",
+      "restore": "Restore",
+      "delete": "Delete from the site",
+      "packing": "Packing…",
+      "uploading": "Uploading…",
+      "downloading": "Downloading…",
+      "unpacking": "Unpacking…",
+      "nothing": "Nothing to save here",
+      "tooBig": "The archive is too large: {0} of {1}",
+      "saved": "Backup saved on the site",
+      "restored": "Restored from backup",
+      "failed": "Something went wrong",
+      "restoreTitle": "Restore from backup?",
+      "restoreText": "Files from the backup go back into the game folder and replace files with the same name. Other files stay as they are.",
+      "deleteTitle": "Delete the backup from the site?"
     }
   }
 }

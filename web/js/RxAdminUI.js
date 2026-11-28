@@ -287,7 +287,7 @@ class RxAdminUI {
     };
 
     static open = async () => {
-        if (RxAccount.user?.group !== "admin") return;
+        if (!RxFriendsUI.isStaff(RxAccount.user?.group)) return;
         const $modal = RxAdminUI.$modal();
         $modal.find("[data-admin-query]").val("");
         $modal.find("[data-admin-group]").val("");

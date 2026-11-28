@@ -2,6 +2,18 @@
 // и получает список друзей с их статусами и заявки. В режиме паранойи ничего не отправляется
 class RxFriends {
     static INTERVAL = 30000;
+    static FAST_INTERVAL = 8000;
+    // После своей или чужой реплики пару минут синхронизируемся чаще: ответ друга приходит быстрее
+    static fastUntil = 0;
+    static interval = () => (Date.now() < RxFriends.fastUntil ? RxFriends.FAST_INTERVAL : RxFriends.INTERVAL);
+    static boost = () => {
+        const wasSlow = Date.now() >= RxFriends.fastUntil;
+        RxFriends.fastUntil = Date.now() + 2 * 60e3;
+        if (wasSlow && RxFriends.enabled() && !RxFriends.syncing) {
+            clearTimeout(RxFriends.timer);
+            RxFriends.timer = setTimeout(RxFriends.sync, RxFriends.FAST_INTERVAL);
+        }
+    };
     static state = {friends: [], incoming: [], outgoing: []};
     static game = null; // {version, loader, server} пока игра запущена
     static timer = null;
@@ -92,6 +104,10 @@ class RxFriends {
         RxFriends.error = null;
         RxFriends.loaded = true;
         RxFriends.changed();
+        if (data.chat && typeof RxChat !== "undefined") {
+            if (Object.values(data.chat.unread || {}).some(count => count > 0)) RxFriends.boost();
+            RxChat.onSync(data.chat);
+        }
     };
 
     static sync = async () => {
@@ -114,7 +130,7 @@ class RxFriends {
             } finally {
                 RxFriends.syncing = null;
                 if (RxFriends.again) RxFriends.sync();
-                else if (RxFriends.enabled()) RxFriends.timer = setTimeout(RxFriends.sync, RxFriends.INTERVAL);
+                else if (RxFriends.enabled()) RxFriends.timer = setTimeout(RxFriends.sync, RxFriends.interval());
             }
         })();
         return RxFriends.syncing;

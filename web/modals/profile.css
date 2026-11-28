@@ -24,6 +24,8 @@
 }
 .pf-banner[data-group="player_plus"] { background-image: linear-gradient(135deg, #8a5a00, #2a1d05); }
 .pf-banner[data-group="admin"] { background-image: linear-gradient(135deg, #7f1d1d, #1f0d0d); }
+.pf-banner[data-group="developer"] { background-image: linear-gradient(135deg, #5b21b6, #160b2b); }
+.pf-banner[data-group="tester_plus"] { background-image: linear-gradient(135deg, #0f766e, #0a1d1c); }
 .pf-banner[data-group="tester"] { background-image: linear-gradient(135deg, #0f5e5a, #0a1d1c); }
 #modal-profile.has-banner .pf-banner { background-color: #000; }
 

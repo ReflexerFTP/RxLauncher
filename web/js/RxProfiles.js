@@ -4,7 +4,7 @@
 class RxProfiles {
     static AVATAR = {width: 128, height: 128, limit: 96 * 1024};
     static BANNER = {width: 720, height: 240, limit: 640 * 1024};
-    static BANNER_GROUPS = ["admin", "player_plus"];
+    static BANNER_GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static current = null;
     static editing = false;
     static people = {query: "", offset: 0, total: 0, items: [], timer: 0, token: 0};
@@ -45,7 +45,7 @@ class RxProfiles {
         return true;
     };
 
-    static isAdmin = () => RxAccount.user?.group === "admin";
+    static isAdmin = () => RxFriendsUI.isStaff(RxAccount.user?.group);
     static canEdit = () => Boolean(RxProfiles.current && (RxProfiles.current.self || RxProfiles.isAdmin()));
 
     static hours = (seconds) => {
