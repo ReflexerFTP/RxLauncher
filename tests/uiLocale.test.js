@@ -38,17 +38,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Переписка с друзьями, зеркала и польский язык");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Плавная прокрутка на частоте монитора");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Friend chat, download mirrors and Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Smooth scrolling at your monitor's refresh rate");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Czat ze znajomymi, mirrory pobierania i język polski");
-assert.strictEqual(context.RxPatchNotes.getAll()[1].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Płynne przewijanie z częstotliwością monitora");
+assert.strictEqual(context.RxPatchNotes.getAll()[2].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Friend chat, download mirrors and Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Smooth scrolling at your monitor's refresh rate");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

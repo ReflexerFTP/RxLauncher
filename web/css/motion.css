@@ -18,3 +18,21 @@
     from { opacity: 0; transform: translate3d(-16px, 0, 0); }
     to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
+
+/* 4.9: прокрутка на своём слое GPU. При масштабе Windows ниже 150 % Chromium не выносит полупрозрачные
+   списки в отдельный слой и на каждом кадре прокрутки перерисовывает всё окно — выходило ~30 FPS.
+   Всплывающие меню (rx-select, font-picker) живут в body, так что новый контейнер для fixed им не мешает. */
+.mc-scroll, .mods-list, #home-patch-list, .patch-timeline, #languages-list, .menu-wrapped,
+.chat-list, .checksList, .rx-dialog-items, .rx-dialog-checks, .rx-select-menu, .font-picker-list,
+.acc-list-wrapper, .cat-details-body, .changelog-rail, .changelog-detail, .console-wrapper, .crash-findings,
+.fx-guest, .fx-main, .fx-side, .installedList, .packs-wrapper, .versions-scroll, .scroll-wrap, .inst-scroll,
+.pf-body, .pp-list, .rxa-panel, .rxad-list, .rxad-player, .shots-scroll, .worlds-list-wrapper,
+.settings-layout, .st-scroll, .tg-scroll, .ver-list-wrapper, .updatesListWrapper {
+    will-change: transform;
+}
+
+/* Зерно с mix-blend-mode поверх всего окна — тоже на своём слое: шум рисуется один раз,
+   а смешивание делает видеокарта, вместо перерисовки окна под ним на каждом кадре */
+body.global-wrapper::after {
+    will-change: transform;
+}
