@@ -44,22 +44,26 @@
       "empty": "No profiles yet — add your first nickname below",
       "deleteConfirm": "Click again to delete",
       "add": "Add",
-      "enterNick": "Enter a nickname"
+      "enterNick": "Set nickname"
     },
     "home": {
       "heroAria": "Artwork for the selected Minecraft version",
       "defaultReleaseTitle": "Tricky Trials",
       "defaultReleaseDescription": "The cinematic scene changes together with the selected Minecraft version.",
       "offlineReady": "Available offline",
-      "nickTitle": "What's your in-game name?",
-      "nickText": "Other players see it on servers. You can change it any time.",
-      "nickPlaceholder": "Enter a nickname, e.g. Steve_2009",
-      "nickButton": "Play",
+      "nickTitle": "What will you be called in game?",
+      "nickText": "Other players see it on servers. You can change it any time in the top right corner.",
+      "nickPlaceholder": "For example, Steve_2026",
+      "nickButton": "Save nickname",
       "nickHint": "3–16 characters: Latin letters, digits and _",
       "nickInvalid": "Only Latin letters, digits and _ — 3 to 16 characters",
       "nickDone": "Hi, {0}!",
       "nickDoneText": "Nickname saved — pick a version and press Play",
-      "nickFirst": "Enter a nickname first"
+      "nickFirst": "Enter a nickname first",
+      "nickStep": "Before your first game",
+      "nickRuleLength": "3–16 characters",
+      "nickRuleChars": "Latin letters, digits and _",
+      "nickIdeas": "Ideas:"
     },
     "changelog": {
       "title": "Update history",
@@ -589,8 +593,12 @@
           }
         },
         "mediaIsland": {
-          "title": "Spotify island",
-          "description": "When music plays in Spotify, a capsule with the song's lyrics appears at the top of the launcher (like Dynamic Island on iPhone). Hover to see the title and artist. Lyrics come from the open LRCLIB service"
+          "title": "Music island",
+          "description": "When music plays in Spotify, SoundCloud, YouTube Music or Yandex Music, a capsule with the lyrics and the service icon appears at the top of the launcher. If several are open, Spotify wins, then SoundCloud, then YouTube Music and Yandex Music"
+        },
+        "sidebarLabels": {
+          "title": "Labels in the side menu",
+          "description": "Menu with section names. Turn off to keep icons only"
         }
       },
       "startup": {
@@ -650,10 +658,21 @@
         },
         "downloadSource": {
           "title": "Download source",
-          "description": "Where Minecraft files come from. \"Auto\" uses Mojang servers and switches to a mirror if they do not respond",
-          "auto": "Auto (Mojang + mirror)",
-          "official": "Mojang only",
-          "mirror": "Mirror first"
+          "description": "Where Minecraft and loader files come from. \"Auto\" checks Mojang servers, the RxLauncher mirror and BMCLAPI and picks the fastest working one — the rest stay as fallbacks",
+          "auto": "Auto — fastest",
+          "official": "Mojang first",
+          "rx": "RxLauncher mirror first",
+          "bmclapi": "BMCLAPI first",
+          "check": "Check",
+          "checking": "Checking sources…",
+          "ms": "ms",
+          "down": "unavailable",
+          "active": "downloading from: $1",
+          "names": {
+            "official": "Mojang",
+            "rx": "RxLauncher",
+            "bmclapi": "BMCLAPI"
+          }
         },
         "autoDownloadUpdates": {
           "title": "Download updates automatically",
@@ -1645,7 +1664,8 @@
       "requestSent": "Friend request sent",
       "nowFriends": "You are now friends",
       "you": "That's you",
-      "nobody": "Nobody found"
+      "nobody": "Nobody found",
+      "offline": "Offline"
     },
     "tray": {
       "open": "Open RxLauncher",

@@ -137,20 +137,51 @@ html.light .title-wrapper .account-chip:hover {
     display: none;
 }
 
-/* Нет аккаунта — чип заметен: подсказка «Введите ник» и мягкая пульсация */
-.title-wrapper .account-chip.no-account #accountSelect {
-    border-color: color-mix(in srgb, var(--theme-primaryLighter) 55%, transparent) !important;
-    animation: accountChipPulse 2.2s ease-in-out infinite;
+/* Нет аккаунта — чип «Указать ник»: значок в цветной плитке и обычный текст, без мигания и рамок */
+.title-wrapper .account-chip.no-account {
+    border-color: color-mix(in srgb, var(--theme-primary) 40%, var(--theme-primaryBgLighter));
+    background: color-mix(in srgb, var(--theme-primary) 10%, var(--theme-primaryBgLight));
+}
+
+.title-wrapper .account-chip.no-account .chip-add {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: 17px;
+    color: var(--theme-text);
+    background: var(--theme-primary);
 }
 
 .title-wrapper .account-chip.no-account #accountSelect .title {
-    color: var(--theme-primaryLighter);
-    font-weight: 800;
+    color: var(--text-color);
+    font-weight: 700;
 }
 
-@keyframes accountChipPulse {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--theme-primaryLighter) 0%, transparent); }
-    50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--theme-primaryLighter) 22%, transparent); }
+/* Кнопка «Люди» — того же вида, что чип аккаунта и переключатель языка */
+.title-wrapper .topbar-people {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px !important;
+    min-width: 38px;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    border: 1px solid var(--theme-primaryBgLighter) !important;
+    background: var(--theme-primaryBgLight) !important;
+    color: var(--text-sub) !important;
+    -webkit-app-region: no-drag;
+    transition: color .15s ease, border-color .15s ease, filter .15s ease;
+}
+
+.title-wrapper .topbar-people:hover {
+    color: var(--text-color) !important;
+    border-color: color-mix(in srgb, var(--theme-primary) 45%, var(--theme-primaryBgLighter)) !important;
+}
+
+.title-wrapper .topbar-people .material-symbols-outlined {
+    font-size: 21px;
 }
 
 /* ===== Переключатель языка ===== */
@@ -221,7 +252,15 @@ html.light .title-wrapper .account-chip:hover {
     color: white;
 }
 
-/* ===== «Остров» Spotify: чёрная капсула по центру шапки, как Dynamic Island ===== */
+/* ===== «Остров» с музыкой: чёрная капсула по центру шапки, как Dynamic Island ===== */
+/* Цвет эквалайзера и полосы — сервиса, из которого играет музыка */
+.media-island { --mi-accent: #1ed760; }
+.media-island[data-source="soundcloud"] { --mi-accent: #ff5500; }
+.media-island[data-source="youtube-music"] { --mi-accent: #ff0033; }
+.media-island[data-source="yandex-music"] { --mi-accent: #ffcc00; }
+.media-island .mi-source { display: grid; place-items: center; flex: 0 0 auto; width: 16px; height: 16px; color: var(--mi-accent); }
+.media-island .mi-source svg { width: 16px; height: 16px; display: block; }
+.media-island .mi-source:empty { display: none; }
 .title-wrapper { position: relative; }
 .title-wrapper .media-island {
     position: absolute;
@@ -253,7 +292,7 @@ html.light .title-wrapper .account-chip:hover {
 
 /* Эквалайзер цвета Spotify */
 .media-island .mi-bars { display: flex; align-items: flex-end; gap: 2px; flex: 0 0 auto; width: 14px; height: 13px; }
-.media-island .mi-bars i { display: block; width: 3px; height: 100%; border-radius: 2px; background: #1ed760; transform-origin: bottom; animation: miBar .9s ease-in-out infinite; }
+.media-island .mi-bars i { display: block; width: 3px; height: 100%; border-radius: 2px; background: var(--mi-accent); transform-origin: bottom; animation: miBar .9s ease-in-out infinite; }
 .media-island .mi-bars i:nth-child(2) { animation-delay: -.3s; }
 .media-island .mi-bars i:nth-child(3) { animation-delay: -.6s; }
 .media-island.paused .mi-bars i { animation: none; transform: scaleY(.35); background: rgba(255, 255, 255, .45); }
@@ -287,7 +326,7 @@ html.light .title-wrapper .account-chip:hover {
 .media-island:hover .mi-sub,
 .media-island.pinned .mi-sub { max-height: 14px; opacity: 1; }
 .media-island .mi-progress { position: absolute; left: 18px; right: 18px; bottom: 3px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .1); opacity: 0; transition: opacity .2s ease; }
-.media-island .mi-progress i { display: block; width: 100%; height: 100%; border-radius: 2px; background: #1ed760; transform: scaleX(0); transform-origin: left center; will-change: transform; }
+.media-island .mi-progress i { display: block; width: 100%; height: 100%; border-radius: 2px; background: var(--mi-accent); transform: scaleX(0); transform-origin: left center; will-change: transform; }
 .media-island:hover .mi-progress,
 .media-island.pinned .mi-progress { opacity: 1; }
 html.noAnimations .media-island .mi-bars i { animation: none; }

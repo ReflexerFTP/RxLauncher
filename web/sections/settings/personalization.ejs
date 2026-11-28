@@ -44,6 +44,20 @@
     <div class="tabs-toggle-grid" id="tabs-toggle-grid"></div>
 </div>
 
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">side_navigation</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.personalization.sidebarLabels.title}}</span>
+        <div class="description">{{settings.personalization.sidebarLabels.description}}</div>
+    </div>
+    <label class="switch" data-setting="sidebarExpanded">
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
 <!-- Настройка dark mode -->
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">

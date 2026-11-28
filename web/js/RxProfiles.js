@@ -301,11 +301,22 @@ class RxProfiles {
         const esc = RxProfiles.esc;
         const state = RxProfiles.people;
         $("#modal-people [data-people-count]").text(RxProfiles.t("peopleCount", "Игроков: {0}").replace("{0}", state.total));
-        $("#modal-people [data-people-list]").html(state.items.length ? state.items.map(person => `
-            <button type="button" class="pp-card" data-person-id="${esc(person.id)}">
+        // Сначала вы, потом друзья (в сети — выше), потом остальные в сети
+        const rank = person => person.self ? 0 : person.friend ? (person.online ? 1 : 2) : person.online ? 3 : 4;
+        const sorted = state.items.map((person, index) => ({person, index})).sort((a, b) => rank(a.person) - rank(b.person) || a.index - b.index).map(entry => entry.person);
+        const status = person => {
+            if (person.self) return RxProfiles.t("you", "Это вы");
+            const online = person.online ? RxProfiles.t("online", "В сети") : RxProfiles.t("offline", "Не в сети");
+            return person.friend ? `${RxProfiles.t("friend", "Друг")} · ${online}` : online;
+        };
+        $("#modal-people [data-people-list]").html(sorted.length ? sorted.map(person => `
+            <button type="button" class="pp-card${person.self ? " self" : ""}${person.online ? " online" : ""}" data-person-id="${esc(person.id)}">
                 <span class="pp-avatar"><img alt="" loading="lazy" src="${esc(RxProfiles.avatar(person, 64))}"/>${person.online ? "<i></i>" : ""}</span>
-                <span class="pp-name"><b>${esc(person.nick)}</b>${RxFriendsUI.groupBadge(person.group)}</span>
-                <span class="pp-meta">${esc(person.self ? RxProfiles.t("you", "Это вы") : person.friend ? RxProfiles.t("friend", "Друг") : person.online ? RxProfiles.t("online", "В сети") : "")}</span>
+                <span class="pp-info">
+                    <span class="pp-line"><b>${esc(person.nick)}</b>${RxFriendsUI.groupBadge(person.group)}</span>
+                    <span class="pp-meta">${esc(status(person))}</span>
+                </span>
+                <span class="material-symbols-outlined pp-go">chevron_right</span>
             </button>`).join("") : `<p class="pf-empty">${esc(RxProfiles.t("nobody", "Никого не нашли"))}</p>`);
         $("#modal-people [data-people-more]").css("display", state.items.length >= state.total ? "none" : "");
     };

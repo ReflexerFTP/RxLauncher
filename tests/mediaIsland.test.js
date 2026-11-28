@@ -21,12 +21,14 @@ const writes = [];
 const node = name => ({
     text(value) { writes.push(`${name}.text=${value}`); return this; },
     css(key, value) { writes.push(`${name}.css ${key}=${value}`); return this; },
+    html(value) { writes.push(`${name}.html=${String(value).slice(0, 4)}`); return this; },
     addClass(value) { writes.push(`${name}+${value}`); return this; },
     removeClass(value) { writes.push(`${name}-${value}`); return this; }
 });
 const island = {
     length: 1,
     toggleClass(name, on) { writes.push(`island.${name}=${on}`); return this; },
+    attr(name, value) { writes.push(`island.${name}=${value}`); return this; },
     find: selector => node(selector.replace(/\[data-mi-|\]/g, "")),
     on() { return this; }
 };
@@ -120,6 +122,14 @@ const Island = context.Island;
     Island.render();
     Island.render();
     assert.deepEqual(writes, [], "repeated renders with the same state write nothing");
+
+    // ---------- источник: значок и цвет сервиса, неизвестный — как Spotify ----------
+    Island.update(track(30, {source: "yandex-music"}), Date.now());
+    Island.render();
+    assert.ok(writes.includes("island.data-source=yandex-music"));
+    assert.ok(writes.includes("source.html=<svg"), "the service icon is drawn");
+    Island.update(track(31, {source: "winamp"}), Date.now());
+    assert.equal(Island.track.source, "spotify");
 
     let mediaReads = 0, finishRead;
     context.ipcRenderer.invoke = () => {

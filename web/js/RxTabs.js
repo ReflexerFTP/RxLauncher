@@ -79,7 +79,8 @@ class RxTabs {
     };
 
     // ---------- развёрнутое меню ----------
-    static isExpanded = () => RxConfig.read(RxTabs.EXPANDED_KEY, false) === true;
+    // С 4.8 меню по умолчанию с подписями; только значки — переключатель в настройках «Оформление»
+    static isExpanded = () => RxConfig.read(RxTabs.EXPANDED_KEY, true) !== false;
 
     static setExpanded = (expanded) => {
         RxConfig.write(RxTabs.EXPANDED_KEY, expanded);
@@ -118,6 +119,10 @@ class RxTabs {
             }
             RxConfig.write("tabsMigrated3", true);
         }
+        if (RxConfig.read("sidebarMigrated48", false) !== true) {
+            RxConfig.write(RxTabs.EXPANDED_KEY, true);
+            RxConfig.write("sidebarMigrated48", true);
+        }
         if (RxConfig.read("tabsMigrated39", false) !== true) {
             if (RxConfig.isKeyExists(RxTabs.CONFIG_KEY)) {
                 RxConfig.write(RxTabs.CONFIG_KEY, RxTabs.normalize([...RxTabs.getEnabled(), ...RxTabs.ADDED_IN_3_9]));
@@ -136,7 +141,6 @@ class RxTabs {
         $(document).on("showModalEvent", (event) => {
             if (event.originalEvent?.detail?.modal === "settings") RxTabs.renderSettings();
         });
-        $(document).on("click", "[data-flymenu-toggle]", () => RxTabs.setExpanded(!RxTabs.isExpanded()));
         RxTabs.apply();
         RxTabs.applyExpanded();
     };

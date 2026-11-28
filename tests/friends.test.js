@@ -93,7 +93,7 @@ load("RxTabs.js");
 const {RxTabs} = context;
 assert.ok(RxTabs.ALL.includes("friends") && RxTabs.DEFAULT.includes("friends"));
 assert.strictEqual(RxTabs.ICONS.friends, "diversity_3");
-assert.strictEqual(RxTabs.isExpanded(), false);
+assert.strictEqual(RxTabs.isExpanded(), true, "since 4.8 the menu shows labels by default");
 
 // Ник в строке экранируется
 assert.ok(!RxFriendsUI.row({id: "0123456789abcdef", nick: "<b>x</b>", online: false}, "friend").includes("<b>x</b>"));

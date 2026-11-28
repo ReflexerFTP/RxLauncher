@@ -3,10 +3,23 @@
 const bridge = require("./bridge");
 const {Buffer} = require("buffer");
 
-const get = async (url, maxBytes = 32 * 1024 * 1024) => {
+const getOnce = async (url, maxBytes) => {
     const {value, payload} = await bridge.call("http.request", {url, method: "GET", timeout: 45000, maxBytes, compress: true, headers: {"User-Agent": "RxLauncher (https://rxlauncher.xyz)"}});
     if (value.status < 200 || value.status >= 300) throw Object.assign(new Error(`HTTP ${value.status}`), {status: value.status});
     return Buffer.from(payload).toString("utf8");
+};
+// Списки версий — через те же источники, что и файлы игры: если Mojang или Fabric не открываются, берём с зеркала
+const get = async (url, maxBytes = 32 * 1024 * 1024) => {
+    const urls = typeof RxGameFiles !== "undefined" ? RxGameFiles.urls(url) : [url];
+    let last;
+    for (const candidate of urls) {
+        try {
+            return await getOnce(candidate, maxBytes);
+        } catch (error) {
+            last = error;
+        }
+    }
+    throw last;
 };
 const getJson = async url => JSON.parse(await get(url));
 const xmlVersions = xml => [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map(match => match[1].trim());

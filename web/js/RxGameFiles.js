@@ -1,42 +1,83 @@
 // Файлы игры перед запуском: библиотеки и ассеты качаются заранее, параллельно, с проверкой SHA-1, повторами
-// и запасным зеркалом. MCLC потом находит готовые файлы и пропускает их (сам он качает их по одному).
-// Источник: «auto» — серверы Mojang, при сбое зеркало BMCLAPI; «official» — только Mojang; «mirror» — сначала зеркало.
+// и запасными источниками. MCLC потом находит готовые файлы и пропускает их (сам он качает их по одному).
+// Источники: серверы Mojang, зеркало RxLauncher и BMCLAPI. «auto» — ядро (mirrors.rs) проверяет все и ставит
+// самый быстрый рабочий первым; явный выбор в настройках ставит источник первым, остальные остаются запасными.
 class RxGameFiles {
     static CONCURRENCY = 16;
-    static MIRROR = "https://bmclapi2.bangbang93.com";
-    static SOURCES = ["auto", "official", "mirror"];
-    // Хост Mojang → путь на зеркале
-    static MIRROR_PATHS = {
-        "resources.download.minecraft.net": "/assets",
-        "libraries.minecraft.net": "/maven",
-        "piston-meta.mojang.com": "",
-        "piston-data.mojang.com": "",
-        "launchermeta.mojang.com": "",
-        "launcher.mojang.com": ""
+    static SOURCES = ["auto", "official", "rx", "bmclapi"];
+    static MIRROR_IDS = ["official", "rx", "bmclapi"];
+    // Хост → путь на зеркале (как в mirrors.rs)
+    static MIRRORS = {
+        rx: {base: "https://rxlauncher.xyz/mirror", paths: {
+            "resources.download.minecraft.net": "/assets", "libraries.minecraft.net": "/libraries",
+            "piston-meta.mojang.com": "/piston-meta", "piston-data.mojang.com": "/piston-data",
+            "launchermeta.mojang.com": "/launchermeta", "launcher.mojang.com": "/launcher",
+            "meta.fabricmc.net": "/fabric-meta", "maven.fabricmc.net": "/fabric-maven",
+            "meta.quiltmc.org": "/quilt-meta", "maven.quiltmc.org": "/quilt-maven",
+            "maven.minecraftforge.net": "/forge-maven", "files.minecraftforge.net": "/forge-files", "maven.neoforged.net": "/neoforge-maven"
+        }},
+        bmclapi: {base: "https://bmclapi2.bangbang93.com", paths: {
+            "resources.download.minecraft.net": "/assets", "libraries.minecraft.net": "/maven",
+            "piston-meta.mojang.com": "", "piston-data.mojang.com": "", "launchermeta.mojang.com": "", "launcher.mojang.com": "",
+            "meta.fabricmc.net": "/fabric-meta", "maven.fabricmc.net": "/maven", "maven.minecraftforge.net": "/maven", "maven.neoforged.net": "/maven"
+        }, strip: {"maven.neoforged.net": "/releases"}}
     };
+    // Порядок попыток от ядра (обновляется refreshOrder), до первого ответа — по умолчанию
+    static order = ["official", "rx", "bmclapi"];
+    static status = null;
 
     static source = () => {
         const value = RxConfig.read("downloadSource", "auto");
+        if (value === "mirror") return "bmclapi";
         return RxGameFiles.SOURCES.includes(value) ? value : "auto";
     };
 
-    // Ссылка на зеркало для официального файла Mojang (null, если у зеркала такого файла нет)
-    static mirrorUrl = (url) => {
+    // Тот же файл на зеркале (null, если у зеркала такого нет)
+    static mirrorUrl = (url, id = "bmclapi") => {
         try {
             const parsed = new URL(url);
-            const prefix = RxGameFiles.MIRROR_PATHS[parsed.hostname];
-            if (prefix === undefined || parsed.protocol !== "https:") return null;
-            return `${RxGameFiles.MIRROR}${prefix}${parsed.pathname}`;
+            if (parsed.protocol !== "https:") return null;
+            if (id === "official") return url;
+            const mirror = RxGameFiles.MIRRORS[id];
+            const prefix = mirror?.paths[parsed.hostname];
+            if (prefix === undefined) return null;
+            const strip = mirror.strip?.[parsed.hostname];
+            const pathname = strip && parsed.pathname.startsWith(strip) ? parsed.pathname.slice(strip.length) : parsed.pathname;
+            return `${mirror.base}${prefix}${pathname}${parsed.search}`;
         } catch (_) {
             return null;
         }
     };
 
-    // Основная и запасная ссылка с учётом выбранного источника
+    // Все адреса файла в порядке попыток
+    static urls = (url, source = RxGameFiles.source()) => {
+        if (source === "mirror") source = "bmclapi";
+        let ids = RxGameFiles.order.filter(id => RxGameFiles.MIRROR_IDS.includes(id));
+        if (source !== "auto") ids = [source, ...ids.filter(id => id !== source)];
+        const list = [];
+        for (const id of ids) {
+            const candidate = RxGameFiles.mirrorUrl(url, id);
+            if (candidate && !list.includes(candidate)) list.push(candidate);
+        }
+        return list.length ? list : [url];
+    };
+
+    // Основная, запасная и все адреса с учётом выбранного источника
     static routes = (url, source = RxGameFiles.source()) => {
-        const mirror = RxGameFiles.mirrorUrl(url);
-        if (!mirror || source === "official") return {url, fallbackUrl: null};
-        return source === "mirror" ? {url: mirror, fallbackUrl: url} : {url, fallbackUrl: mirror};
+        const urls = RxGameFiles.urls(url, source);
+        return {url: urls[0], fallbackUrl: urls[1] || null, urls};
+    };
+
+    // Спросить ядро, какие источники работают (кэш в ядре — 20 минут; force — проверить заново)
+    static refreshOrder = async (force = false) => {
+        try {
+            const status = await RxHttp.bridge().value("http.mirrors", {source: RxGameFiles.source(), force});
+            if (Array.isArray(status?.order) && status.order.length) RxGameFiles.order = status.order.filter(id => RxGameFiles.MIRROR_IDS.includes(id));
+            RxGameFiles.status = status || null;
+        } catch (error) {
+            if (typeof RxCollector !== "undefined") RxCollector.writeLog(`GameFiles: mirror check failed [error=${error.message}]`);
+        }
+        return RxGameFiles.status;
     };
 
     static osName = () => ({win32: "windows", darwin: "osx"})[process.platform] || "linux";
@@ -111,6 +152,7 @@ class RxGameFiles {
     static collect = async (config, source = RxGameFiles.source()) => {
         const number = config?.version?.number;
         if (typeof number !== "string" || !number) return [];
+        await RxGameFiles.refreshOrder();
         const manifest = await RxVersionsManager.getVersionManifest(number);
         if (!manifest || !manifest.assetIndex?.url) return [];
 
@@ -130,12 +172,14 @@ class RxGameFiles {
         const indexPath = path.join(assetRoot, "indexes", `${custom || number}.json`);
         const indexHashes = manifest.assetIndex.sha1 ? {sha1: manifest.assetIndex.sha1} : {};
         if (!(await RxHttp.isFileValid(indexPath, indexHashes))) {
-            const route = RxGameFiles.routes(manifest.assetIndex.url, source);
-            try {
-                await RxHttp.download(route.url, indexPath, {hashes: indexHashes});
-            } catch (error) {
-                if (!route.fallbackUrl) throw error;
-                await RxHttp.download(route.fallbackUrl, indexPath, {hashes: indexHashes});
+            const urls = RxGameFiles.urls(manifest.assetIndex.url, source);
+            for (let i = 0; i < urls.length; i++) {
+                try {
+                    await RxHttp.download(urls[i], indexPath, {hashes: indexHashes});
+                    break;
+                } catch (error) {
+                    if (i === urls.length - 1) throw error;
+                }
             }
         }
         const index = JSON.parse(fs.readFileSync(indexPath, "utf8"));
@@ -161,7 +205,7 @@ class RxGameFiles {
         try {
             items = await RxGameFiles.collect(config, source);
             if (!items.length) return true;
-            RxCollector.writeLog(`GameFiles: Downloading ${items.length} files [source=${source}]`);
+            RxCollector.writeLog(`GameFiles: Downloading ${items.length} files [source=${source}] [order=${RxGameFiles.order.join(",")}]`);
             await RxDownloader.downloadMany(items, MESSAGES.starter.gameFiles || "Minecraft", RxGameFiles.CONCURRENCY);
             RxCollector.writeLog(`GameFiles: Done in ${Math.round((Date.now() - started) / 1000)} s`);
             return true;
@@ -170,7 +214,12 @@ class RxGameFiles {
             if (typeof RxStarter !== "undefined" && RxStarter.cancelRequested) return false;
             const choice = await RxGameFiles.askRetry(error);
             if (choice === "retry") return RxGameFiles.prepare(config, source);
-            if (choice === "mirror") return RxGameFiles.prepare(config, "mirror");
+            if (choice === "mirror") {
+                // Перепроверяем источники и берём первое зеркало, отличное от текущего
+                await RxGameFiles.refreshOrder(true);
+                const next = RxGameFiles.order.find(id => id !== "official" && id !== source) || "rx";
+                return RxGameFiles.prepare(config, next);
+            }
             return false;
         }
     };
