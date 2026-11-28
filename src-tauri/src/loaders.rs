@@ -44,8 +44,9 @@ fn atomic_write(file: &Path, data: &[u8]) -> Result<(), BridgeError> {
     })
 }
 
+// Метаданные загрузчиков — через самый быстрый рабочий источник (mirrors.rs), при сбое следующий
 async fn get(url: &str, max: u64) -> Result<Vec<u8>, BridgeError> {
-    crate::http::get_bytes(url, Duration::from_secs(45), max).await
+    crate::mirrors::get_bytes(url, Duration::from_secs(45), max).await
 }
 
 async fn get_json(url: &str) -> Result<Value, BridgeError> {

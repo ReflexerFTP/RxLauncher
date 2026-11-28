@@ -1,5 +1,5 @@
 // Файлы Minecraft: клиент, библиотеки, нативные библиотеки, ассеты, конфиг логов. Параллельная загрузка с SHA-1,
-// повторами и запасным зеркалом BMCLAPI (как RxGameFiles в интерфейсе: «auto» — Mojang, при сбое зеркало)
+// повторами и запасными источниками (mirrors.rs: Mojang, зеркало RxLauncher, BMCLAPI — самый быстрый первым)
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -12,7 +12,6 @@ use sha1::Digest;
 
 use crate::bridge::BridgeError;
 
-pub const MIRROR: &str = "https://bmclapi2.bangbang93.com";
 pub const LIBRARIES: &str = "https://libraries.minecraft.net/";
 pub const RESOURCES: &str = "https://resources.download.minecraft.net/";
 
@@ -24,36 +23,14 @@ pub struct Download {
     pub size: Option<u64>,
 }
 
-// Источник загрузки из настроек лаунчера: auto | official | mirror
+// Источник загрузки из настроек лаунчера: auto | official | rx | bmclapi (старое mirror = bmclapi)
 pub fn download_source(user_data: &Path) -> String {
     std::fs::read(user_data.join("config.json"))
         .ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
         .and_then(|c| c.get("downloadSource").and_then(Value::as_str).map(str::to_string))
-        .filter(|s| matches!(s.as_str(), "auto" | "official" | "mirror"))
+        .map(|s| crate::mirrors::normalize(&s).to_string())
         .unwrap_or_else(|| "auto".into())
-}
-
-fn mirror_url(url: &str) -> Option<String> {
-    let parsed = reqwest::Url::parse(url).ok()?;
-    if parsed.scheme() != "https" {
-        return None;
-    }
-    let prefix = match parsed.host_str()? {
-        "resources.download.minecraft.net" => "/assets",
-        "libraries.minecraft.net" => "/maven",
-        "piston-meta.mojang.com" | "piston-data.mojang.com" | "launchermeta.mojang.com" | "launcher.mojang.com" => "",
-        _ => return None,
-    };
-    Some(format!("{MIRROR}{prefix}{}", parsed.path()))
-}
-
-fn routes(url: &str, source: &str) -> Vec<String> {
-    match (mirror_url(url), source) {
-        (Some(mirror), "mirror") => vec![mirror, url.to_string()],
-        (Some(mirror), "auto") => vec![url.to_string(), mirror],
-        _ => vec![url.to_string()],
-    }
 }
 
 pub fn sha1_file(path: &Path) -> Option<String> {
@@ -112,9 +89,9 @@ async fn fetch_to(url: &str, item: &Download) -> Result<(), BridgeError> {
 }
 
 pub async fn fetch(item: &Download, source: &str) -> Result<(), BridgeError> {
-    let urls = routes(&item.url, source);
+    let urls = crate::mirrors::urls(&item.url, Some(source)).await;
     let mut last = BridgeError::new("Download failed");
-    for attempt in 0..4 {
+    for attempt in 0..(urls.len() + 1).max(4) {
         let url = &urls[attempt % urls.len()];
         match fetch_to(url, item).await {
             Ok(()) => return Ok(()),

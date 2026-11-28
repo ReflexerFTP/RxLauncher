@@ -56,8 +56,9 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Memory",
     "Win32_System_SystemInformation",
     "Win32_Storage_FileSystem",
+    "Win32_UI_WindowsAndMessaging",
 ] }
-# Что играет в Spotify (системные элементы управления мультимедиа, WinRT)
+# Что играет в Spotify, SoundCloud, YouTube Music и Яндекс Музыке (системные элементы управления мультимедиа, WinRT)
 windows = { version = "0.58", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT"] }
 
 [profile.release]

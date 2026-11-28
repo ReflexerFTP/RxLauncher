@@ -14,6 +14,7 @@ mod loaders;
 mod logs;
 mod loopback;
 mod media;
+mod mirrors;
 mod modscan;
 mod paths;
 mod scope;
