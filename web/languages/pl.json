@@ -618,6 +618,10 @@
           "title": "Klient Horizon w Rust (eksperymentalny)",
           "description": "Dodaje „Horizon 26.3” do listy wersji: Minecraft przepisany w Rust, szybsze wczytywanie światów, bez Javy w grze. Pierwsze uruchomienie pobiera ~80 MB klienta i ~0,5 GB plików gry i przygotowuje je w kilka minut. Mody Fabric/Forge w nim nie działają; wchodzi na serwery 1.20.2–26.3, ale zgodność nie jest pełna.",
           "project": "Horizon na GitHubie"
+        },
+        "rxBadge": {
+          "title": "Znaczek Rx na liście graczy",
+          "description": "Na liście graczy (Tab) obok nicku — znaczek Rx u każdego, kto gra z RxLauncherem. Działa w wersjach 1.16.5, 1.21.4 i 1.21.11 na dowolnym serwerze. Twój znaczek też widzą inni gracze RxLaunchera"
         }
       },
       "java": {

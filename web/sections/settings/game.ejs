@@ -225,6 +225,21 @@
     </label>
 </div>
 
+<!-- Значок Rx в табе у игроков RxLauncher (agent/rxcapes: TabFinder, BadgeService) -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">verified</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.game.rxBadge.title}}</span>
+        <div class="description">{{settings.game.rxBadge.description}}</div>
+    </div>
+    <label class="switch" data-setting="rxBadgeInGame" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
 <!-- Horizon: Minecraft 26.3 на Rust, появляется в списке версий (RxHorizon.js, src-tauri/src/horizon.rs) -->
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">

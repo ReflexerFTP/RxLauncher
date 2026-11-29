@@ -63,7 +63,7 @@
 
         RxCollector.writeLog("Config: Setup of authlib-injector and resolving promises");
         resultConfig = await RxLaunchConfigurator.setupAuthlib(resultConfig, activeAccount);
-        return RxCapes.setupLaunch(resultConfig, activeAccount);
+        return RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed);
     }
 
     static setupAuthlib = async (config, activeAccount) => {

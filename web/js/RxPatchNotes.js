@@ -1,6 +1,33 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "4.10.0-badge",
+            version: "4.10.0",
+            date: "2026-11-29T12:00:00+03:00",
+            image: "assets/version-heroes/1.18.webp",
+            tag: {ru: "НОВОЕ", en: "NEW", pl: "NOWOŚĆ"},
+            title: {ru: "Значок Rx в табе", en: "Rx badge in the player list", pl: "Znaczek Rx na liście graczy"},
+            summary: {
+                ru: "В списке игроков (Tab) рядом с ником теперь виден значок Rx у всех, кто играет с RxLauncher, — на любом сервере в версиях 1.16.5, 1.21.4 и 1.21.11.",
+                en: "The player list (Tab) now shows an Rx badge next to the nick of everyone playing with RxLauncher — on any server in 1.16.5, 1.21.4 and 1.21.11.",
+                pl: "Na liście graczy (Tab) obok nicku widać teraz znaczek Rx u każdego, kto gra z RxLauncherem — na dowolnym serwerze w wersjach 1.16.5, 1.21.4 i 1.21.11."
+            },
+            changes: {
+                ru: [
+                    "Значок Rx в табе: видно, кто из игроков на сервере тоже играет с RxLauncher. Работает в 1.16.5, 1.21.4 и 1.21.11 — в vanilla и с Fabric, Forge, NeoForge, Quilt; аккаунт RxLauncher не нужен.",
+                    "Ваш значок видят другие игроки RxLauncher, пока игра запущена. Выключить — «Настройки → Игровой процесс → Значок Rx в табе»."
+                ],
+                en: [
+                    "Rx badge in the player list: see which players on the server also play with RxLauncher. Works in 1.16.5, 1.21.4 and 1.21.11 — vanilla and with Fabric, Forge, NeoForge, Quilt; no RxLauncher account needed.",
+                    "Other RxLauncher players see your badge while the game is running. Turn it off in Settings → Gameplay → Rx badge in the player list."
+                ],
+                pl: [
+                    "Znaczek Rx na liście graczy: widać, kto na serwerze też gra z RxLauncherem. Działa w 1.16.5, 1.21.4 i 1.21.11 — w vanilla oraz z Fabric, Forge, NeoForge, Quilt; konto RxLaunchera nie jest potrzebne.",
+                    "Inni gracze RxLaunchera widzą twój znaczek, gdy gra jest uruchomiona. Wyłączysz go w „Ustawienia → Rozgrywka → Znaczek Rx na liście graczy”."
+                ]
+            }
+        },
+        {
             id: "4.9.0-smooth",
             version: "4.9.0",
             date: "2026-11-29T21:00:00+03:00",

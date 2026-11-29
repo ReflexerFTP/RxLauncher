@@ -13,6 +13,8 @@ public final class Bridge {
     public static volatile BiFunction<Object, Object, Object> UNPACK = (result, property) -> result;
     /** getTextures(GameProfile, boolean) → Map (authlib до 4 включительно) */
     public static volatile BiFunction<Object, Object, Object> TEXTURES = (result, profile) -> result;
+    /** Ник игрока для таба (строка или текстовый компонент) → со значком Rx */
+    public static volatile BiFunction<Object, Object, Object> TAB = (result, info) -> result;
 
     private Bridge() {
     }

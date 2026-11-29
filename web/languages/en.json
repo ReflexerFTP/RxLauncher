@@ -505,6 +505,10 @@
           "title": "Horizon Rust client (experimental)",
           "description": "Adds \"Horizon 26.3\" to the version list: Minecraft rewritten in Rust, faster world loading, no Java in game. The first launch downloads ~80 MB of client and ~0.5 GB of game files and prepares them in a few minutes. Fabric/Forge mods don't work in it; it joins 1.20.2–26.3 servers, but compatibility is not complete.",
           "project": "Horizon on GitHub"
+        },
+        "rxBadge": {
+          "title": "Rx badge in the player list",
+          "description": "In the player list (Tab), an Rx badge next to the nick of everyone playing with RxLauncher. Works in 1.16.5, 1.21.4 and 1.21.11 on any server. Other RxLauncher players see yours too"
         }
       },
       "java": {
