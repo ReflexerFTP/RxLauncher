@@ -27,6 +27,7 @@ public final class Agent {
             Bridge.PACKED = cast(hooks[0]);
             Bridge.UNPACK = cast(hooks[1]);
             Bridge.TEXTURES = cast(hooks[2]);
+            Bridge.TAB = cast(hooks[3]);
         } catch (Throwable error) {
             System.err.println("[RxCapes] Disabled: " + error);
         }

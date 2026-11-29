@@ -20,7 +20,7 @@ const names = jar.toString("latin1");
 const count = needle => names.split(needle).length - 1;
 assert.equal(count("org/objectweb/asm/"), count("rxiso/org/objectweb/asm/"), "ASM classes outside rxiso/");
 assert.ok(fs.readFileSync(path.join(root, "tauri", "build-ui.cjs"), "utf8").includes('"assets/agents"'), "agent must be copied next to the exe");
-assert.ok(fs.readFileSync(path.join(root, "web", "js", "RxLaunchConfigurator.js"), "utf8").includes("RxCapes.setupLaunch(resultConfig, activeAccount)"));
+assert.ok(fs.readFileSync(path.join(root, "web", "js", "RxLaunchConfigurator.js"), "utf8").includes("RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed)"));
 
 // setupLaunch: копия в кэш с проверкой хеша, аргумент -javaagent с адресом сайта; выключатель отключает агент
 const files = new Map();
@@ -32,16 +32,34 @@ const context = {
     RxHttp: {isFileValid: async file => files.has(file.replaceAll("\\", "/"))},
     RxCollector: {writeLog: () => {}},
     RxAccount: {isLoggedIn: () => false},
-    RxAccountsManager: {getAccount: () => null}
+    RxAccountsManager: {getAccount: id => (id === "steve" ? {nickname: "Steve_1"} : id === "bad" ? {nickname: "bad nick"} : null)}
 };
 vm.createContext(context);
 vm.runInContext(`${source}\nthis.RxCapes = RxCapes;`, context);
 (async () => {
-    const launch = await context.RxCapes.setupLaunch({customArgs: ["-Xmx2G"]}, "uuid");
+    const fabric = {type: "fabric", name: "1.21.4", id: "fabric-1.21.4"};
+    const launch = await context.RxCapes.setupLaunch({customArgs: ["-Xmx2G"]}, "steve", fabric);
     assert.equal(launch.customArgs.length, 2);
-    assert.match(launch.customArgs[1], /^-javaagent:C:\/Game\/cache\/rxcapes-[0-9a-f]{12}\.jar=https:\/\/rxlauncher\.xyz$/);
+    assert.match(launch.customArgs[1], /^-javaagent:C:\/Game\/cache\/rxcapes-[0-9a-f]{12}\.jar=https:\/\/rxlauncher\.xyz;capes=on;badge=on;nick=Steve_1$/);
+    // Значок — только 1.16.5, 1.21.4 и 1.21.11 (с любым загрузчиком)
+    const versions = {"release-1.16.5": true, "forge-1.21.11": true, "neoforge-1.21.11": true, "release-1.21.1": false, "release-1.21.40": false,
+        "release-1.20.1": false, "fabric-1.16.4": false, "horizon-26.3": false, "custom-1.21.4 pack": false};
+    for (const [id, expected] of Object.entries(versions)) {
+        const [type, ...name] = id.split("-");
+        assert.equal(context.RxCapes.badgeVersion({type, name: name.join("-"), id}), expected, id);
+    }
+    assert.match((await context.RxCapes.setupLaunch({customArgs: []}, "steve", {type: "release", name: "1.20.1"})).customArgs[0], /;capes=on;badge=off$/, "other versions: no badge, no nick");
+    // Ник не по правилам не уходит в аргумент
+    assert.match((await context.RxCapes.setupLaunch({customArgs: []}, "bad", fabric)).customArgs[0], /=https:\/\/rxlauncher\.xyz;capes=on;badge=on$/);
+    // Плащи выключены, значок нет — агент остаётся, но без плащей
     context.RxCapes.setEnabledInGame(false);
-    assert.deepEqual((await context.RxCapes.setupLaunch({customArgs: []}, "uuid")).customArgs, []);
+    assert.match((await context.RxCapes.setupLaunch({customArgs: []}, "steve", fabric)).customArgs[0], /;capes=off;badge=on;nick=Steve_1$/);
+    assert.deepEqual((await context.RxCapes.setupLaunch({customArgs: []}, "steve", {type: "release", name: "1.20.1"})).customArgs, [], "capes off + unsupported version: no agent");
+    // Оба выключены — агент не подключается
+    config.rxBadgeInGame = false;
+    assert.deepEqual((await context.RxCapes.setupLaunch({customArgs: []}, "steve", fabric)).customArgs, []);
+    config.rxCapesInGame = true;
+    assert.match((await context.RxCapes.setupLaunch({customArgs: []}, "steve", fabric)).customArgs[0], /;capes=on;badge=off$/, "no nick is sent with the badge off");
     assert.ok(context.RxCapes.isAllowedGroup("player_plus") && context.RxCapes.isAllowedGroup("admin") && !context.RxCapes.isAllowedGroup("tester"));
     console.log("Cape tests passed");
 })().catch(error => { console.error(error); process.exitCode = 1; });
