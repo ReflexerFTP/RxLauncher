@@ -94,7 +94,7 @@ class RxHorizon {
         await RxGameFiles.prepare({version: {number: starter.versionNumber}, root: GAME_DATA});
         if (RxStarter.cancelRequested) return false;
 
-        const activeAccount = RxAccountsManager.getActiveAccount();
+        const activeAccount = starter.request?.accountId || RxAccountsManager.getActiveAccount();
         const authorization = await RxAccountsManager.getAccountMCLCData(activeAccount);
         if (!authorization) return false;
         RxCollector.addSecrets(authorization.access_token, authorization.client_token);
@@ -111,7 +111,7 @@ class RxHorizon {
             gameDirectory: path.join(RxHorizon.dir(), "game"),
             overrides: {gameDirectory: path.join(RxHorizon.dir(), "game")},
             window: {fullscreen: RxConfig.read("gameInFullscreen") === true},
-            server: selectedServerFromList || "",
+            server: starter.request?.server || "",
             launcherDiscord: RxConfig.read("discordRpcEnabled", true) === true
         };
     };

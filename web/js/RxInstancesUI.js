@@ -473,8 +473,7 @@ class RxInstancesUI {
         } catch (_) {}
     };
 
-    static activeManifest = () => {
-        const active = RxVersionsManager.getActiveVersion();
+    static activeManifest = (active = RxVersionsManager.getActiveVersion()) => {
         if (!active.startsWith("pack-")) return null;
         try {
             return RxPacks.getModpackManifest(active.slice(5)) || null;

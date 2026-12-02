@@ -9,8 +9,7 @@ class RxModsManager {
 
     static message = (key, fallback) => MESSAGES.mods?.[key] || fallback;
 
-    static getContext = () => {
-        const versionId = RxVersionsManager.getActiveVersion();
+    static getContext = (versionId = RxVersionsManager.getActiveVersion()) => {
         if (!versionId || versionId === "none" || !versionId.includes("-")) return false;
         const gameRoot = path.resolve(RxUtils.getGameRoot(versionId));
         const version = RxVersionsManager.parseVersionID(versionId);

@@ -308,8 +308,7 @@ class RxModMeta {
     static rangeToText = (spec) => Array.isArray(spec) ? spec.join(" | ") : String(spec ?? "");
 
     // ---------- цель запуска ----------
-    static getTarget = () => {
-        const versionId = typeof RxVersionsManager !== "undefined" ? RxVersionsManager.getActiveVersion() : "none";
+    static getTarget = (versionId = typeof RxVersionsManager !== "undefined" ? RxVersionsManager.getActiveVersion() : "none") => {
         if (!versionId || versionId === "none") return null;
         const parsed = RxVersionsManager.parseVersionID(versionId);
         let loader = parsed.type;

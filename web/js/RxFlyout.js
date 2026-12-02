@@ -3,33 +3,15 @@ let tooltipShowed = false;
 
 class RxFlyout {
     // Сменить режим панели
-    static changeMode = (mode) => {
-        return new Promise((resolve) => {
-            if (RxFlyout.getCurrentMode() === mode) {
-                return resolve(false);
-            }
-            if (RxModals.isModalShown("accounts")) {
-                RxModals.hideModal("accounts");
-            }
-            if (RxModals.isModalShown("versions")) {
-                RxModals.hideModal("versions");
-            }
-            RxCollector.writeLog(`Flyout: New mode - "${mode}"`);
-            let allowedModes = ["idle", "progress", "spinner"];
-            if (!allowedModes.includes(mode)) {
-                return resolve(false);
-            }
-
-            let visibleFlyoutElems = $(".flyout .flyout-mode:not(.hidden)");
-            visibleFlyoutElems.each(function (i, elem) {
-                animateCSSNode($(elem)[0], "fadeOut").then(() => {
-                    $(`#${$(elem).attr("id")}`).addClass("hidden");
-                    let newModeElem = $(`.flyout > div[data-mode="${mode}"]`);
-                    newModeElem.removeClass("hidden");
-                    animateCSSNode(newModeElem[0], "fadeIn").then(resolve);
-                })
-            })
-        })
+    static changeMode = async (mode) => {
+        if (!["idle", "progress", "spinner"].includes(mode) || RxFlyout.getCurrentMode() === mode) return false;
+        const next = $(`.flyout > div[data-mode="${mode}"]`);
+        if (!next.length) return false;
+        RxCollector.writeLog(`Flyout: New mode - "${mode}"`);
+        $(".flyout .flyout-mode").addClass("hidden");
+        next.removeClass("hidden");
+        await animateCSSNode(next[0], "fadeIn");
+        return true;
     }
 
     // Получить режим UI в настоящее время
@@ -37,9 +19,8 @@ class RxFlyout {
         return $(".flyout .flyout-mode:not(.hidden)").data("mode");
     }
 
-    // Перевести UI в режим запуска игры (скрыть/заблокировать ненужные элементы)
+    // Прогресс запуска не меняет открытую вкладку.
     static setUIStartMode = (startMode) => {
-        RxModals.switchToContent();
         // Скрываем все кнопки Play в списке версий на главном экране
         startMode ? $(".versionsPosters").addClass("start-mode") : $(".versionsPosters").removeClass("start-mode");
         RxCollector.writeLog(`Flyout: UI in start mode: ${startMode}`);
@@ -132,10 +113,11 @@ class RxFlyout {
             return false;
         }
 
-        if (!(await RxLaunchCheck.run())) {
+        const request = {accountId: RxAccountsManager.getActiveAccount(), server: selectedServerFromList || ""};
+        if (!(await RxLaunchCheck.run(activeVersion))) {
             return false;
         }
 
-        return RxStarter.simpleStart(activeVersion);
+        return RxStarter.simpleStart(activeVersion, request);
     }
 }

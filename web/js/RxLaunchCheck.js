@@ -6,12 +6,13 @@ class RxLaunchCheck {
 
     static isEnabled = () => RxConfig.read("checkModsBeforeLaunch", true) === true;
 
-    static problems = async () => {
-        const context = RxModsManager.getContext();
+    static problems = async (versionId) => {
+        const context = RxModsManager.getContext(versionId);
         if (!context || !RxLaunchCheck.LOADERS.includes(context.loader) || !fs.existsSync(context.modsPath)) return [];
         // Сборка на ванильной версии — модов в ней не будет
-        if (RxModMeta.getTarget()?.loader === "vanilla") return [];
-        const {entries} = await RxCrashAnalyzer.loadMods(context.modsPath);
+        const target = RxModMeta.getTarget(versionId);
+        if (target?.loader === "vanilla") return [];
+        const {entries} = await RxCrashAnalyzer.loadMods(context.modsPath, target);
         return entries
             .filter(entry => entry.enabled && entry.compat?.verdict === "error")
             .map(entry => ({
@@ -22,11 +23,11 @@ class RxLaunchCheck {
     };
 
     // true — можно запускать
-    static run = async () => {
+    static run = async (versionId) => {
         if (!RxLaunchCheck.isEnabled()) return true;
         let problems = [];
         try {
-            problems = await RxUtils.promiseWithTimeout(RxLaunchCheck.problems(), RxLaunchCheck.TIMEOUT);
+            problems = await RxUtils.promiseWithTimeout(RxLaunchCheck.problems(versionId), RxLaunchCheck.TIMEOUT);
         } catch (error) {
             RxCollector.writeLog(`LaunchCheck: Skipped [error=${error}]`);
             return true;

@@ -291,8 +291,9 @@ class RxCrashAnalyzer {
         return report;
     };
 
-    static loadMods = async (modsDir) => {
+    static loadMods = async (modsDir, target = null) => {
         if (!modsDir || typeof RxModMeta === "undefined") return {entries: []};
+        target = target || RxModMeta.getTarget();
         let listed = [];
         try {
             // Список папки с размером и временем — одним обращением к ядру, а не stat на каждый мод
@@ -306,7 +307,6 @@ class RxCrashAnalyzer {
             entries.push({fileName: item.name, enabled: /\.jar$/i.test(item.name), meta: await RxModMeta.read(path.join(modsDir, item.name), stat)});
         }
         const index = RxModMeta.buildIndex(entries);
-        const target = RxModMeta.getTarget();
         entries.forEach((entry) => { entry.compat = entry.meta ? RxModMeta.evaluate(entry, index, target) : null; });
         return {entries, index};
     };

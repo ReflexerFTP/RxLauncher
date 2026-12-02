@@ -1,4 +1,5 @@
 class RxModals {
+    static transition = Promise.resolve();
     // Показать модальное окно
     static showModal = async (modalName) => {
         RxCollector.writeLog(`Modal: Show "${modalName}"`);
@@ -38,20 +39,27 @@ class RxModals {
     }
 
     // Переключить окно (если сейчас показано какое-либо)
-    static switchModal = async (modalName) => {
-        RxFlyout.lockFlymenu();
-        $(`.flymenu .item[data-modal="${RxModals.currentModalName()}"]`).removeClass("active");
-        $(`.flymenu .item[data-modal="${modalName}"]`).addClass("active");
-        await RxModals.hideCurrentModal();
-        await RxModals.showModal(modalName);
-        RxFlyout.unlockFlymenu();
-        return true;
+    static switchModal = (modalName) => {
+        const transition = RxModals.transition.catch(() => {}).then(async () => {
+            try {
+                if (!$(`.modal#modal-${modalName}`).length) return false;
+                $(`.flymenu .item[data-modal="${RxModals.currentModalName()}"]`).removeClass("active");
+                $(`.flymenu .item[data-modal="${modalName}"]`).addClass("active");
+                await RxModals.hideCurrentModal();
+                await RxModals.showModal(modalName);
+                return true;
+            } finally {
+                RxFlyout.unlockFlymenu();
+            }
+        });
+        RxModals.transition = transition;
+        return transition;
     }
 
     // Скрыть модальное окно, которое сейчас открыто
     static hideCurrentModal = async () => {
-        let currentModalElement = $(`.modal[style!="display: none;"]:not(.overlay)`);
-        let currentModalName = $(currentModalElement).attr("id").replace("modal-", "");
+        const currentModalName = RxModals.currentModalName();
+        if (!currentModalName) return false;
         await RxModals.hideModal(currentModalName);
         return true;
     }
@@ -71,8 +79,8 @@ class RxModals {
 
     // Получить название modal на переднем плане
     static currentModalName = () => {
-        let $currentModal = $(`.modal[style!="display: none;"]:not(.overlay)`);
-        return $currentModal[0].id.replace("modal-", "");
+        const current = $(".modal:not(.overlay)").filter((_, element) => element.style.display !== "none").last()[0];
+        return current ? current.id.replace("modal-", "") : "";
     }
 
     // Показано ли модальное окно (если "", то любое из окон)

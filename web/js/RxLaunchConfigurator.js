@@ -12,7 +12,9 @@
 
         const versionParsed = RxVersionsManager.parseVersionID(version);
 
-        const maxMemory = RxMemoryAdvisor.launchMemoryMb();
+        const sourceId = options.sourceId || version;
+        const server = options.server === undefined ? selectedServerFromList : options.server;
+        const maxMemory = RxMemoryAdvisor.launchMemoryMb(sourceId);
         let resultConfig = {
             memory: {
                 min: Math.min(1500, maxMemory), // -Xms не может быть больше -Xmx
@@ -21,7 +23,7 @@
         };
         RxCollector.writeLog(`Config: Memory ${maxMemory} MB [auto=${RxMemoryAdvisor.isEnabled()}]`);
 
-        const activeAccount = RxAccountsManager.getActiveAccount();
+        const activeAccount = options.accountId || RxAccountsManager.getActiveAccount();
         resultConfig.authorization = await RxAccountsManager.getAccountMCLCData(activeAccount);
         if (resultConfig.authorization) {
             RxCollector.addSecrets(resultConfig.authorization.access_token, resultConfig.authorization.client_token);
@@ -57,7 +59,7 @@
 
         RxCollector.writeLog(`Config: Prepared modded launch config [type=${versionParsed.type}]`);
         resultConfig = {...moddedLaunchConfig, ...resultConfig};
-        resultConfig = RxLaunchConfigurator.applySettingsFixesToConfig(versionParsed, resultConfig, options.instance);
+        resultConfig = RxLaunchConfigurator.applySettingsFixesToConfig(versionParsed, resultConfig, options.instance, sourceId, server);
         RxCollector.writeLog("Config: Fixes applied");
 
         if (options.instance?.optimizations !== false) {
@@ -96,7 +98,7 @@
         return configResult;
     }
 
-    static applySettingsFixesToConfig = (versionData, config, instance = null) => {
+    static applySettingsFixesToConfig = (versionData, config, instance = null, sourceId = RxVersionsManager.getActiveVersion(), server = selectedServerFromList) => {
         let configResult = config;
 
         if (!Array.isArray(configResult.customArgs)) {
@@ -109,11 +111,11 @@
             configResult.overrides = {};
         }
 
-        if (!!selectedServerFromList) {
+        if (server) {
             configResult.customLaunchArgs.push("--server");
-            configResult.customLaunchArgs.push(selectedServerFromList.split(":")[0]);
+            configResult.customLaunchArgs.push(server.split(":")[0]);
             configResult.customLaunchArgs.push("--port");
-            configResult.customLaunchArgs.push(selectedServerFromList.split(":")[1]);
+            configResult.customLaunchArgs.push(server.split(":")[1]);
         }
 
         // Сборка может не брать общие аргументы Java из настроек
@@ -122,7 +124,7 @@
             configResult.customArgs = configResult.customArgs.concat(javaArgs.split(/\s+/).filter(Boolean));
         }
         // Свои JVM-аргументы сборки — после общих, чтобы перекрывать их
-        const instanceJavaArgs = String(RxInstancesUI.activeManifest()?.javaArgs || "").trim();
+        const instanceJavaArgs = String(RxInstancesUI.activeManifest(sourceId)?.javaArgs || "").trim();
         if (instanceJavaArgs.length > 0) {
             configResult.customArgs = configResult.customArgs.concat(instanceJavaArgs.split(/\s+/).filter(Boolean));
         }
@@ -157,7 +159,7 @@
             configResult.overrides.gameDirectory = path.join(GAME_DATA, "home", versionData.id);
         }
 
-        const parsedActive = RxVersionsManager.parseVersionID(RxVersionsManager.getActiveVersion());
+        const parsedActive = RxVersionsManager.parseVersionID(sourceId);
         if (parsedActive.type === "pack") {
             configResult.overrides.gameDirectory = path.join(GAME_DATA, "modpacks", parsedActive.name);
         }

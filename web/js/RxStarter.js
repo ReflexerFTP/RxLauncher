@@ -27,6 +27,7 @@ class RxStarter {
         this.killedManually = false;
         this.crashSession = null;
         this.logSession = null;
+        this.request = null;
     }
 
     // Отмена запуска до старта игры. Загрузки прерываются, интерфейс сразу возвращается в обычный режим,
@@ -131,7 +132,8 @@ class RxStarter {
         this.sourceId = this.sourceId || this.versionId;
         RxCollector.writeLog(`Starter: Preparing UI to start / prepare()`);
 
-        let accData = RxAccountsManager.getAccount(RxAccountsManager.getActiveAccount());
+        this.request = this.request || {accountId: RxAccountsManager.getActiveAccount(), server: typeof selectedServerFromList === "undefined" ? "" : selectedServerFromList || ""};
+        let accData = RxAccountsManager.getAccount(this.request.accountId);
         if (!accData) {
             RxCollector.writeLog("Starter: Active account is missing");
             return false;
@@ -156,7 +158,7 @@ class RxStarter {
         // Horizon (Minecraft на Rust): своя подготовка, Java нужна только для сборки ресурсов
         if (this.versionType === "horizon") {
             RxFlyout.setUIStartMode(true);
-            this.displayName = RxVersionsManager.versionToDisplayName();
+            this.displayName = RxVersionsManager.versionToDisplayName(this.sourceId);
             await RxFlyout.changeMode("progress");
             const horizonConfig = await RxHorizon.createConfig(this);
             if (!horizonConfig) return false;
@@ -179,7 +181,7 @@ class RxStarter {
         // Готовим UI
         RxCollector.writeLog(`Starter: id=${this.versionId}; version=${this.versionNumber} type=${this.versionType}`);
         RxFlyout.setUIStartMode(true);
-        this.displayName = RxVersionsManager.versionToDisplayName();
+        this.displayName = RxVersionsManager.versionToDisplayName(this.sourceId);
         RxFlyout.setText(MESSAGES.starter.configuring, this.displayName);
         await RxFlyout.changeMode("spinner");
 
@@ -211,7 +213,8 @@ class RxStarter {
 
         // Получаем конфигурацию
         let configuration = await RxLaunchConfigurator.createConfigForVersion(this.versionId, javaVersion, this.loaderVersion || "",
-            {javaPath, javaMajor: automaticJava ? Number(javaVersion) || 0 : 0, instance: instanceJava});
+            {javaPath, javaMajor: automaticJava ? Number(javaVersion) || 0 : 0, instance: instanceJava,
+                sourceId: this.sourceId, accountId: this.request.accountId, server: this.request.server});
         if(!configuration){
             RxCollector.writeLog(`Starter: Error happend with launch config!`);
             return false;
@@ -276,11 +279,10 @@ class RxStarter {
 
     launch = async () => {
         let useProgress = false;
-        this.launchServer = RxDiscordRpc.sanitizeServer(selectedServerFromList || "");
-        selectedServerFromList = false;
+        this.launchServer = RxDiscordRpc.sanitizeServer(this.request?.server || "");
         // Готовим UI
         RxFlyout.setUIStartMode(true);
-        const versionDisplayName = this.displayName || RxVersionsManager.versionToDisplayName();
+        const versionDisplayName = this.displayName || RxVersionsManager.versionToDisplayName(this.sourceId);
         RxFlyout.setText(MESSAGES.starter.preparingGame, versionDisplayName);
         await RxFlyout.changeMode("progress");
 
@@ -552,7 +554,7 @@ class RxStarter {
     }
 
     // Просто запустить версию по ID
-    static simpleStart = async (versionId) => {
+    static simpleStart = async (versionId, request = null) => {
         try {
             if (RxStarter.cancelRequested) {
                 RxToasts.create(MESSAGES.starter.cancelWait, "hourglass_top");
@@ -576,6 +578,8 @@ class RxStarter {
             }
 
             let starter = new RxStarter(versionId, parsedVersion.type, parsedVersion.name);
+            starter.request = request || {accountId: RxAccountsManager.getActiveAccount(), server: selectedServerFromList || ""};
+            selectedServerFromList = false;
             starter.sourceId = versionId;
             const configuration = await starter.prepare();
             if (RxStarter.cancelRequested) return RxStarter.finishCancel();
