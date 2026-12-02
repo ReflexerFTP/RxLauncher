@@ -137,7 +137,7 @@ class RxDiagnostics {
             section(`Mods (${files.length}, enabled ${files.filter(file => file.enabled).length})`);
             for (const file of files.slice(0, 500)) {
                 let meta = null;
-                try { meta = file.valid ? await RxModMeta.read(file.fullPath) : null; } catch (_) {}
+                try { meta = file.valid ? await RxModMeta.read(file.fullPath, {size: file.bytes, mtimeMs: file.modified}) : null; } catch (_) {}
                 lines.push(`${file.enabled ? "+" : "-"} ${meta?.name || file.title} ${meta?.version || ""} [${file.fileName}]${file.valid ? "" : " INVALID"}`);
             }
             const locks = RxModLocks.read(context.gameRoot);

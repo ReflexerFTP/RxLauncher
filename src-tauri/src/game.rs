@@ -543,13 +543,34 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
     let state = app.state::<AppState>();
     let pid = child.id().unwrap_or(0);
     state.add_game(pid);
+    // Строки копятся и уходят в интерфейс пачкой раз в LOG_BATCH: при загрузке модовый клиент печатает
+    // тысячи строк в секунду, и событие на каждую строку забивало интерфейс на минуты
+    let batch = std::sync::Arc::new(std::sync::Mutex::new(LogBatch::default()));
     for stream in [child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)].into_iter().flatten() {
-        let sink = events_sink(events);
+        let batch = batch.clone();
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stream).lines();
             let mut log = Log4jText::default();
             while let Ok(Some(line)) = lines.next_line().await {
                 if let Some(text) = log.push(&line) {
+                    if let Ok(mut batch) = batch.lock() {
+                        batch.push(text);
+                    }
+                }
+            }
+        });
+    }
+    {
+        let sink = events_sink(events);
+        let batch = batch.clone();
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(LOG_BATCH).await;
+                let Ok(mut batch) = batch.lock() else { break };
+                if batch.closed {
+                    break;
+                }
+                if let Some(text) = batch.take() {
                     sink("data", Value::String(text));
                 }
             }
@@ -580,11 +601,52 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
                 }
             });
         }
-        // Дать дочитать последние строки вывода
+        // Дать дочитать последние строки вывода; остаток пачки уходит до события close
         tokio::time::sleep(Duration::from_millis(300)).await;
+        if let Ok(mut batch) = batch.lock() {
+            batch.closed = true;
+            if let Some(text) = batch.take() {
+                sink("data", Value::String(text));
+            }
+        }
         sink("close", json!(code));
     });
     pid
+}
+
+const LOG_BATCH: Duration = Duration::from_millis(50);
+// Больше этого за одну пачку не держим: при бесконечном потоке строк старые отбрасываются (их всё равно никто не прочтёт)
+const LOG_BATCH_MAX: usize = 20_000;
+
+#[derive(Default)]
+pub(crate) struct LogBatch {
+    lines: std::collections::VecDeque<String>,
+    dropped: usize,
+    closed: bool,
+}
+
+impl LogBatch {
+    pub(crate) fn push(&mut self, text: String) {
+        if self.lines.len() >= LOG_BATCH_MAX {
+            self.lines.pop_front();
+            self.dropped += 1;
+        }
+        self.lines.push_back(text);
+    }
+
+    // Строки пачки одним текстом (через перевод строки) или None, если пусто
+    pub(crate) fn take(&mut self) -> Option<String> {
+        if self.lines.is_empty() {
+            return None;
+        }
+        let mut text = String::new();
+        if self.dropped > 0 {
+            text.push_str(&format!("[RxCore]: {} log line(s) skipped\n", self.dropped));
+            self.dropped = 0;
+        }
+        text.push_str(&self.lines.drain(..).collect::<Vec<_>>().join("\n"));
+        Some(text)
+    }
 }
 
 pub type Sink = std::sync::Arc<dyn Fn(&str, Value) + Send + Sync>;

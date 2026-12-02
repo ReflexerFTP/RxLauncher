@@ -424,3 +424,19 @@ fn launch_env_drops_java_injection() {
     let env = crate::game::launch_env(&config);
     assert_eq!(env, vec![("MESA_GL_VERSION_OVERRIDE".to_string(), "4.5".to_string())]);
 }
+
+#[test]
+fn log_batch_joins_and_caps() {
+    let mut batch = crate::game::LogBatch::default();
+    assert_eq!(batch.take(), None);
+    batch.push("a".into());
+    batch.push("b".into());
+    assert_eq!(batch.take().as_deref(), Some("a\nb"));
+    assert_eq!(batch.take(), None);
+    for i in 0..20_005 {
+        batch.push(format!("{i}"));
+    }
+    let text = batch.take().unwrap();
+    assert!(text.starts_with("[RxCore]: 5 log line(s) skipped\n5\n"));
+    assert!(text.ends_with("\n20004"));
+}

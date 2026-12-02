@@ -95,7 +95,8 @@ class RxGameLogs {
         if (!parsed.length) return;
         session.lines.push(...parsed);
         session.lineCount += parsed.length;
-        if (session.lines.length > RxGameLogs.MAX_LINES) session.lines.splice(0, session.lines.length - RxGameLogs.MAX_LINES);
+        // С запасом в четверть: не сдвигаем 5000 строк на каждую новую
+        if (session.lines.length > RxGameLogs.MAX_LINES * 1.25) session.lines.splice(0, session.lines.length - RxGameLogs.MAX_LINES);
         session.pending.push(...parsed);
         if (!session.timer) session.timer = setTimeout(() => RxGameLogs.flush(session), RxGameLogs.FLUSH_MS);
         RxGameLogs.emit("lines", session, parsed);

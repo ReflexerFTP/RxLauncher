@@ -2,7 +2,7 @@
 // JAR читается выборочно через yauzl: в память попадают только нужные файлы, а не весь архив.
 class RxModMeta {
     static cache = new Map();          // fullPath -> {stamp, meta}
-    static MAX_CACHE_ENTRIES = 128;
+    static MAX_CACHE_ENTRIES = 1024;
     static MAX_CACHE_BYTES = 16 * 1024 * 1024;
     static MAX_ENTRY_BYTES = 2 * 1024 * 1024;
     static MAX_NESTED_BYTES = 6 * 1024 * 1024;
@@ -147,13 +147,14 @@ class RxModMeta {
     };
 
     // ---------- чтение одного мода ----------
-    static read = async fullPath => {
-        try { return await RxModMeta.readUnchecked(fullPath); }
+    // stat — {size, mtimeMs}, если уже известен из списка папки: тогда диск не спрашиваем на каждый мод
+    static read = async (fullPath, stat = null) => {
+        try { return await RxModMeta.readUnchecked(fullPath, stat); }
         catch (_) { RxModMeta.cache.delete(fullPath); return null; }
     };
-    static readUnchecked = async (fullPath) => {
-        let stat;
-        try { stat = fs.statSync(fullPath); } catch (_) { RxModMeta.cache.delete(fullPath); return null; }
+    static readUnchecked = async (fullPath, known = null) => {
+        let stat = known && Number.isFinite(known.size) && Number.isFinite(known.mtimeMs) ? known : null;
+        if (!stat) try { stat = fs.statSync(fullPath); } catch (_) { RxModMeta.cache.delete(fullPath); return null; }
         const stamp = `${stat.size}:${stat.mtimeMs}`;
         const cached = RxModMeta.cache.get(fullPath);
         if (cached && cached.stamp === stamp) {

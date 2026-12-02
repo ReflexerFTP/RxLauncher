@@ -60,7 +60,7 @@ class RxConsoleUI {
         const parsed = (Array.isArray(raw) ? raw : String(raw || "").split(/\r?\n/)).filter(line => String(line).trim()).map(RxConsoleUI.parseLine);
         if (parsed.length === 0) return false;
         RxConsoleUI.lines.push(...parsed);
-        if (RxConsoleUI.lines.length > RxConsoleUI.maxLines) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
+        if (RxConsoleUI.lines.length > RxConsoleUI.maxLines * 1.25) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
 
         if (!RxModals.isModalShown("console") || document.hidden) return true;
         RxConsoleUI.pending.push(...parsed);
@@ -87,7 +87,9 @@ class RxConsoleUI {
             shown++;
         });
         $list[0].appendChild(fragment);
-        while ($list.children().length > RxConsoleUI.maxLines) $list.children().first().remove();
+        // Лишние строки сверху — одним проходом по DOM, а не jQuery-выборкой всех строк на каждую удаляемую
+        const list = $list[0];
+        for (let extra = list.childElementCount - RxConsoleUI.maxLines; extra > 0; extra--) list.firstElementChild.remove();
         if (shown) $("#modal-console [data-console-empty]").prop("hidden", true);
         RxConsoleUI.updateStatus();
         if (RxConsoleUI.follow && nearBottom) RxConsoleUI.scrollToBottom();

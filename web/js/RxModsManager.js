@@ -163,7 +163,7 @@ class RxModsManager {
             while (next < files.length) {
                 const file = files[next++];
                 if (!file.valid) continue;
-                try { file.meta = await RxModMeta.read(file.fullPath); }
+                try { file.meta = await RxModMeta.read(file.fullPath, {size: file.bytes, mtimeMs: file.modified}); }
                 catch (_) { file.meta = null; }
                 file.metadataFailed = !file.meta;
                 if (generation !== RxModsManager.metaGeneration) return;

@@ -19,8 +19,8 @@ class RxCrashAnalyzer {
         const lines = session?.lines || RxCrashAnalyzer.lines;
         const parts = String(chunk).split(/\r?\n/);
         for (const line of parts) if (line.trim()) lines.push(line.length > 2000 ? line.slice(0, 2000) : line);
-        const overflow = lines.length - RxCrashAnalyzer.MAX_LINES;
-        if (overflow > 0) lines.splice(0, overflow);
+        // Обрезаем с запасом в четверть: сдвиг массива на каждую строку при потоке лога стоил квадратичное время
+        if (lines.length > RxCrashAnalyzer.MAX_LINES * 1.25) lines.splice(0, lines.length - RxCrashAnalyzer.MAX_LINES);
     };
 
     // ---------- вспомогательное ----------
@@ -293,11 +293,17 @@ class RxCrashAnalyzer {
 
     static loadMods = async (modsDir) => {
         if (!modsDir || typeof RxModMeta === "undefined") return {entries: []};
-        let names = [];
-        try { names = fs.readdirSync(modsDir).filter((name) => /\.jar(?:\.disabled)?$/i.test(name)); } catch (_) { return {entries: []}; }
+        let listed = [];
+        try {
+            // Список папки с размером и временем — одним обращением к ядру, а не stat на каждый мод
+            listed = typeof fsPromises !== "undefined" && typeof fsPromises.rxList === "function"
+                ? (await fsPromises.rxList(modsDir)).filter(entry => entry.kind !== "dir")
+                : fs.readdirSync(modsDir).map(name => ({name}));
+        } catch (_) { return {entries: []}; }
         const entries = [];
-        for (const fileName of names) {
-            entries.push({fileName, enabled: /\.jar$/i.test(fileName), meta: await RxModMeta.read(path.join(modsDir, fileName))});
+        for (const item of listed.filter(entry => /\.jar(?:\.disabled)?$/i.test(entry.name))) {
+            const stat = Number.isFinite(item.size) ? {size: item.size, mtimeMs: item.mtimeMs} : null;
+            entries.push({fileName: item.name, enabled: /\.jar$/i.test(item.name), meta: await RxModMeta.read(path.join(modsDir, item.name), stat)});
         }
         const index = RxModMeta.buildIndex(entries);
         const target = RxModMeta.getTarget();

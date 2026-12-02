@@ -162,7 +162,10 @@ class RxTranslator {
     }
 
     // Получить список доступных языков
+    // Список языков не меняется, пока лаунчер запущен: папку читаем один раз (getCurrentLanguage зовут тысячи раз)
+    static availableCache = null;
     static getAvailableLanguages = () => {
+        if (RxTranslator.availableCache) return [...RxTranslator.availableCache];
         let result = [];
         let languagesPath = path.join(__dirname, "languages");
         if (fs.existsSync(languagesPath)) {
@@ -171,7 +174,8 @@ class RxTranslator {
                     result.push(path.basename(file).split(".")[0]);
                 }
             })
-            return result;
+            RxTranslator.availableCache = result;
+            return [...result];
         }
         return false;
     }
