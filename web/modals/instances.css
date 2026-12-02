@@ -241,7 +241,7 @@
 /* ===== Панель миров ===== */
 .worlds-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; overflow: visible; }
 .worlds-search { flex: 1 1 200px; min-width: 160px; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--rx-stroke); background: var(--theme-primaryBgLight); }
-.worlds-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text-color); font-size: 9.5pt; outline: none; }
+.worlds-search input { flex: 1; min-width: 0; height: 100% !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--text-color); font-size: 9.5pt; outline: none; }
 .worlds-search .material-symbols-outlined, .worlds-keep .material-symbols-outlined { font-size: 18px; color: var(--text-sub); }
 .worlds-toolbar select { height: 38px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--rx-stroke); background: var(--theme-primaryBgLight); color: var(--text-color); font-size: 9.5pt; }
 .worlds-toolbar > select, .worlds-toolbar > .rx-select { width: 190px; height: 38px; }
@@ -262,7 +262,7 @@
 .plat-status .spin { animation: mc-spin 1s linear infinite; }
 .plat-status b { color: var(--text-color); font-size: 11pt; }
 .plat-status span:last-child { max-width: 460px; font-size: 9pt; }
-.plat-key { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.plat-key { display: flex; gap: 8px; justify-content: center; max-width: 720px; margin: 0 auto; flex-wrap: wrap; }
 .plat-key[hidden] { display: none; }
 .plat-key input { flex: 1 1 240px; height: 40px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--rx-stroke); background: var(--theme-primaryBgLight); color: var(--text-color); }
 .plat-key button { height: 40px !important; display: flex; align-items: center; gap: 6px; padding: 0 14px !important; border-radius: 11px !important; font-size: 9.5pt; }
@@ -271,6 +271,7 @@
 
 /* ===== Шаблоны, Java и команды сборки ===== */
 .inst-dialog { max-height: calc(100% - 32px); overflow-y: auto; }
+.inst-dialog > * { flex-shrink: 0; }
 .inst-dialog-icon { flex-wrap: wrap; }
 .inst-template-pick { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .inst-template-pick > select, .inst-template-pick > .rx-select, .inst-template-pick > input { flex: 1; min-width: 0; }
