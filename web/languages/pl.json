@@ -393,7 +393,9 @@
         "file": "Plik",
         "continue": "Uruchom mimo to",
         "mirror": "Przez mirror",
-        "retry": "Ponów"
+        "retry": "Ponów",
+        "deniedTitle": "Brak dostępu do folderu gry",
+        "deniedText": "Launcher nie może zapisać plików gry: folder jest chroniony, zablokowany przez antywirus lub brakuje miejsca na dysku. Sprawdź folder gry w ustawieniach"
       },
       "stopChoice": {
         "title": "Który klient zamknąć?",

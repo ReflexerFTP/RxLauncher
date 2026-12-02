@@ -393,7 +393,9 @@
         "file": "File",
         "continue": "Launch anyway",
         "mirror": "Use mirror",
-        "retry": "Retry"
+        "retry": "Retry",
+        "deniedTitle": "No access to the game folder",
+        "deniedText": "The launcher can't write game files: the folder is protected, locked by an antivirus, or the disk is full. Check the game folder in settings"
       },
       "stopChoice": {
         "title": "Which client to close?",

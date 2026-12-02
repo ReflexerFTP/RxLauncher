@@ -258,10 +258,13 @@ class RxGameFiles {
     static askRetry = async (error) => {
         if (typeof RxDialog === "undefined") return "continue";
         const t = MESSAGES.starter.netFail || {};
+        // Нет доступа к папке игры — это не интернет: подсказка другая
+        const local = RxDownloader.isLocalError(error);
         const result = await RxDialog.open({
-            icon: "wifi_off",
-            title: t.title || "Не получилось скачать файлы игры",
-            text: t.text || "Интернет обрывается или сервер Mojang не отвечает. Уже скачанное сохранено — повтор продолжит с того же места",
+            icon: local ? "folder_off" : "wifi_off",
+            title: local ? (t.deniedTitle || "Нет доступа к папке игры") : (t.title || "Не получилось скачать файлы игры"),
+            text: local ? (t.deniedText || "Лаунчер не может записать файлы игры: папка защищена, занята антивирусом или на диске нет места. Проверьте папку игры в настройках")
+                : (t.text || "Интернет обрывается или сервер Mojang не отвечает. Уже скачанное сохранено — повтор продолжит с того же места"),
             items: error?.file ? [{icon: "description", title: t.file || "Файл", text: String(error.file)}] : [],
             buttons: [
                 {id: "continue", text: t.continue || "Запустить как есть"},

@@ -162,6 +162,9 @@ class RxDownloader {
             && !/Download aborted/.test(text);
     };
 
+    static isLocalError = (error) => ["EPERM", "EACCES", "ENOSPC", "EROFS"].includes(error?.code)
+        || /^(EPERM|EACCES|ENOSPC|EROFS)/.test(String(error?.message || ""));
+
     static retryText = (attempt) => (MESSAGES.starter.retrying || "Связь оборвалась — повтор {0}/{1}")
         .replace("{0}", attempt).replace("{1}", RxDownloader.NETWORK_RETRIES);
 
@@ -226,6 +229,8 @@ class RxDownloader {
                 } catch (error) {
                     // Отмену и ответ 4xx (файла нет) повторять бесполезно — разве что через ещё не опробованное зеркало
                     const missing = error.status >= 400 && error.status < 500;
+                    // Нет доступа к папке или места на диске — повтор не поможет
+                    if (RxDownloader.isLocalError(error)) throw error;
                     const limit = RxDownloader.isNetworkError(error) ? RxDownloader.NETWORK_RETRIES : RxDownloader.RETRIES;
                     const sources = item.urls?.length || (item.fallbackUrl ? 2 : 1);
                     if (signal.aborted || attempt >= limit || (missing && attempt >= sources)) throw error;
