@@ -43,11 +43,37 @@ class RxPacks {
         return true;
     }
 
+    // Манифесты читаются очень часто (список сборок, версии, иконки, запуск) — каждое чтение было двумя синхронными
+    // запросами к ядру. Держим текст на MANIFEST_TTL; запись через writeModpackManifest сразу обновляет кэш,
+    // прямые изменения файла (откаты) сбрасывают его через forgetManifest. Наружу — всегда новый объект
+    static manifestCache = new Map(); // id → {text, at}
+    static MANIFEST_TTL = 3000;
+
+    static cachedManifest = (modpackId) => {
+        const cached = RxPacks.manifestCache.get(String(modpackId).toLowerCase());
+        return cached && Date.now() - cached.at < RxPacks.MANIFEST_TTL ? cached : null;
+    };
+
+    static forgetManifest = (modpackId = null) => {
+        if (modpackId === null) RxPacks.manifestCache.clear();
+        else RxPacks.manifestCache.delete(String(modpackId).toLowerCase());
+    };
+
     // Получить манифест пака
     static getModpackManifest = (modpackId) => {
-        if (RxPacks.isModpackExists(modpackId)) {
-            try { return JSON.parse(fs.readFileSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"))); }
-            catch (error) { RxCollector.writeLog(`Packs: Invalid manifest [pack=${modpackId}] [error=${error.message}]`); }
+        if (!RxPacks.isSafePackId(modpackId)) return false;
+        const cached = RxPacks.cachedManifest(modpackId);
+        if (cached) {
+            try { return JSON.parse(cached.text); } catch (_) { RxPacks.forgetManifest(modpackId); }
+        }
+        try {
+            const text = fs.readFileSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"), "utf8");
+            const manifest = JSON.parse(text);
+            RxPacks.manifestCache.set(modpackId.toLowerCase(), {text, at: Date.now()});
+            return manifest;
+        } catch (error) {
+            RxPacks.forgetManifest(modpackId);
+            if (error?.code !== "ENOENT") RxCollector.writeLog(`Packs: Invalid manifest [pack=${modpackId}] [error=${error.message}]`);
         }
         return false;
     }
@@ -61,9 +87,12 @@ class RxPacks {
         }
         const target = path.join(modpackPath, "manifest.json");
         const temporary = path.join(modpackPath, `.manifest-${crypto.randomUUID()}.tmp`);
+        const text = JSON.stringify(manifestData, null, 4);
         try {
-            fs.writeFileSync(temporary, JSON.stringify(manifestData, null, 4));
+            RxPacks.forgetManifest(modpackId);
+            fs.writeFileSync(temporary, text);
             fs.renameSync(temporary, target);
+            RxPacks.manifestCache.set(modpackId.toLowerCase(), {text, at: Date.now()});
             return true;
         } finally {
             if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
@@ -73,6 +102,7 @@ class RxPacks {
     // Существует ли такой пак
     static isModpackExists = (modpackId) => {
         if (!RxPacks.isSafePackId(modpackId)) return false;
+        if (RxPacks.cachedManifest(modpackId)) return true;
         return fs.existsSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"));
     }
 
@@ -609,6 +639,7 @@ class RxPacks {
                         if (fs.existsSync(original)) fs.copyFileSync(original, target);
                         else if (name === "modrinth.index.json" && fs.existsSync(target)) fs.unlinkSync(target);
                     }
+                    RxPacks.forgetManifest(modpackId);
                     for (const item of movedFiles.reverse()) {
                         fs.mkdirSync(path.dirname(item.from), {recursive: true});
                         fs.renameSync(item.to, item.from);

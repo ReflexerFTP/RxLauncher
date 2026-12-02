@@ -17,6 +17,15 @@ class RxInstancesUI {
         .filter(Boolean)
         .sort((a, b) => (b.lastPlayed || b.created || 0) - (a.lastPlayed || a.created || 0));
 
+    // Число модов на карточках считается в фоне, параллельно для всех сборок (синхронно — 60 сборок держали окно)
+    static fillModCounts = (instances) => {
+        instances.forEach(async (instance) => {
+            let count = 0;
+            try { count = (await fsPromises.readdir(path.join(RxInstancesUI.dirFor(instance.id), "mods"))).filter(name => /\.jar$/i.test(name)).length; } catch (_) {}
+            $(`#modal-instances .inst-card[data-instance="${CSS.escape(instance.id)}"] [data-inst-mods]`).text(MESSAGES.instances.mods.replace("{0}", count));
+        });
+    };
+
     static countMods = (id) => {
         try {
             return fs.readdirSync(path.join(RxInstancesUI.dirFor(id), "mods")).filter(name => /\.jar$/i.test(name)).length;
@@ -74,7 +83,7 @@ class RxInstancesUI {
                     ${isActive ? `<span class="inst-active">${esc(MESSAGES.instances.active)}</span>` : ""}
                 </div>
                 <div class="inst-stats">
-                    <span><span class="material-symbols-outlined">extension</span>${esc(MESSAGES.instances.mods.replace("{0}", RxInstancesUI.countMods(instance.id)))}</span>
+                    <span><span class="material-symbols-outlined">extension</span><span data-inst-mods>${esc(MESSAGES.instances.mods.replace("{0}", "…"))}</span></span>
                     <span><span class="material-symbols-outlined">memory_alt</span>${esc(memory)}</span>
                     <span><span class="material-symbols-outlined">schedule</span>${esc(RxInstancesUI.relative(instance.lastPlayed))}</span>
                 </div>
@@ -89,6 +98,7 @@ class RxInstancesUI {
                 </div>
             </article>`;
         }).join(""));
+        RxInstancesUI.fillModCounts(instances);
         RxInstancesUI.checkUpdates(instances);
     };
 
@@ -417,6 +427,7 @@ class RxInstancesUI {
                     return;
                 }
                 const ok = await ipcRenderer.invoke("trash-instance-folder", {root: GAME_DATA, id}).catch(() => false);
+                RxPacks.forgetManifest(id);
                 if (!ok) return RxToasts.create(MESSAGES.instances.deleteFailed, "error", instance.displayName, "error");
                 if (RxVersionsManager.getActiveVersion() === `pack-${id}`) RxConfig.write("activeVersion", "none");
                 RxInstanceSettings.remove(id);

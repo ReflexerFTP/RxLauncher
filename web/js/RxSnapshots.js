@@ -136,6 +136,7 @@ class RxSnapshots {
                 for (const name of snap.meta) {
                     if (!RxSnapshots.META.includes(name)) continue;
                     fs.copyFileSync(path.join(snap.dir, "meta", name), path.join(gameRoot, name));
+                    if (snap.packId) RxPacks.forgetManifest(snap.packId);
                 }
             } finally {
                 if (RxSnapshots.isEmpty(undo)) RxSnapshots.discard(undo);

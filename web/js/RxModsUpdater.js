@@ -151,6 +151,7 @@ class RxModsUpdater {
                 for (const file of copiedFiles.reverse()) if (fs.existsSync(file)) fs.unlinkSync(file);
                 for (const file of oldFiles.reverse()) fs.renameSync(file.backup, file.from);
                 if (manifestBackup) fs.copyFileSync(manifestBackup, path.join(GAME_DATA, "modpacks", packId, "manifest.json"));
+                RxPacks.forgetManifest(packId);
             } catch (rollbackError) {
                 rollbackFailed = true;
                 RxCollector.writeLog(`Mods: Update rollback failed [pack=${packId}] [recovery=${stageRoot}] [error=${rollbackError.message}]`);
