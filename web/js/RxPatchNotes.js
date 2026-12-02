@@ -8,9 +8,9 @@ class RxPatchNotes {
             tag: {ru: "НОВОЕ", en: "NEW", pl: "NOWOŚĆ"},
             title: {ru: "Сборки как у профи", en: "Pro-level instances", pl: "Instancje jak u profesjonalistów"},
             summary: {
-                ru: "Сборки с FTB, Technic и CurseForge, своя Java и команды запуска для каждой сборки, шаблоны, блокировка и откат обновлений модов, менеджер миров и логи на mclo.gs с диагностикой.",
-                en: "Modpacks from FTB, Technic and CurseForge, per-instance Java and launch commands, templates, mod update locks and rollback, a world manager, and mclo.gs logs with diagnostics.",
-                pl: "Paczki z FTB, Technic i CurseForge, własna Java i polecenia uruchamiania dla każdej instancji, szablony, blokada i cofanie aktualizacji modów, menedżer światów oraz logi na mclo.gs z diagnostyką."
+                ru: "Сборки с FTB, Technic и CurseForge, своя Java и команды запуска для каждой сборки, шаблоны, блокировка и откат обновлений модов, менеджер миров, логи на mclo.gs с диагностикой — и лаунчер больше не зависает, пока грузится игра.",
+                en: "Modpacks from FTB, Technic and CurseForge, per-instance Java and launch commands, templates, mod update locks and rollback, a world manager, mclo.gs logs with diagnostics — and no more launcher freezes while the game loads.",
+                pl: "Paczki z FTB, Technic i CurseForge, własna Java i polecenia uruchamiania dla każdej instancji, szablony, blokada i cofanie aktualizacji modów, menedżer światów, logi na mclo.gs z diagnostyką — i launcher nie zawiesza się już podczas ładowania gry."
             },
             changes: {
                 ru: [
@@ -22,7 +22,10 @@ class RxPatchNotes {
                     "Откат: перед обновлением модов или сборки старые файлы откладываются. Кнопка «Откатить» в окне модов и в настройках сборки возвращает всё как было (и сам откат тоже можно отменить).",
                     "«Миры и копии»: поиск и фильтр по сборкам, экспорт мира в .zip, копирование в другую сборку, удаление с копией, управление копиями, импорт мира и выбор числа автокопий.",
                     "Консоль: «mclo.gs» загружает лог и копирует ссылку, а mclo.gs сразу подсказывает найденные проблемы. «Диагностика» собирает отчёт о системе, Java, сборке, модах и сбоях. Токены и пароли из логов вырезаются.",
-                    "Исправлено: обновлённый в окне «Моды» мод сборки с Modrinth больше не скачивается заново старой версией при запуске."
+                    "Исправлено: обновлённый в окне «Моды» мод сборки с Modrinth больше не скачивается заново старой версией при запуске.",
+                    "Лаунчер больше не зависает, пока грузится игра: лог игры приходит пачками, а не построчно. Раньше модовый клиент мог «повесить» лаунчер на минуты, теперь интерфейс остаётся плавным.",
+                    "Быстрее перед запуском и в больших сборках: окно «Моды» на сотнях модов, раздел «Сборки» и консоль во время загрузки игры больше не подтормаживают.",
+                    "Если нет доступа к папке игры или места на диске, лаунчер сразу говорит об этом, а не пишет, что «обрывается интернет»."
                 ],
                 en: [
                     "Instances → Platforms: search and install FTB, Technic and CurseForge modpacks (CurseForge needs your own free API key). “Import pack” takes both .mrpack and CurseForge .zip files.",
@@ -33,7 +36,10 @@ class RxPatchNotes {
                     "Rollback: old files are set aside before mod or modpack updates. “Roll back” in the Mods window and in instance settings puts everything back (and the rollback itself can be undone).",
                     "Worlds and copies: search and filter by instance, export a world to .zip, copy it to another instance, delete with a safety copy, manage copies, import a world and choose how many auto copies to keep.",
                     "Console: “mclo.gs” uploads the log and copies the link, and mclo.gs points out known problems right away. “Diagnostics” builds a report on your system, Java, instance, mods and crashes. Tokens and passwords are stripped from logs.",
-                    "Fixed: a mod updated in the Mods window of a Modrinth modpack no longer gets its old version downloaded again on launch."
+                    "Fixed: a mod updated in the Mods window of a Modrinth modpack no longer gets its old version downloaded again on launch.",
+                    "The launcher no longer freezes while the game loads: the game log arrives in batches instead of line by line. A modded client used to hang the launcher for minutes; now the UI stays smooth.",
+                    "Faster before launch and in big instances: the Mods window with hundreds of mods, the Instances section and the console during game loading no longer stutter.",
+                    "If the game folder is not writable or the disk is full, the launcher now says so instead of blaming the internet connection."
                 ],
                 pl: [
                     "„Instancje → Platformy”: wyszukiwanie i instalacja paczek FTB, Technic i CurseForge (CurseForge wymaga własnego darmowego klucza API). „Importuj paczkę” przyjmuje i .mrpack, i .zip z CurseForge.",
@@ -44,7 +50,10 @@ class RxPatchNotes {
                     "Cofanie: przed aktualizacją modów lub paczki stare pliki są odkładane. „Cofnij” w oknie modów i w ustawieniach instancji przywraca wszystko (samo cofnięcie też można odwrócić).",
                     "„Światy i kopie”: wyszukiwanie i filtr po instancjach, eksport świata do .zip, kopiowanie do innej instancji, usuwanie z kopią, zarządzanie kopiami, import świata i wybór liczby autokopii.",
                     "Konsola: „mclo.gs” wysyła log i kopiuje link, a mclo.gs od razu wskazuje znane problemy. „Diagnostyka” tworzy raport o systemie, Javie, instancji, modach i awariach. Tokeny i hasła są usuwane z logów.",
-                    "Poprawiono: mod zaktualizowany w oknie „Mody” w paczce z Modrinth nie jest już ponownie pobierany w starej wersji przy uruchomieniu."
+                    "Poprawiono: mod zaktualizowany w oknie „Mody” w paczce z Modrinth nie jest już ponownie pobierany w starej wersji przy uruchomieniu.",
+                    "Launcher nie zawiesza się już podczas ładowania gry: log gry przychodzi paczkami, a nie linia po linii. Klient z modami potrafił zawiesić launcher na minuty, teraz interfejs pozostaje płynny.",
+                    "Szybciej przed uruchomieniem i w dużych instancjach: okno „Mody” z setkami modów, sekcja „Instancje” i konsola podczas ładowania gry już nie przycinają.",
+                    "Gdy brakuje dostępu do folderu gry lub miejsca na dysku, launcher mówi o tym od razu, zamiast winić połączenie z internetem."
                 ]
             }
         },
