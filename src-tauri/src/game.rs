@@ -518,10 +518,24 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
     let cwd = str_of(&overrides, "cwd").map(PathBuf::from).unwrap_or_else(|| root.clone());
     let mut command = tokio::process::Command::new(&java);
     command.args(&command_args).current_dir(&cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command.envs(launch_env(&config));
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     let child = command.spawn().map_err(|e| BridgeError::new(format!("Cannot start Java: {e}")))?;
     Ok(supervise(app, events, child, game_dir))
+}
+
+// Переменные окружения из настроек сборки. Переменные, которые подсовывают Java свои аргументы или агенты, не принимаются
+pub(crate) fn launch_env(config: &Value) -> Vec<(String, String)> {
+    const BLOCKED: [&str; 6] = ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH", "JAVA_HOME", "PATH"];
+    config.get("env").and_then(Value::as_object).map(|map| map.iter()
+        .filter(|(key, _)| !key.is_empty() && key.len() <= 64
+            && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !key.starts_with(|c: char| c.is_ascii_digit())
+            && !BLOCKED.contains(&key.to_ascii_uppercase().as_str()))
+        .filter_map(|(key, value)| value.as_str().filter(|v| v.len() <= 4096 && !v.contains('\0')).map(|v| (key.clone(), v.to_string())))
+        .take(64)
+        .collect()).unwrap_or_default()
 }
 
 // Запущенная игра: вывод — событиями data, по выходу — close, история команд обратно в хранилище, окно лаунчера
@@ -529,13 +543,34 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
     let state = app.state::<AppState>();
     let pid = child.id().unwrap_or(0);
     state.add_game(pid);
+    // Строки копятся и уходят в интерфейс пачкой раз в LOG_BATCH: при загрузке модовый клиент печатает
+    // тысячи строк в секунду, и событие на каждую строку забивало интерфейс на минуты
+    let batch = std::sync::Arc::new(std::sync::Mutex::new(LogBatch::default()));
     for stream in [child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)].into_iter().flatten() {
-        let sink = events_sink(events);
+        let batch = batch.clone();
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stream).lines();
             let mut log = Log4jText::default();
             while let Ok(Some(line)) = lines.next_line().await {
                 if let Some(text) = log.push(&line) {
+                    if let Ok(mut batch) = batch.lock() {
+                        batch.push(text);
+                    }
+                }
+            }
+        });
+    }
+    {
+        let sink = events_sink(events);
+        let batch = batch.clone();
+        tauri::async_runtime::spawn(async move {
+            loop {
+                tokio::time::sleep(LOG_BATCH).await;
+                let Ok(mut batch) = batch.lock() else { break };
+                if batch.closed {
+                    break;
+                }
+                if let Some(text) = batch.take() {
                     sink("data", Value::String(text));
                 }
             }
@@ -566,11 +601,52 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
                 }
             });
         }
-        // Дать дочитать последние строки вывода
+        // Дать дочитать последние строки вывода; остаток пачки уходит до события close
         tokio::time::sleep(Duration::from_millis(300)).await;
+        if let Ok(mut batch) = batch.lock() {
+            batch.closed = true;
+            if let Some(text) = batch.take() {
+                sink("data", Value::String(text));
+            }
+        }
         sink("close", json!(code));
     });
     pid
+}
+
+const LOG_BATCH: Duration = Duration::from_millis(50);
+// Больше этого за одну пачку не держим: при бесконечном потоке строк старые отбрасываются (их всё равно никто не прочтёт)
+const LOG_BATCH_MAX: usize = 20_000;
+
+#[derive(Default)]
+pub(crate) struct LogBatch {
+    lines: std::collections::VecDeque<String>,
+    dropped: usize,
+    closed: bool,
+}
+
+impl LogBatch {
+    pub(crate) fn push(&mut self, text: String) {
+        if self.lines.len() >= LOG_BATCH_MAX {
+            self.lines.pop_front();
+            self.dropped += 1;
+        }
+        self.lines.push_back(text);
+    }
+
+    // Строки пачки одним текстом (через перевод строки) или None, если пусто
+    pub(crate) fn take(&mut self) -> Option<String> {
+        if self.lines.is_empty() {
+            return None;
+        }
+        let mut text = String::new();
+        if self.dropped > 0 {
+            text.push_str(&format!("[RxCore]: {} log line(s) skipped\n", self.dropped));
+            self.dropped = 0;
+        }
+        text.push_str(&self.lines.drain(..).collect::<Vec<_>>().join("\n"));
+        Some(text)
+    }
 }
 
 pub type Sink = std::sync::Arc<dyn Fn(&str, Value) + Send + Sync>;

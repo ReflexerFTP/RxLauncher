@@ -2,7 +2,8 @@
     static ZIP_EOCD_SIGNATURE = [0x50, 0x4b, 0x05, 0x06];
     static ZIP64_EOCD_SIGNATURE = [0x50, 0x4b, 0x06, 0x06];
 
-    static createConfigForVersion = async (version, javaVersion, loaderVersion = "") => {
+    // options: javaPath / javaMajor — Java, выбранная при запуске (в том числе своя Java сборки), instance — личные настройки сборки
+    static createConfigForVersion = async (version, javaVersion, loaderVersion = "", options = {}) => {
         RxCollector.writeLog(`Config: Preparing launch config [version=${version}] [java=${javaVersion}]`);
         RxLaunchConfigurator.lastError = null;
         if (version.split("-").length < 2) {
@@ -11,7 +12,9 @@
 
         const versionParsed = RxVersionsManager.parseVersionID(version);
 
-        const maxMemory = RxMemoryAdvisor.launchMemoryMb();
+        const sourceId = options.sourceId || version;
+        const server = options.server === undefined ? selectedServerFromList : options.server;
+        const maxMemory = RxMemoryAdvisor.launchMemoryMb(sourceId);
         let resultConfig = {
             memory: {
                 min: Math.min(1500, maxMemory), // -Xms не может быть больше -Xmx
@@ -20,7 +23,7 @@
         };
         RxCollector.writeLog(`Config: Memory ${maxMemory} MB [auto=${RxMemoryAdvisor.isEnabled()}]`);
 
-        const activeAccount = RxAccountsManager.getActiveAccount();
+        const activeAccount = options.accountId || RxAccountsManager.getActiveAccount();
         resultConfig.authorization = await RxAccountsManager.getAccountMCLCData(activeAccount);
         if (resultConfig.authorization) {
             RxCollector.addSecrets(resultConfig.authorization.access_token, resultConfig.authorization.client_token);
@@ -30,7 +33,9 @@
             return false;
         }
 
-        if (RxConfig.read("autoSelectJava", true) === true) {
+        if (options.javaPath) {
+            resultConfig.javaPath = options.javaPath;
+        } else if (RxConfig.read("autoSelectJava", true) === true) {
             resultConfig.javaPath = RxJavaManager.getPath(javaVersion);
         } else {
             resultConfig.javaPath = RxConfig.read("selectedJava");
@@ -54,12 +59,17 @@
 
         RxCollector.writeLog(`Config: Prepared modded launch config [type=${versionParsed.type}]`);
         resultConfig = {...moddedLaunchConfig, ...resultConfig};
-        resultConfig = RxLaunchConfigurator.applySettingsFixesToConfig(versionParsed, resultConfig);
+        resultConfig = RxLaunchConfigurator.applySettingsFixesToConfig(versionParsed, resultConfig, options.instance, sourceId, server);
         RxCollector.writeLog("Config: Fixes applied");
 
-        resultConfig = RxLaunchConfigurator.applyRuntimeEnhancements(resultConfig,
-            RxConfig.read("autoSelectJava", true) === true ? Number(javaVersion) || 0 : 0);
-        RxCollector.writeLog("Config: Runtime enhancements applied");
+        if (options.instance?.optimizations !== false) {
+            resultConfig = RxLaunchConfigurator.applyRuntimeEnhancements(resultConfig, "javaMajor" in options ? options.javaMajor
+                : RxConfig.read("autoSelectJava", true) === true ? Number(javaVersion) || 0 : 0);
+            RxCollector.writeLog("Config: Runtime enhancements applied");
+        }
+        // Переменные окружения сборки (ядро отбрасывает те, что подсовывают Java аргументы)
+        const env = RxInstanceSettings.parseEnv(options.instance?.env);
+        if (Object.keys(env).length) resultConfig.env = env;
 
         RxCollector.writeLog("Config: Setup of authlib-injector and resolving promises");
         resultConfig = await RxLaunchConfigurator.setupAuthlib(resultConfig, activeAccount);
@@ -88,7 +98,7 @@
         return configResult;
     }
 
-    static applySettingsFixesToConfig = (versionData, config) => {
+    static applySettingsFixesToConfig = (versionData, config, instance = null, sourceId = RxVersionsManager.getActiveVersion(), server = selectedServerFromList) => {
         let configResult = config;
 
         if (!Array.isArray(configResult.customArgs)) {
@@ -101,19 +111,20 @@
             configResult.overrides = {};
         }
 
-        if (!!selectedServerFromList) {
+        if (server) {
             configResult.customLaunchArgs.push("--server");
-            configResult.customLaunchArgs.push(selectedServerFromList.split(":")[0]);
+            configResult.customLaunchArgs.push(server.split(":")[0]);
             configResult.customLaunchArgs.push("--port");
-            configResult.customLaunchArgs.push(selectedServerFromList.split(":")[1]);
+            configResult.customLaunchArgs.push(server.split(":")[1]);
         }
 
-        let javaArgs = RxConfig.read("javaStartParams", "").toString().trim();
+        // Сборка может не брать общие аргументы Java из настроек
+        let javaArgs = instance?.useGlobalArgs === false ? "" : RxConfig.read("javaStartParams", "").toString().trim();
         if (javaArgs.length > 0) {
             configResult.customArgs = configResult.customArgs.concat(javaArgs.split(/\s+/).filter(Boolean));
         }
         // Свои JVM-аргументы сборки — после общих, чтобы перекрывать их
-        const instanceJavaArgs = String(RxInstancesUI.activeManifest()?.javaArgs || "").trim();
+        const instanceJavaArgs = String(RxInstancesUI.activeManifest(sourceId)?.javaArgs || "").trim();
         if (instanceJavaArgs.length > 0) {
             configResult.customArgs = configResult.customArgs.concat(instanceJavaArgs.split(/\s+/).filter(Boolean));
         }
@@ -148,7 +159,7 @@
             configResult.overrides.gameDirectory = path.join(GAME_DATA, "home", versionData.id);
         }
 
-        const parsedActive = RxVersionsManager.parseVersionID(RxVersionsManager.getActiveVersion());
+        const parsedActive = RxVersionsManager.parseVersionID(sourceId);
         if (parsedActive.type === "pack") {
             configResult.overrides.gameDirectory = path.join(GAME_DATA, "modpacks", parsedActive.name);
         }

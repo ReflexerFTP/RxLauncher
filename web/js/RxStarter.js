@@ -27,6 +27,7 @@ class RxStarter {
         this.killedManually = false;
         this.crashSession = null;
         this.logSession = null;
+        this.request = null;
     }
 
     // Отмена запуска до старта игры. Загрузки прерываются, интерфейс сразу возвращается в обычный режим,
@@ -131,7 +132,8 @@ class RxStarter {
         this.sourceId = this.sourceId || this.versionId;
         RxCollector.writeLog(`Starter: Preparing UI to start / prepare()`);
 
-        let accData = RxAccountsManager.getAccount(RxAccountsManager.getActiveAccount());
+        this.request = this.request || {accountId: RxAccountsManager.getActiveAccount(), server: typeof selectedServerFromList === "undefined" ? "" : selectedServerFromList || ""};
+        let accData = RxAccountsManager.getAccount(this.request.accountId);
         if (!accData) {
             RxCollector.writeLog("Starter: Active account is missing");
             return false;
@@ -143,8 +145,9 @@ class RxStarter {
         if (this.versionType === "pack") {
             let verSplit = this.versionId.toString().split("-");
             verSplit.shift();
-            let modpackData = RxPacks.getModpackManifest(verSplit.join("-"));
-            RxInstancesUI.markPlayed(verSplit.join("-"));
+            this.packId = verSplit.join("-");
+            let modpackData = RxPacks.getModpackManifest(this.packId);
+            RxInstancesUI.markPlayed(this.packId);
             RxCollector.writeLog(`Starter: Starting pack [data=${JSON.stringify(modpackData)}`);
             this.versionNumber = modpackData.baseVersion.number;
             this.versionId = modpackData.baseVersion.full;
@@ -155,7 +158,7 @@ class RxStarter {
         // Horizon (Minecraft на Rust): своя подготовка, Java нужна только для сборки ресурсов
         if (this.versionType === "horizon") {
             RxFlyout.setUIStartMode(true);
-            this.displayName = RxVersionsManager.versionToDisplayName();
+            this.displayName = RxVersionsManager.versionToDisplayName(this.sourceId);
             await RxFlyout.changeMode("progress");
             const horizonConfig = await RxHorizon.createConfig(this);
             if (!horizonConfig) return false;
@@ -178,14 +181,18 @@ class RxStarter {
         // Готовим UI
         RxCollector.writeLog(`Starter: id=${this.versionId}; version=${this.versionNumber} type=${this.versionType}`);
         RxFlyout.setUIStartMode(true);
-        this.displayName = RxVersionsManager.versionToDisplayName();
+        this.displayName = RxVersionsManager.versionToDisplayName(this.sourceId);
         RxFlyout.setText(MESSAGES.starter.configuring, this.displayName);
         await RxFlyout.changeMode("spinner");
 
         // Получаем версию Java
         RxCollector.writeLog(`Starter: Gathering Java`);
-        const automaticJava = RxConfig.read("autoSelectJava", true) === true;
-        let javaVersion = customJava || await RxJavaManager.gameVersionToJavaVersion(this.versionNumber);
+        // Своя Java сборки: версия (скачается сама) или путь к java.exe
+        const instanceJava = this.packId ? RxInstanceSettings.get(this.packId) : null;
+        const automaticJava = instanceJava?.javaMode === "path" ? false
+            : instanceJava?.javaMode === "version" ? true : RxConfig.read("autoSelectJava", true) === true;
+        let javaVersion = instanceJava?.javaMode === "version" ? instanceJava.javaVersion
+            : customJava || await RxJavaManager.gameVersionToJavaVersion(this.versionNumber);
         if (javaVersion === false) {
             return false;
         }
@@ -196,7 +203,8 @@ class RxStarter {
         if (automaticJava) await RxJavaManager.install(javaVersion, false);
 
         // Установка Java завершена, получаем к ней путь
-        let javaPath = automaticJava ? RxJavaManager.getPath(javaVersion) : RxConfig.read("selectedJava", "");
+        let javaPath = instanceJava?.javaMode === "path" ? instanceJava.javaPath
+            : automaticJava ? RxJavaManager.getPath(javaVersion) : RxConfig.read("selectedJava", "");
         if (!javaPath || !fs.existsSync(javaPath) || !fs.statSync(javaPath).isFile()) {
             RxCollector.writeLog(`Starter: Java installation failed! ${javaPath}`);
             return false;
@@ -204,7 +212,9 @@ class RxStarter {
         RxCollector.writeLog(`Starter: Java installation completed`);
 
         // Получаем конфигурацию
-        let configuration = await RxLaunchConfigurator.createConfigForVersion(this.versionId, javaVersion, this.loaderVersion || "");
+        let configuration = await RxLaunchConfigurator.createConfigForVersion(this.versionId, javaVersion, this.loaderVersion || "",
+            {javaPath, javaMajor: automaticJava ? Number(javaVersion) || 0 : 0, instance: instanceJava,
+                sourceId: this.sourceId, accountId: this.request.accountId, server: this.request.server});
         if(!configuration){
             RxCollector.writeLog(`Starter: Error happend with launch config!`);
             return false;
@@ -269,11 +279,10 @@ class RxStarter {
 
     launch = async () => {
         let useProgress = false;
-        this.launchServer = RxDiscordRpc.sanitizeServer(selectedServerFromList || "");
-        selectedServerFromList = false;
+        this.launchServer = RxDiscordRpc.sanitizeServer(this.request?.server || "");
         // Готовим UI
         RxFlyout.setUIStartMode(true);
-        const versionDisplayName = this.displayName || RxVersionsManager.versionToDisplayName();
+        const versionDisplayName = this.displayName || RxVersionsManager.versionToDisplayName(this.sourceId);
         RxFlyout.setText(MESSAGES.starter.preparingGame, versionDisplayName);
         await RxFlyout.changeMode("progress");
 
@@ -319,6 +328,21 @@ class RxStarter {
             await ipcRenderer.invoke("command-history-prepare", {gameDirectory});
         } catch (error) {
             RxCollector.writeLog(`CommandHistory: prepare failed [error=${error?.message || error}]`);
+        }
+
+        // Команда сборки перед запуском: ошибка останавливает запуск
+        if (this.packId) {
+            RxFlyout.setText(MESSAGES.instances?.hookRunning || "Выполняется команда сборки…", versionDisplayName);
+            if (!(await RxInstanceSettings.runHook(this, "pre")) || RxStarter.cancelRequested) {
+                RxCollector.writeLog("Starter: Launch stopped by pre-launch command");
+                $("#cancelLaunchButton").hide();
+                RxFlyout.setUIStartMode(false);
+                await RxFlyout.changeMode("idle");
+                RxStarter.finishCancel();
+                RxStarter.updateRunningUI();
+                return false;
+            }
+            RxFlyout.setText(MESSAGES.starter.preparingGame, versionDisplayName);
         }
 
         this.crashSession = RxCrashAnalyzer.beginSession({gameRoot: this.gameRoot, gameDirectory, versionId: this.versionId});
@@ -407,6 +431,11 @@ class RxStarter {
             if (this.versionType === "forgeOptiFine"
                 && !RxStarter.runningList().some(other => other.versionType === "forgeOptiFine" && other.versionNumber === this.versionNumber)) {
                 RxAssets.removeOptiFine(this.versionNumber, this.gameRoot);
+            }
+            // Команда сборки после выхода — в фоне
+            if (this.packId) {
+                this.exitCode = exitCode;
+                RxInstanceSettings.runHook(this, "post").catch(() => {});
             }
             // Копии миров, в которых играли, — в фоне, игра уже закрыта и файлы не заняты
             RxWorldBackups.afterGame(gameDirectory, this.crashSession?.startedAt || Date.now()).catch(error => {
@@ -525,7 +554,7 @@ class RxStarter {
     }
 
     // Просто запустить версию по ID
-    static simpleStart = async (versionId) => {
+    static simpleStart = async (versionId, request = null) => {
         try {
             if (RxStarter.cancelRequested) {
                 RxToasts.create(MESSAGES.starter.cancelWait, "hourglass_top");
@@ -549,6 +578,8 @@ class RxStarter {
             }
 
             let starter = new RxStarter(versionId, parsedVersion.type, parsedVersion.name);
+            starter.request = request || {accountId: RxAccountsManager.getActiveAccount(), server: selectedServerFromList || ""};
+            selectedServerFromList = false;
             starter.sourceId = versionId;
             const configuration = await starter.prepare();
             if (RxStarter.cancelRequested) return RxStarter.finishCancel();

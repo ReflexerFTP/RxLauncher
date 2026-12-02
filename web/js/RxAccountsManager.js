@@ -3,10 +3,17 @@ const NICKNAME_REGEX = /^[a-zA-Z0-9_]{2,16}$/;
 
 class RxAccountsManager {
     // Load accounts and keep only supported account types.
+    // Расшифровка аккаунтов — синхронный запрос к ядру (несколько мс), а спрашивают их часто (активный аккаунт, ник):
+    // держим копию в памяти, сбрасываем при сохранении. Наружу — всегда копия, чтобы правки без сохранения не портили кэш
+    static cache = null;
+
     static getAccounts = () => {
-        const result = ipcRenderer.sendSync("accounts-read");
-        if (!result?.ok) throw new Error(result?.error || "Account storage is unavailable");
-        return this.filterSupportedAccounts(result.accounts);
+        if (!RxAccountsManager.cache) {
+            const result = ipcRenderer.sendSync("accounts-read");
+            if (!result?.ok) throw new Error(result?.error || "Account storage is unavailable");
+            RxAccountsManager.cache = this.filterSupportedAccounts(result.accounts);
+        }
+        return JSON.parse(JSON.stringify(RxAccountsManager.cache));
     }
 
     // Keep only local, Ely.by and Microsoft accounts.
@@ -46,6 +53,7 @@ class RxAccountsManager {
     }
 
     static saveAccounts = (accounts, reloadUI = true) => {
+        RxAccountsManager.cache = null;
         const result = ipcRenderer.sendSync("accounts-write", accounts);
         if (!result?.ok) throw new Error(result?.error || "Account storage could not be saved");
         RxCollector.writeLog("Accounts: Saved successfully");

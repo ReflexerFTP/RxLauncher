@@ -5,7 +5,7 @@ class RxConsoleUI {
     static maxLines = 5000;
     static follow = true;
     static initialized = false;
-    static pending = [];
+    static nodes = new Map();
     static frame = 0;
     static source = "auto"; // auto | launcher | id запуска игры
     static sort = "new";
@@ -56,41 +56,67 @@ class RxConsoleUI {
         return RxConsoleUI.push(raw);
     };
 
+    // Живой лог: на экране не больше LIVE_LINES последних строк, лишние убираются пачкой по TRIM_LINES.
+    // Раскладка списка стоит ~0.03 мс на строку и пересчитывается при каждом дописывании: при загрузке модов
+    // (тысячи строк в секунду) 5000 строк на экране роняли интерфейс до 20 кадров. Полный лог — в файле и «Скопировать».
+    // Сохранённый лог прошлого запуска не растёт — там показываются все maxLines строк
+    static LIVE_LINES = 800;
+    static TRIM_LINES = 200;
+    static FLUSH_MS = 100;
+    static pending = [];
+    static atBottom = true;
+
+    static isLive = () => {
+        const id = RxConsoleUI.current();
+        return id === "launcher" || RxGameLogs.running.has(id);
+    };
+
+    static domLimit = () => RxConsoleUI.isLive() ? RxConsoleUI.LIVE_LINES : RxConsoleUI.maxLines;
+
     static push = raw => {
         const parsed = (Array.isArray(raw) ? raw : String(raw || "").split(/\r?\n/)).filter(line => String(line).trim()).map(RxConsoleUI.parseLine);
         if (parsed.length === 0) return false;
         RxConsoleUI.lines.push(...parsed);
-        if (RxConsoleUI.lines.length > RxConsoleUI.maxLines) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
+        if (RxConsoleUI.lines.length > RxConsoleUI.maxLines * 1.25) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
 
         if (!RxModals.isModalShown("console") || document.hidden) return true;
         RxConsoleUI.pending.push(...parsed);
-        if (RxConsoleUI.frame) return true;
-        RxConsoleUI.frame = requestAnimationFrame(RxConsoleUI.flush);
+        if (RxConsoleUI.pending.length > RxConsoleUI.LIVE_LINES) RxConsoleUI.pending.splice(0, RxConsoleUI.pending.length - RxConsoleUI.LIVE_LINES);
+        if (!RxConsoleUI.frame) RxConsoleUI.frame = setTimeout(RxConsoleUI.flush, RxConsoleUI.FLUSH_MS);
         return true;
     };
 
+    // Новые строки дописываются в конец, лишние сверху убираются — без обхода всего списка
     static flush = () => {
         RxConsoleUI.frame = 0;
-        const parsed = RxConsoleUI.pending.splice(0);
-        if (!parsed.length || !RxModals.isModalShown("console") || document.hidden) return;
-        const $list = $("#modal-console [data-console-lines]");
-        if ($list.length === 0) return;
+        const added = RxConsoleUI.pending.splice(0);
+        if (!added.length || !RxModals.isModalShown("console") || document.hidden) return;
+        const list = document.querySelector("#modal-console [data-console-lines]");
+        if (!list) return;
         const query = String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase();
         const filter = String($("#modal-console [data-console-filter]").val() || "all");
-        const $wrapper = $("#modal-console .console-wrapper");
-        const nearBottom = !$wrapper[0] || ($wrapper[0].scrollHeight - $wrapper.scrollTop() - $wrapper.innerHeight()) < 90;
         const fragment = document.createDocumentFragment();
         let shown = 0;
-        parsed.forEach(line => {
-            if (!RxConsoleUI.matches(line, query, filter)) return;
-            fragment.appendChild(RxConsoleUI.createLineNode(line)[0]);
-            shown++;
-        });
-        $list[0].appendChild(fragment);
-        while ($list.children().length > RxConsoleUI.maxLines) $list.children().first().remove();
+        for (const line of added) {
+            const node = RxConsoleUI.createLineNode(line);
+            node.hidden = !RxConsoleUI.matches(line, query, filter);
+            if (!node.hidden) shown++;
+            RxConsoleUI.nodes.set(line, node);
+            node.rxLine = line;
+            fragment.appendChild(node);
+        }
+        list.appendChild(fragment);
+        const limit = RxConsoleUI.domLimit();
+        if (list.childElementCount > limit + RxConsoleUI.TRIM_LINES) {
+            for (let extra = list.childElementCount - limit; extra > 0; extra--) {
+                const first = list.firstElementChild;
+                RxConsoleUI.nodes.delete(first.rxLine);
+                first.remove();
+            }
+        }
         if (shown) $("#modal-console [data-console-empty]").prop("hidden", true);
         RxConsoleUI.updateStatus();
-        if (RxConsoleUI.follow && nearBottom) RxConsoleUI.scrollToBottom();
+        if (RxConsoleUI.follow && RxConsoleUI.atBottom) RxConsoleUI.scrollToBottom();
     };
 
     static matches = (line, query, filter) => {
@@ -99,26 +125,52 @@ class RxConsoleUI {
     };
 
     static createLineNode = line => {
-        const $line = $("<div>").addClass(`console-line level-${line.level}`);
+        const node = document.createElement("div");
+        node.className = `console-line level-${line.level}`;
+        node.rxLine = line;
         const shortTime = line.time.includes("T") ? line.time.slice(11, 19) : line.time.slice(0, 19);
-        $line.append($("<span>").addClass("console-line-time").text(shortTime));
-        $line.append($("<span>").addClass("console-line-level").text(({error: "ERR", warn: "WRN", game: "GAME", info: "LOG"})[line.level]));
-        $line.append($("<span>").addClass("console-line-message").text(line.message));
-        return $line;
+        const fields = {time: shortTime, level: ({error: "ERR", warn: "WRN", game: "GAME", info: "LOG"})[line.level], message: line.message};
+        for (const [field, text] of Object.entries(fields)) {
+            const span = document.createElement("span");
+            span.className = `console-line-${field}`;
+            span.textContent = text;
+            node.appendChild(span);
+        }
+        return node;
     };
 
-    static render = () => {
-        RxConsoleUI.pending.length = 0;
+    static render = (scroll = true) => {
+        if (RxConsoleUI.frame) clearTimeout(RxConsoleUI.frame);
+        RxConsoleUI.frame = 0;
+        RxConsoleUI.pending = [];
         const query = String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase();
         const filter = String($("#modal-console [data-console-filter]").val() || "all");
-        const $list = $("#modal-console [data-console-lines]").empty();
+        const list = document.querySelector("#modal-console [data-console-lines]");
+        if (!list) return false;
+        const lines = RxConsoleUI.lines.slice(-RxConsoleUI.domLimit());
+        const current = new Set(lines);
+        RxConsoleUI.nodes.forEach((node, line) => {
+            if (current.has(line)) return;
+            node.remove();
+            RxConsoleUI.nodes.delete(line);
+        });
         const fragment = document.createDocumentFragment();
-        const visible = RxConsoleUI.lines.filter(line => RxConsoleUI.matches(line, query, filter));
-        visible.forEach(line => fragment.appendChild(RxConsoleUI.createLineNode(line)[0]));
-        if ($list[0]) $list[0].appendChild(fragment);
-        $("#modal-console [data-console-empty]").prop("hidden", visible.length > 0);
+        let visible = 0;
+        for (const line of lines) {
+            let node = RxConsoleUI.nodes.get(line);
+            if (!node) {
+                node = RxConsoleUI.createLineNode(line);
+                RxConsoleUI.nodes.set(line, node);
+            }
+            const matches = RxConsoleUI.matches(line, query, filter);
+            if (node.hidden === matches) node.hidden = !matches;
+            if (matches) visible++;
+            if (node.parentNode !== list) fragment.appendChild(node);
+        }
+        list.appendChild(fragment);
+        $("#modal-console [data-console-empty]").prop("hidden", visible > 0);
         RxConsoleUI.updateStatus();
-        if (RxConsoleUI.follow) RxConsoleUI.scrollToBottom();
+        if (RxConsoleUI.follow && scroll) RxConsoleUI.scrollToBottom();
         return true;
     };
 
@@ -222,11 +274,14 @@ class RxConsoleUI {
     };
 
     static copy = async () => {
-        const visibleText = $("#modal-console [data-console-lines] .console-line").map(function () {
-            return $(this).text();
-        }).get().join("\n");
         const id = RxConsoleUI.current();
-        await navigator.clipboard.writeText(visibleText || (id === "launcher" ? String(LAST_LOG || "") : RxGameLogs.read(id)));
+        const full = id === "launcher" ? String(LAST_LOG || "") : RxGameLogs.read(id);
+        // Без поиска и фильтра — весь лог (на экране только последние строки), иначе — то, что найдено
+        const filtered = String($("#modal-console [data-console-search]").val() || "").trim() || $("#modal-console [data-console-filter]").val() !== "all";
+        const visibleText = filtered ? RxConsoleUI.lines.filter(line => RxConsoleUI.matches(line,
+            String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase(), String($("#modal-console [data-console-filter]").val() || "all")))
+            .map(line => `${line.time} ${line.message}`.trim()).join("\n") : "";
+        await navigator.clipboard.writeText(visibleText || full);
         RxToasts.create(MESSAGES.console.copied, "content_copy");
     };
 
@@ -261,6 +316,10 @@ class RxConsoleUI {
         RxConsoleUI.initialized = true;
         RxConsoleUI.load();
         const $modal = $("#modal-console");
+        // У дна ли прокрутка — по событию прокрутки, а не замером высоты на каждом обновлении (это пересчёт раскладки)
+        $modal.find(".console-wrapper").on("scroll", function () {
+            RxConsoleUI.atBottom = this.scrollHeight - this.scrollTop - this.clientHeight < 90;
+        });
         $modal.on("input", "[data-console-search]", RxConsoleUI.render);
         $modal.on("change", "[data-console-filter]", RxConsoleUI.render);
         $modal.on("change", "[data-console-source]", function () {
@@ -279,6 +338,11 @@ class RxConsoleUI {
             if (action === "copy") RxConsoleUI.copy();
             if (action === "clear") RxConsoleUI.clear();
             if (action === "folder") RxConsoleUI.openDirectory();
+            if (action === "diagnostics") RxDiagnostics.open();
+            if (action === "mclogs") {
+                const id = RxConsoleUI.current();
+                RxDiagnostics.share(id === "launcher" ? String(LAST_LOG || "") : RxGameLogs.read(id), RxConsoleUI.currentSession()?.title || "");
+            }
             if (action === "stop") RxStarter.killPid($(this).attr("data-pid"));
             if (action === "follow") {
                 RxConsoleUI.follow = !RxConsoleUI.follow;

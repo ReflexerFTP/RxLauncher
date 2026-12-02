@@ -217,6 +217,10 @@ async fn dispatch(app: &AppHandle, op: &str, args: Value, payload: Vec<u8>) -> B
         }
         "clipboard.writeText" => crate::window::clipboard_write(arg_str(&args, "text")?),
         "clipboard.readText" => crate::window::clipboard_read(),
+        "hooks.get" => crate::hooks::get(app, &args),
+        "hooks.set" => crate::hooks::set(app, args).await,
+        "hooks.run" => crate::hooks::run(app, args).await,
+        "hooks.forget" => crate::hooks::forget(app, &args),
         "process.killTree" => crate::system::kill_tree(arg_u64(&args, "pid").unwrap_or(0) as u32),
         _ => Err(BridgeError::code(format!("Unknown launcher core operation: {op}"), "ENOSYS")),
     }

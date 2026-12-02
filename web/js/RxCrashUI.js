@@ -122,6 +122,14 @@ class RxCrashUI {
                 await RxCrashUI.hide();
                 RxModals.switchModal("console");
             }
+            if (action === "mclogs" && report) {
+                // Отчёт о сбое игры (или hs_err), а если его нет — лог последнего запуска
+                const file = report.crashReportPath || report.hsErrPath;
+                const text = file ? RxCrashAnalyzer.readTail(file, 4 * 1024 * 1024) : RxDiagnostics.latestGameLog();
+                return RxDiagnostics.share(`${RxCrashUI.asText()}
+
+${text}`, report.versionId);
+            }
             if (action === "copy") {
                 require("electron").clipboard.writeText(RxCrashUI.asText());
                 RxToasts.create(RxCrashUI.message("copied", "Отчёт скопирован"), "content_copy", "", "success");

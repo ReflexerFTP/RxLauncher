@@ -32,9 +32,9 @@ class RxMemoryAdvisor {
     };
 
     // Рекомендация для активной версии
-    static forActiveVersion = () => {
+    static forActiveVersion = (versionId) => {
         const totalMb = RxMemoryAdvisor.totalMb();
-        const context = typeof RxModsManager !== "undefined" ? RxModsManager.getContext() : false;
+        const context = typeof RxModsManager !== "undefined" ? RxModsManager.getContext(versionId) : false;
         const modded = Boolean(context && context.loader !== "vanilla");
         const modsCount = context ? RxMemoryAdvisor.countMods(context.modsPath) : 0;
         return {mb: RxMemoryAdvisor.recommend({totalMb, modsCount, modded}), modsCount, totalMb, modded};
@@ -52,12 +52,12 @@ class RxMemoryAdvisor {
         return Math.max(RxMemoryAdvisor.MIN_MB, Math.floor(Math.min(safe, cap)));
     };
 
-    static launchMemoryMb = () => {
-        const instance = typeof RxInstancesUI !== "undefined" ? RxInstancesUI.activeManifest() : null;
+    static launchMemoryMb = (versionId) => {
+        const instance = typeof RxInstancesUI !== "undefined" ? RxInstancesUI.activeManifest(versionId) : null;
         if (instance?.memory?.mode === "manual") return RxMemoryAdvisor.normalizeManualMb(instance.memory.mb);
-        if (instance?.memory?.mode === "auto") return RxMemoryAdvisor.forActiveVersion().mb;
+        if (instance?.memory?.mode === "auto") return RxMemoryAdvisor.forActiveVersion(versionId).mb;
         return RxMemoryAdvisor.isEnabled()
-            ? RxMemoryAdvisor.forActiveVersion().mb
+            ? RxMemoryAdvisor.forActiveVersion(versionId).mb
             : RxMemoryAdvisor.normalizeManualMb(RxConfig.read("xmxMemory", 2048));
     };
 }

@@ -7,6 +7,7 @@ class RxModrinthCatalog {
     static state = {query: "", sort: "relevance", category: "", offset: 0, total: 0, generation: 0, loading: false};
     static installed = new Map(); // projectId → {file, versionId, sha1}
     static installedKey = "";
+    static installedGeneration = 0;
     static installing = new Set();
     static updates = [];
 
@@ -33,10 +34,7 @@ class RxModrinthCatalog {
     static loadersFor = (loader) => loader === "quilt" ? ["quilt", "fabric"] : [loader];
 
     // ---------- что уже установлено (по SHA-1 файлов) ----------
-    static sha1 = (file) => new Promise((resolve) => {
-        const hash = crypto.createHash("sha1");
-        fs.createReadStream(file).on("data", chunk => hash.update(chunk)).on("end", () => resolve(hash.digest("hex"))).on("error", () => resolve(""));
-    });
+    static sha1 = (file) => RxHttp.hashFile(file, "sha1");
 
     static jarFiles = (modsPath) => {
         try {
@@ -49,30 +47,39 @@ class RxModrinthCatalog {
     static loadInstalled = async (force = false) => {
         const context = RxModsManager.getContext();
         if (!context) return RxModrinthCatalog.installed;
-        const files = RxModrinthCatalog.jarFiles(context.modsPath);
-        const key = context.modsPath + "|" + files.map(file => {
-            try { return `${path.basename(file)}:${fs.statSync(file).mtimeMs}`; } catch (_) { return file; }
-        }).join(",");
+        const generation = ++RxModrinthCatalog.installedGeneration;
+        const entries = (await fsPromises.rxList(context.modsPath, {limit: 200000}).catch(() => []))
+            .filter(entry => entry.kind !== "dir" && RxModsManager.isJarFileName(entry.name));
+        const files = entries.map(entry => path.join(context.modsPath, entry.name));
+        const key = context.modsPath + "|" + entries.map(entry => `${entry.name}:${entry.size}:${entry.mtimeMs}`).join(",");
         if (!force && key === RxModrinthCatalog.installedKey) return RxModrinthCatalog.installed;
 
+        const results = new Array(files.length);
+        let next = 0;
+        const worker = async () => {
+            while (next < files.length) {
+                const index = next++;
+                results[index] = await RxModrinthCatalog.sha1(files[index]);
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(4, files.length)}, worker));
         const hashes = {};
-        for (const file of files) {
-            const hash = await RxModrinthCatalog.sha1(file);
-            if (hash) hashes[hash] = file;
-        }
+        results.forEach((hash, index) => { if (hash) hashes[hash] = files[index]; });
         const installed = new Map();
         if (Object.keys(hashes).length) {
             try {
                 const versions = await RxModrinthCatalog.call("POST", "/version_files", {hashes: Object.keys(hashes), algorithm: "sha1"});
                 Object.entries(versions || {}).forEach(([hash, version]) => {
-                    installed.set(version.project_id, {file: hashes[hash], versionId: version.id, sha1: hash});
+                    installed.set(version.project_id, {file: hashes[hash], versionId: version.id, sha1: hash, projectId: version.project_id});
                 });
             } catch (error) {
                 RxCollector.writeLog(`Modrinth: Could not identify installed mods [error=${error}]`);
             }
         }
-        RxModrinthCatalog.installed = installed;
-        RxModrinthCatalog.installedKey = key;
+        if (generation === RxModrinthCatalog.installedGeneration && RxModsManager.getContext()?.modsPath === context.modsPath) {
+            RxModrinthCatalog.installed = installed;
+            RxModrinthCatalog.installedKey = key;
+        }
         return installed;
     };
 
@@ -236,7 +243,7 @@ class RxModrinthCatalog {
         const file = RxModrinthCatalog.primaryFile(version);
         if (file) {
             files.push(await RxModrinthCatalog.download(file, modsPath));
-            RxModrinthCatalog.installed.set(projectId, {file: path.join(modsPath, file.filename), versionId: version.id, sha1: file.hashes?.sha1});
+            RxModrinthCatalog.installed.set(projectId, {file: path.join(modsPath, file.filename), versionId: version.id, sha1: file.hashes?.sha1, projectId});
         }
         return files;
     };
@@ -330,6 +337,7 @@ class RxModrinthCatalog {
         $button.prop("disabled", true);
         try {
             const installed = await RxModrinthCatalog.loadInstalled(true);
+            if (RxModsManager.getContext()?.modsPath !== context.modsPath) return;
             const byHash = new Map([...installed.values()].map(item => [item.sha1, item]));
             if (!byHash.size) {
                 RxModrinthCatalog.showUpdates([]);
@@ -342,9 +350,17 @@ class RxModrinthCatalog {
                 loaders: RxModrinthCatalog.loadersFor(target.loader),
                 game_versions: [target.game]
             });
-            const updates = Object.entries(latest || {})
+            const found = Object.entries(latest || {})
                 .map(([hash, version]) => ({current: byHash.get(hash), version, file: RxModrinthCatalog.primaryFile(version)}))
                 .filter(item => item.current && item.file && item.version.id !== item.current.versionId);
+            // Заблокированные моды не обновляем
+            const locks = RxModLocks.read(context.gameRoot);
+            const updates = [];
+            for (const item of found) {
+                let id = "";
+                if (locks.length) try { id = (await RxModMeta.read(item.current.file))?.id || ""; } catch (_) {}
+                if (!RxModLocks.isLocked(context.gameRoot, {id, project: item.current.projectId, fileName: path.basename(item.current.file)}, locks)) updates.push(item);
+            }
             RxModrinthCatalog.autoChecked.set(context.modsPath, {at: Date.now(), updates});
             if (RxModsManager.getContext()?.modsPath !== context.modsPath) return;
             RxModrinthCatalog.showUpdates(updates);
@@ -369,44 +385,78 @@ class RxModrinthCatalog {
         const context = RxModsManager.getContext();
         if (!context || !RxModrinthCatalog.updates.length) return;
         const $button = $('#modal-mods [data-mods-action="apply-updates"]').prop("disabled", true);
-        // Старые файлы не удаляем сразу, а переносим в папку бэкапа
-        const backupDir = path.join(context.gameRoot, "rx-mod-backups", new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-"));
+        // Старые файлы уходят в снимок — обновление можно откатить
+        const names = RxModrinthCatalog.updates.map(item => item.version.name || item.version.version_number).slice(0, 6).join(", ");
+        const snap = RxSnapshots.begin(context.gameRoot, {kind: "mods", label: names, packId: context.packId});
         const target = RxModrinthCatalog.target();
         const visited = new Set();
         let done = 0;
         let deps = 0;
-        for (const item of RxModrinthCatalog.updates) {
-            try {
-                const oldFile = item.current.file;
-                if (!fs.existsSync(oldFile)) continue;
-                const fileName = await RxModrinthCatalog.download(item.file, context.modsPath);
-                if (path.basename(oldFile) !== fileName && fs.existsSync(oldFile)) {
-                    fs.mkdirSync(backupDir, {recursive: true});
-                    fs.renameSync(oldFile, path.join(backupDir, path.basename(oldFile)));
-                    // Отключённый мод остаётся отключённым
-                    const suffix = /\.(?:disabled|dis)$/i.exec(oldFile);
-                    if (suffix) fs.renameSync(path.join(context.modsPath, fileName), path.join(context.modsPath, fileName + suffix[0]));
-                }
-                done++;
-                // Новой версии могли понадобиться новые обязательные зависимости — ставим их тоже
-                for (const dependency of (item.version.dependencies || []).filter(dep => dep.dependency_type === "required" && dep.project_id)) {
-                    try {
-                        if (target?.loader) deps += (await RxModrinthCatalog.installProject(dependency.project_id, target, context.modsPath, visited)).length;
-                    } catch (error) {
-                        RxCollector.writeLog(`Modrinth: Dependency install failed [project=${dependency.project_id}] [error=${error}]`);
+        const run = async () => {
+            for (const item of RxModrinthCatalog.updates) {
+                try {
+                    const oldFile = item.current.file;
+                    if (!fs.existsSync(oldFile)) continue;
+                    const before = new Set(RxModrinthCatalog.jarFiles(context.modsPath).map(file => path.basename(file).toLowerCase()));
+                    const fileName = await RxModrinthCatalog.download(item.file, context.modsPath);
+                    const newFile = path.join(context.modsPath, fileName);
+                    if (!before.has(fileName.toLowerCase())) RxSnapshots.added(snap, newFile);
+                    if (path.basename(oldFile) !== fileName && fs.existsSync(oldFile)) {
+                        RxSnapshots.moveOut(snap, oldFile);
+                        // Отключённый мод остаётся отключённым
+                        const suffix = /\.(?:disabled|dis)$/i.exec(oldFile);
+                        if (suffix) {
+                            fs.renameSync(newFile, newFile + suffix[0]);
+                            snap.added = snap.added.map(relative => relative === RxSnapshots.rel(context.gameRoot, newFile) ? relative + suffix[0] : relative);
+                        }
+                        RxModrinthCatalog.replaceInManifest(context.packId, path.basename(oldFile), fileName, item.file);
                     }
+                    done++;
+                    // Новой версии могли понадобиться новые обязательные зависимости — ставим их тоже
+                    for (const dependency of (item.version.dependencies || []).filter(dep => dep.dependency_type === "required" && dep.project_id)) {
+                        try {
+                            if (!target?.loader) continue;
+                            const installed = await RxModrinthCatalog.installProject(dependency.project_id, target, context.modsPath, visited);
+                            installed.forEach(name => RxSnapshots.added(snap, path.join(context.modsPath, String(name))));
+                            deps += installed.length;
+                        } catch (error) {
+                            RxCollector.writeLog(`Modrinth: Dependency install failed [project=${dependency.project_id}] [error=${error}]`);
+                        }
+                    }
+                } catch (error) {
+                    RxCollector.writeLog(`Modrinth: Update failed [file=${item.current.file}] [error=${error}]`);
                 }
-            } catch (error) {
-                RxCollector.writeLog(`Modrinth: Update failed [file=${item.current.file}] [error=${error}]`);
             }
+        };
+        try {
+            await (context.packId ? RxPacks.withPackFiles(context.packId, run) : run());
+        } finally {
+            if (done) RxSnapshots.commit(snap);
+            else RxSnapshots.discard(snap);
         }
         $button.prop("disabled", false);
         RxModrinthCatalog.showUpdates([]);
         RxModrinthCatalog.autoChecked.delete(context.modsPath);
         RxModrinthCatalog.installedKey = "";
-        const details = [done ? MESSAGES.mods.updatesBackup : "", deps ? MESSAGES.mods.catalogDeps.replace("{0}", deps) : ""].filter(Boolean).join(" · ");
+        const details = [done ? RxSnapshots.t("canRollback", "Можно откатить кнопкой «Откатить»") : "", deps ? MESSAGES.mods.catalogDeps.replace("{0}", deps) : ""].filter(Boolean).join(" · ");
         RxToasts.create(MESSAGES.mods.updatesDone.replace("{0}", done), "upgrade", details, done ? "success" : "error");
         RxModsManager.refresh();
+    };
+
+    // В сборке с манифестом старый файл мода записан как обязательный: без замены запуск скачал бы его снова
+    static replaceInManifest = (packId, oldName, newName, file) => {
+        if (!packId) return;
+        const manifest = RxPacks.getModpackManifest(packId);
+        if (!manifest || !Array.isArray(manifest.files)) return;
+        const oldKey = RxPacks.modKey(`mods/${oldName}`);
+        const entry = manifest.files.find(item => RxPacks.modKey(item.path || item.name || "") === oldKey);
+        if (!entry) return;
+        Object.assign(entry, {
+            path: `mods/${newName}`, name: newName, url: file.url, size: file.size,
+            hashes: {...(file.hashes?.sha1 ? {sha1: file.hashes.sha1} : {}), ...(file.hashes?.sha512 ? {sha512: file.hashes.sha512} : {})},
+            displayName: path.parse(newName).name
+        });
+        RxPacks.writeModpackManifest(packId, manifest);
     };
 
     // ---------- вкладки и события ----------

@@ -1,0 +1,245 @@
+// Откат обновлений: перед обновлением модов или самой сборки старые файлы и манифест откладываются в снимок,
+// откат возвращает всё как было. Снимки лежат в <папка игры>/rx-snapshots/<id>/ (files/ — файлы, meta/ — манифест)
+class RxSnapshots {
+    static KEEP = 8;
+    static META = ["manifest.json", "modrinth.index.json"];
+
+    static t = (key, fallback) => MESSAGES.snapshots?.[key] || fallback;
+    static root = (gameRoot) => path.join(gameRoot, "rx-snapshots");
+    static rel = (gameRoot, file) => path.relative(gameRoot, file).split(path.sep).join("/");
+    static inside = (root, target) => path.resolve(target).toLowerCase().startsWith(path.resolve(root).toLowerCase() + path.sep);
+
+    // Путь из снимка — только внутри папки игры и не внутри самих снимков
+    static target = (gameRoot, relative) => {
+        const full = path.resolve(gameRoot, String(relative || ""));
+        if (!RxSnapshots.inside(gameRoot, full) || RxSnapshots.inside(RxSnapshots.root(gameRoot), full)) throw new Error("Unsafe snapshot path");
+        return full;
+    };
+
+    static begin = (gameRoot, {kind, label = "", packId = null}) => {
+        const id = `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${crypto.randomUUID().slice(0, 6)}`;
+        const dir = path.join(RxSnapshots.root(gameRoot), id);
+        fs.mkdirSync(path.join(dir, "files"), {recursive: true});
+        const snap = {id, dir, gameRoot, kind, label: String(label).slice(0, 300), packId, time: Date.now(), removed: [], replaced: [], added: [], meta: []};
+        if (packId) {
+            for (const name of RxSnapshots.META) {
+                const file = path.join(gameRoot, name);
+                if (!fs.existsSync(file)) continue;
+                fs.mkdirSync(path.join(dir, "meta"), {recursive: true});
+                fs.copyFileSync(file, path.join(dir, "meta", name));
+                snap.meta.push(name);
+            }
+        }
+        return snap;
+    };
+
+    static known = (snap, relative) => snap.removed.includes(relative) || snap.replaced.includes(relative) || snap.added.includes(relative);
+
+    // Файл уходит из сборки — переносим его в снимок
+    static moveOut = (snap, file) => {
+        const relative = RxSnapshots.rel(snap.gameRoot, file);
+        const stash = path.join(snap.dir, "files", relative);
+        fs.mkdirSync(path.dirname(stash), {recursive: true});
+        fs.renameSync(file, stash);
+        snap.added = snap.added.filter(item => item !== relative);
+        if (!snap.removed.includes(relative)) snap.removed.push(relative);
+        return stash;
+    };
+
+    // Файл перезапишут — сохраняем копию оригинала (или помечаем как новый, если его не было)
+    static keepCopy = (snap, file) => {
+        const relative = RxSnapshots.rel(snap.gameRoot, file);
+        if (RxSnapshots.known(snap, relative)) return;
+        if (!fs.existsSync(file)) return snap.added.push(relative);
+        const stash = path.join(snap.dir, "files", relative);
+        fs.mkdirSync(path.dirname(stash), {recursive: true});
+        fs.copyFileSync(file, stash);
+        snap.replaced.push(relative);
+    };
+
+    static added = (snap, file) => {
+        const relative = RxSnapshots.rel(snap.gameRoot, file);
+        if (!RxSnapshots.known(snap, relative)) snap.added.push(relative);
+    };
+
+    static isEmpty = (snap) => !snap.removed.length && !snap.replaced.length && !snap.added.length && !snap.meta.length;
+
+    static commit = (snap) => {
+        const {dir, gameRoot, ...data} = snap;
+        fs.writeFileSync(path.join(dir, "snapshot.json"), JSON.stringify(data, null, 2));
+        RxSnapshots.prune(gameRoot);
+        RxCollector.writeLog(`Snapshots: Saved ${snap.id} [kind=${snap.kind}] [removed=${snap.removed.length}] [added=${snap.added.length}]`);
+        return snap.id;
+    };
+
+    static discard = (snap) => {
+        try { fs.rmSync(snap.dir, {recursive: true, force: true}); } catch (_) {}
+    };
+
+    static list = (gameRoot) => {
+        const root = RxSnapshots.root(gameRoot);
+        let names = [];
+        try { names = fs.readdirSync(root); } catch (_) { return []; }
+        return names.map(name => {
+            try {
+                if (!/^[0-9A-Za-z-]+$/.test(name)) return null;
+                const data = JSON.parse(fs.readFileSync(path.join(root, name, "snapshot.json"), "utf8"));
+                if (data.id !== name) return null;
+                return {...data, dir: path.join(root, name), gameRoot};
+            } catch (_) {
+                return null;
+            }
+        }).filter(Boolean).sort((a, b) => b.time - a.time);
+    };
+
+    static prune = (gameRoot) => {
+        RxSnapshots.list(gameRoot).slice(RxSnapshots.KEEP).forEach(RxSnapshots.discard);
+    };
+
+    static isGameRunningIn = (gameRoot) => typeof RxStarter !== "undefined"
+        && RxStarter.runningList().some(starter => starter.gameDirectory && path.resolve(starter.gameDirectory).toLowerCase() === path.resolve(gameRoot).toLowerCase());
+
+    // Откатить снимок. Текущее состояние тоже уходит в снимок «перед откатом» — откат можно отменить
+    static rollback = async (gameRoot, id) => {
+        const snap = RxSnapshots.list(gameRoot).find(item => item.id === id);
+        if (!snap) throw new Error("Snapshot not found");
+        if (RxSnapshots.isGameRunningIn(gameRoot)) throw new Error("Game is running");
+        const work = async () => {
+            const undo = RxSnapshots.begin(gameRoot, {kind: "rollback", label: snap.label, packId: snap.packId});
+            try {
+                // Файлы, которые появились в манифесте сборки после обновления (их докачал запуск)
+                if (snap.packId && snap.meta.includes("manifest.json")) {
+                    const old = JSON.parse(fs.readFileSync(path.join(snap.dir, "meta", "manifest.json"), "utf8"));
+                    const keep = new Set((old.files || []).map(item => RxPacks.modKey(item.path || item.name || "")));
+                    for (const item of RxPacks.getModpackManifest(snap.packId)?.files || []) {
+                        const relative = String(item.path || item.name || "");
+                        if (!relative || keep.has(RxPacks.modKey(relative))) continue;
+                        const full = RxSnapshots.target(gameRoot, relative);
+                        for (const candidate of [full, `${full}.disabled`, `${full}.dis`]) {
+                            if (fs.existsSync(candidate) && fs.lstatSync(candidate).isFile()) RxSnapshots.moveOut(undo, candidate);
+                        }
+                    }
+                }
+                for (const relative of snap.added) {
+                    const full = RxSnapshots.target(gameRoot, relative);
+                    if (fs.existsSync(full) && fs.lstatSync(full).isFile()) RxSnapshots.moveOut(undo, full);
+                }
+                for (const relative of [...snap.removed, ...snap.replaced]) {
+                    const source = path.join(snap.dir, "files", relative);
+                    const full = RxSnapshots.target(gameRoot, relative);
+                    if (!RxSnapshots.inside(path.join(snap.dir, "files"), source) || !fs.existsSync(source)) continue;
+                    if (fs.existsSync(full)) RxSnapshots.moveOut(undo, full);
+                    fs.mkdirSync(path.dirname(full), {recursive: true});
+                    fs.renameSync(source, full);
+                    RxSnapshots.added(undo, full);
+                }
+                for (const name of snap.meta) {
+                    if (!RxSnapshots.META.includes(name)) continue;
+                    fs.copyFileSync(path.join(snap.dir, "meta", name), path.join(gameRoot, name));
+                    if (snap.packId) RxPacks.forgetManifest(snap.packId);
+                }
+            } finally {
+                if (RxSnapshots.isEmpty(undo)) RxSnapshots.discard(undo);
+                else RxSnapshots.commit(undo);
+            }
+            RxSnapshots.discard(snap);
+            RxCollector.writeLog(`Snapshots: Rolled back ${snap.id} [kind=${snap.kind}]`);
+            return true;
+        };
+        return snap.packId ? RxPacks.withPackFiles(snap.packId, work) : work();
+    };
+
+    // ---------- окно выбора ----------
+    static describe = (snap) => {
+        const kinds = {
+            mods: RxSnapshots.t("kindMods", "Обновление модов"),
+            pack: RxSnapshots.t("kindPack", "Обновление сборки"),
+            rollback: RxSnapshots.t("kindRollback", "Перед откатом")
+        };
+        const counts = RxSnapshots.t("counts", "вернётся файлов: {0}, уберётся: {1}")
+            .replace("{0}", snap.removed.length + snap.replaced.length).replace("{1}", snap.added.length);
+        return {title: kinds[snap.kind] || snap.kind, text: [snap.label, counts].filter(Boolean).join(" · ")};
+    };
+
+    static openFor = async (gameRoot, title = "", onDone = null) => {
+        const list = RxSnapshots.list(gameRoot);
+        if (!list.length) {
+            RxToasts.create(RxSnapshots.t("none", "Откатывать пока нечего"), "history", RxSnapshots.t("noneText", "Снимки появляются при обновлении модов и сборок"));
+            return false;
+        }
+        const format = new Intl.DateTimeFormat(RxPatchNotes.locale(), {day: "numeric", month: "long", hour: "2-digit", minute: "2-digit"});
+        const id = await RxDialog.choose({
+            icon: "history",
+            title: RxSnapshots.t("chooseTitle", "К какому состоянию вернуться?"),
+            text: title,
+            choices: list.map(snap => {
+                const info = RxSnapshots.describe(snap);
+                return {value: snap.id, icon: snap.kind === "pack" ? "deployed_code_history" : snap.kind === "rollback" ? "undo" : "extension",
+                    title: `${format.format(new Date(snap.time))} — ${info.title}`, text: info.text};
+            })
+        });
+        if (!id) return false;
+        const confirmed = await RxDialog.confirm({
+            icon: "history",
+            title: RxSnapshots.t("confirmTitle", "Откатить обновление?"),
+            text: RxSnapshots.t("confirmText", "Файлы вернутся к состоянию до обновления. Текущее состояние тоже сохранится — откат можно будет отменить."),
+            confirmText: RxSnapshots.t("rollback", "Откатить")
+        });
+        if (!confirmed) return false;
+        try {
+            await RxSnapshots.rollback(gameRoot, id);
+            RxToasts.create(RxSnapshots.t("done", "Откат выполнен"), "history", title, "success");
+            if (onDone) onDone();
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Snapshots: Rollback failed [root=${gameRoot}] [id=${id}] [error=${error}]`);
+            RxToasts.create(/running/i.test(error.message) ? MESSAGES.worlds.closeGame : RxSnapshots.t("failed", "Не удалось откатить"), "error", error.message, "error");
+            return false;
+        }
+    };
+}
+
+// Блокировка обновлений отдельных модов: такой мод не предлагается к обновлению и не меняется при обновлении сборки.
+// Ключи: ID мода из его метаданных, проект Modrinth и имя файла — подходит любой. Хранится в <папка игры>/rx-mod-locks.json
+class RxModLocks {
+    static file = (gameRoot) => path.join(gameRoot, "rx-mod-locks.json");
+    static fileKey = (fileName) => String(fileName || "").toLowerCase().replace(/\.(?:disabled|dis)$/i, "");
+
+    static read = (gameRoot) => {
+        try {
+            const data = JSON.parse(fs.readFileSync(RxModLocks.file(gameRoot), "utf8"));
+            return Array.isArray(data.locks) ? data.locks.filter(lock => lock && typeof lock === "object").slice(0, 2000) : [];
+        } catch (_) {
+            return [];
+        }
+    };
+
+    static write = (gameRoot, locks) => {
+        fs.mkdirSync(gameRoot, {recursive: true});
+        const target = RxModLocks.file(gameRoot);
+        if (!locks.length) {
+            try { fs.unlinkSync(target); } catch (_) {}
+            return;
+        }
+        fs.writeFileSync(target, JSON.stringify({locks}, null, 2));
+    };
+
+    static matches = (lock, {id = "", project = "", fileName = ""}) => Boolean(
+        (id && lock.id && lock.id === id) || (project && lock.project && lock.project === project)
+        || (fileName && lock.file && lock.file === RxModLocks.fileKey(fileName)));
+
+    static isLocked = (gameRoot, mod, locks = RxModLocks.read(gameRoot)) => locks.some(lock => RxModLocks.matches(lock, mod));
+
+    static toggle = (gameRoot, mod) => {
+        const locks = RxModLocks.read(gameRoot);
+        const rest = locks.filter(lock => !RxModLocks.matches(lock, mod));
+        const locked = rest.length === locks.length;
+        if (locked) rest.push({id: mod.id || "", project: mod.project || "", file: RxModLocks.fileKey(mod.fileName), name: String(mod.name || mod.fileName || "").slice(0, 120)});
+        RxModLocks.write(gameRoot, rest);
+        RxCollector.writeLog(`Mods: ${locked ? "Locked" : "Unlocked"} ${mod.fileName} [root=${gameRoot}]`);
+        return locked;
+    };
+
+    // Проект Modrinth из ссылки на файл (cdn.modrinth.com/data/<проект>/versions/…)
+    static projectOfUrl = (url) => (/^https:\/\/cdn\.modrinth\.com\/data\/([A-Za-z0-9]+)\//.exec(String(url || "")) || [])[1] || "";
+}

@@ -196,7 +196,26 @@ __rxDefine("fs-extra", (module, exports, require) => {
     const path = require("path");
     const extra = Object.create(fs);
     Object.assign(extra, {
-        copy: async (from, to, options = {}) => fs.promises.cp(from, to, {recursive: true, force: options.overwrite !== false, errorOnExist: Boolean(options.errorOnExist)}),
+        // С filter копируем по одному файлу: проверки безопасности в filter должны выполняться для каждого пути (ссылки пропускаются)
+        copy: async (from, to, options = {}) => {
+            if (typeof options.filter !== "function") return fs.promises.cp(from, to, {recursive: true, force: options.overwrite !== false, errorOnExist: Boolean(options.errorOnExist)});
+            const walk = async (source, target) => {
+                if (!(await options.filter(source, target))) return;
+                const stat = await fs.promises.lstat(source);
+                if (stat.isDirectory()) {
+                    await fs.promises.mkdir(target, {recursive: true});
+                    for (const name of await fs.promises.readdir(source)) await walk(path.join(source, name), path.join(target, name));
+                } else if (stat.isFile()) {
+                    if (fs.existsSync(target) && options.overwrite === false) {
+                        if (options.errorOnExist) throw Object.assign(new Error(`${target} already exists`), {code: "EEXIST"});
+                        return;
+                    }
+                    await fs.promises.mkdir(path.dirname(target), {recursive: true});
+                    await fs.promises.copyFile(source, target);
+                }
+            };
+            await walk(from, to);
+        },
         copySync: (from, to, options = {}) => fs.cpSync(from, to, {recursive: true, force: options.overwrite !== false, errorOnExist: Boolean(options.errorOnExist)}),
         move: async (from, to, options = {}) => extra.moveSync(from, to, options),
         moveSync: (from, to, options = {}) => {

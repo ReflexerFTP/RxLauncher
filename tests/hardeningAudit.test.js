@@ -191,7 +191,7 @@ function cachedMeta(description='') {const C=metadata();const file=target('metad
 test('metadata','unchanged file reuses cache',async()=>{const {C,file,calls}=cachedMeta();const first=await C.read(file),before=calls();assert.equal(await C.read(file),first);assert.equal(calls(),before)});
 test('metadata','changed file invalidates cache',async()=>{const {C,file,calls}=cachedMeta();await C.read(file);const before=calls();fs.appendFileSync(file,'more');await C.read(file);assert.ok(calls()>before)});
 test('metadata','deleted file is removed from cache',async()=>{const {C,file}=cachedMeta();await C.read(file);fs.unlinkSync(file);assert.equal(await C.read(file),null);assert.equal(C.cache.size,0)});
-test('metadata','cache caps entries after 200 JARs',async()=>{const {C,file}=cachedMeta();for(let i=0;i<200;i++){const next=target('meta-'+i);fs.copyFileSync(file,next);await C.read(next)}assert.equal(C.cache.size,128)});
+test('metadata','cache caps entries after 200 JARs',async()=>{const {C,file}=cachedMeta();C.MAX_CACHE_ENTRIES=128;for(let i=0;i<200;i++){const next=target('meta-'+i);fs.copyFileSync(file,next);await C.read(next)}assert.equal(C.cache.size,128)});
 test('metadata','cache caps retained serialized metadata bytes',async()=>{const {C,file}=cachedMeta('x'.repeat(512*1024));C.MAX_CACHE_BYTES=64*1024;for(let i=0;i<50;i++){const next=target('large-meta-'+i);fs.copyFileSync(file,next);await C.read(next)}assert.ok([...C.cache.values()].reduce((n,e)=>n+e.bytes,0)<=16*1024*1024);assert.ok(C.cache.size<50)});
 
 (async()=>{

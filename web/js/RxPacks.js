@@ -43,11 +43,37 @@ class RxPacks {
         return true;
     }
 
+    // Манифесты читаются очень часто (список сборок, версии, иконки, запуск) — каждое чтение было двумя синхронными
+    // запросами к ядру. Держим текст на MANIFEST_TTL; запись через writeModpackManifest сразу обновляет кэш,
+    // прямые изменения файла (откаты) сбрасывают его через forgetManifest. Наружу — всегда новый объект
+    static manifestCache = new Map(); // id → {text, at}
+    static MANIFEST_TTL = 3000;
+
+    static cachedManifest = (modpackId) => {
+        const cached = RxPacks.manifestCache.get(String(modpackId).toLowerCase());
+        return cached && Date.now() - cached.at < RxPacks.MANIFEST_TTL ? cached : null;
+    };
+
+    static forgetManifest = (modpackId = null) => {
+        if (modpackId === null) RxPacks.manifestCache.clear();
+        else RxPacks.manifestCache.delete(String(modpackId).toLowerCase());
+    };
+
     // Получить манифест пака
     static getModpackManifest = (modpackId) => {
-        if (RxPacks.isModpackExists(modpackId)) {
-            try { return JSON.parse(fs.readFileSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"))); }
-            catch (error) { RxCollector.writeLog(`Packs: Invalid manifest [pack=${modpackId}] [error=${error.message}]`); }
+        if (!RxPacks.isSafePackId(modpackId)) return false;
+        const cached = RxPacks.cachedManifest(modpackId);
+        if (cached) {
+            try { return JSON.parse(cached.text); } catch (_) { RxPacks.forgetManifest(modpackId); }
+        }
+        try {
+            const text = fs.readFileSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"), "utf8");
+            const manifest = JSON.parse(text);
+            RxPacks.manifestCache.set(modpackId.toLowerCase(), {text, at: Date.now()});
+            return manifest;
+        } catch (error) {
+            RxPacks.forgetManifest(modpackId);
+            if (error?.code !== "ENOENT") RxCollector.writeLog(`Packs: Invalid manifest [pack=${modpackId}] [error=${error.message}]`);
         }
         return false;
     }
@@ -61,9 +87,12 @@ class RxPacks {
         }
         const target = path.join(modpackPath, "manifest.json");
         const temporary = path.join(modpackPath, `.manifest-${crypto.randomUUID()}.tmp`);
+        const text = JSON.stringify(manifestData, null, 4);
         try {
-            fs.writeFileSync(temporary, JSON.stringify(manifestData, null, 4));
+            RxPacks.forgetManifest(modpackId);
+            fs.writeFileSync(temporary, text);
             fs.renameSync(temporary, target);
+            RxPacks.manifestCache.set(modpackId.toLowerCase(), {text, at: Date.now()});
             return true;
         } finally {
             if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
@@ -73,6 +102,7 @@ class RxPacks {
     // Существует ли такой пак
     static isModpackExists = (modpackId) => {
         if (!RxPacks.isSafePackId(modpackId)) return false;
+        if (RxPacks.cachedManifest(modpackId)) return true;
         return fs.existsSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"));
     }
 
@@ -504,6 +534,7 @@ class RxPacks {
         const changedFiles = new Map();
         let rollbackRoot = false;
         let rollbackFailed = false;
+        let snap = null;
         try {
             const realModpacksRoot = fs.realpathSync(path.join(GAME_DATA, "modpacks"));
             if (path.dirname(fs.realpathSync(modpackPath)).toLowerCase() !== realModpacksRoot.toLowerCase()) {
@@ -514,6 +545,16 @@ class RxPacks {
                 throw error;
             });
             decompPath = unpacked.decompPath;
+            // Заблокированные моды (проект Modrinth) остаются в старой версии
+            const locks = RxModLocks.read(modpackPath);
+            if (locks.length) {
+                const oldByProject = new Map((manifest.files || []).map(file => [RxModLocks.projectOfUrl(file.url), file]).filter(([project]) => project));
+                unpacked.files = unpacked.files.map(file => {
+                    const project = RxModLocks.projectOfUrl(file.url);
+                    const old = project && oldByProject.get(project);
+                    return old && RxModLocks.isLocked(modpackPath, {project}, locks) ? old : file;
+                });
+            }
             // Validate and merge both override trees before changing the installed pack.
             const stagePath = path.join(decompPath, ".rx-staged-overrides");
             fs.mkdirSync(stagePath, {recursive: true});
@@ -524,8 +565,10 @@ class RxPacks {
             const oldIndexPath = path.join(modpackPath, "modrinth.index.json");
             if (fs.existsSync(oldIndexPath)) fs.copyFileSync(oldIndexPath, path.join(rollbackRoot, "modrinth.index.json"));
             const keep = new Set(unpacked.files.map(file => path.normalize(file.path).toLowerCase()));
-            const backupDir = path.join(modpackPath, "rx-mod-backups",
-                `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${crypto.randomUUID().slice(0, 8)}`);
+            // Убранные файлы и заменённые настройки уходят в снимок — обновление можно откатить
+            snap = RxSnapshots.begin(modpackPath, {kind: "pack", packId: modpackId,
+                label: `${manifest.source?.packVersion || manifest.displayName} → ${unpacked.index.versionId}`});
+            const backupDir = path.join(snap.dir, "files");
             let removed = 0;
             for (const oldFile of manifest.files || []) {
                 const relative = RxPacks.safety().safePackPath(oldFile.path || oldFile.name || "", {allowBackslashes: true});
@@ -540,6 +583,7 @@ class RxPacks {
                     fs.mkdirSync(path.dirname(target), {recursive: true});
                     fs.renameSync(candidate, target);
                     movedFiles.push({from: candidate, to: target});
+                    snap.removed.push(RxSnapshots.rel(modpackPath, candidate));
                     removed++;
                 }
             }
@@ -559,6 +603,7 @@ class RxPacks {
                         fs.mkdirSync(path.dirname(original), {recursive: true});
                         fs.copyFileSync(to, original);
                     }
+                    RxSnapshots.keepCopy(snap, to);
                     changedFiles.set(to, original);
                 }
                 return true;
@@ -578,6 +623,8 @@ class RxPacks {
             });
             await fsPromises.copyFile(unpacked.indexPath, path.join(modpackPath, "modrinth.index.json"));
             RxCollector.writeLog(`Packs: Updated ${modpackId} to ${unpacked.index.versionId} [movedToBackup=${removed}]`);
+            RxSnapshots.commit(snap);
+            snap = null;
             return true;
         } catch (error) {
             if (rollbackRoot) {
@@ -592,6 +639,7 @@ class RxPacks {
                         if (fs.existsSync(original)) fs.copyFileSync(original, target);
                         else if (name === "modrinth.index.json" && fs.existsSync(target)) fs.unlinkSync(target);
                     }
+                    RxPacks.forgetManifest(modpackId);
                     for (const item of movedFiles.reverse()) {
                         fs.mkdirSync(path.dirname(item.from), {recursive: true});
                         fs.renameSync(item.to, item.from);
@@ -601,6 +649,8 @@ class RxPacks {
                     RxCollector.writeLog(`Packs: Rollback failed [pack=${modpackId}] [recovery=${rollbackRoot}] [error=${rollbackError}]`);
                 }
             }
+            // Файлы уже вернулись на место — пустой снимок не нужен
+            if (snap && !rollbackFailed) RxSnapshots.discard(snap);
             RxCollector.writeLog(`Packs: Update failed [pack=${modpackId}] [error=${error}]`);
             return false;
         } finally {

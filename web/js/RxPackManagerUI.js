@@ -314,6 +314,7 @@ class RxPackManagerUI {
             RxFlyout.changeMode("spinner").then(async () => {
                 // Как в новом разделе «Сборки»: в корзину через главный процесс, он сам проверяет путь
                 const ok = await ipcRenderer.invoke("trash-instance-folder", {root: GAME_DATA, id: packman__currentModpack.id}).catch(() => false);
+                RxPacks.forgetManifest(packman__currentModpack.id);
                 RxFlyout.changeMode("idle");
                 if (!ok) return RxToasts.create(MESSAGES.instances.deleteFailed, "error", packman__currentModpack.displayName, "error");
                 RxPacksUI.refreshDirectorySelect();

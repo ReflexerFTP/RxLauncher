@@ -113,14 +113,45 @@ class RxGameFiles {
         return rel && !rel.startsWith("..") && !path.isAbsolute(rel) ? target : null;
     };
 
-    // Файл уже есть и размер совпадает (хеш потом всё равно проверит MCLC)
-    static present = (filePath, size) => {
-        try {
-            const stat = fs.statSync(filePath);
-            return stat.isFile() && stat.size > 0 && (!(size > 0) || stat.size === size);
-        } catch (_) {
-            return false;
+    // У ассетов тысячи файлов в 256 папках. Ядро отдаёт размеры всей папки одним асинхронным вызовом.
+    static missingFiles = async (items) => {
+        const folders = new Map();
+        for (const item of items) {
+            const dir = path.dirname(item.path);
+            if (!folders.has(dir)) folders.set(dir, []);
+            folders.get(dir).push(item);
         }
+        const missing = new Set();
+        const pending = folders.entries();
+        const worker = async () => {
+            for (const [dir, files] of pending) {
+                let entries;
+                if (files.length > 1 && typeof fsPromises.rxList === "function") {
+                    try {
+                        entries = new Map((await fsPromises.rxList(dir)).map(entry => [entry.name, entry]));
+                    } catch (error) {
+                        if (error.code === "ENOENT") {
+                            files.forEach(item => missing.add(item));
+                            continue;
+                        }
+                    }
+                }
+                for (const item of files) {
+                    const entry = entries?.get(path.basename(item.path));
+                    let size = entry?.kind === "file" ? entry.size : 0;
+                    // Список может быть усечён. Для ссылок и не найденных по имени файлов проверяем исходный путь.
+                    if (!entry || entry.kind === "symlink") {
+                        try {
+                            const stat = await fsPromises.stat(item.path);
+                            size = stat.isFile() ? stat.size : 0;
+                        } catch (_) { size = 0; }
+                    }
+                    if (!size || (item.size > 0 && size !== item.size)) missing.add(item);
+                }
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(folders.size, RxGameFiles.CONCURRENCY)}, worker));
+        return items.filter(item => missing.has(item));
     };
 
     static libraryItems = (libraries, libraryRoot, source) => {
@@ -194,7 +225,7 @@ class RxGameFiles {
 
         const unique = new Map();
         items.forEach(item => unique.set(item.path.toLowerCase(), item));
-        return [...unique.values()].filter(item => !RxGameFiles.present(item.path, item.size));
+        return RxGameFiles.missingFiles([...unique.values()]);
     };
 
     // false — подготовить не вышло или запуск отменили (тогда ядро докачает само либо запуск остановится).
@@ -227,10 +258,13 @@ class RxGameFiles {
     static askRetry = async (error) => {
         if (typeof RxDialog === "undefined") return "continue";
         const t = MESSAGES.starter.netFail || {};
+        // Нет доступа к папке игры — это не интернет: подсказка другая
+        const local = RxDownloader.isLocalError(error);
         const result = await RxDialog.open({
-            icon: "wifi_off",
-            title: t.title || "Не получилось скачать файлы игры",
-            text: t.text || "Интернет обрывается или сервер Mojang не отвечает. Уже скачанное сохранено — повтор продолжит с того же места",
+            icon: local ? "folder_off" : "wifi_off",
+            title: local ? (t.deniedTitle || "Нет доступа к папке игры") : (t.title || "Не получилось скачать файлы игры"),
+            text: local ? (t.deniedText || "Лаунчер не может записать файлы игры: папка защищена, занята антивирусом или на диске нет места. Проверьте папку игры в настройках")
+                : (t.text || "Интернет обрывается или сервер Mojang не отвечает. Уже скачанное сохранено — повтор продолжит с того же места"),
             items: error?.file ? [{icon: "description", title: t.file || "Файл", text: String(error.file)}] : [],
             buttons: [
                 {id: "continue", text: t.continue || "Запустить как есть"},

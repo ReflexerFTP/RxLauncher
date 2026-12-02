@@ -23,12 +23,17 @@ Potem launcher aktualizuje się sam: pokazuje, co nowego, pobiera aktualizację 
 - **Katalog Modrinth**: paczki, mody, paczki zasobów, shadery i paczki danych. Mod instaluje się razem z zależnościami, paczka — w całości, jednym przyciskiem. Aktualizacje modów są sprawdzane same.
 - **Ochrona przed stealerami**: mody są sprawdzane jeszcze przed instalacją i przed każdym uruchomieniem — webhooki i boty Discorda, boty Telegrama, kradzież tokenów, haseł i sesji. Pliki zgodne z Modrinth mają znaczek „Zweryfikowano przez Modrinth”.
 - **Paczki**: osobne gry z własnymi modami, światami, ustawieniami i pamięcią. Import z Prism Launcher, MultiMC, PolyMC, CurseForge, TLauncher i Legacy Launcher.
+- **Platformy**: paczki FTB, Technic i CurseForge (dla CurseForge — własny darmowy klucz API) instalują się prosto z sekcji „Paczki”; import `.mrpack` i `.zip` z CurseForge.
+- **Ustawienia instancji jak u profesjonalistów**: własna Java (wersja lub własny `java.exe`), własne argumenty i zmienne środowiskowe, polecenia przed uruchomieniem i po wyjściu z gry, szablony i klonowanie „wszystko / bez światów / tylko mody”.
+- **Aktualizacje modów pod kontrolą**: kłódka na modzie blokuje jego aktualizację, a każdą aktualizację modów lub paczki można cofnąć jednym przyciskiem.
+- **Światy i kopie**: wyszukiwanie we wszystkich światach, eksport do `.zip`, kopiowanie między paczkami, usuwanie z kopią, import i wybór liczby autokopii.
+- **Logi na mclo.gs i diagnostyka**: link do logu jednym kliknięciem (tokeny i hasła są usuwane) i raport o systemie, Javie, modach i awariach.
 - **Znajomi, czat i profil**: kto gdzie gra, „Dołącz do znajomego”, „Zaproś na serwer”, krótki czat (wiadomości znikają po 6 godzinach, adres serwera staje się kartą „Graj”), wysyłanie paczek i modów. Profil z awatarem, banerem i osiągnięciami.
 - **Kopie na stronie (Player+)**: konfiguracje, mody i paczki zasobów — zapis i przywracanie jednym przyciskiem.
 - **Własne peleryny**: rysowane lub wgrywane na stronie, widzą je wszyscy gracze RxLauncher na dowolnych serwerach — w grze nic nie trzeba instalować (vanilla, Fabric, Forge, NeoForge).
 - **Grajmy razem**: kod paczki i zaproszenie na serwer, eksport do `.mrpack`.
 - **Analiza awarii**: przyczyna prostymi słowami, winny mod ze śladu błędu i przycisk „Wyłącz i uruchom ponownie”.
-- **Kilka klientów naraz** i konsola z logiem każdego klienta; oszczędzanie pamięci dla kolejnego klienta.
+- **Kilka klientów naraz** i konsola z logiem każdego klienta; oszczędzanie pamięci dla kolejnego klienta. Launcher nie przycina podczas ładowania gry, nawet z paczkami na setki modów.
 - **Tryb offline**: bez internetu uruchamia się wszystko, co już pobrano.
 - **Ochrona kont**: ochrona historii poleceń (hasła `/login` nie zostają w plikach gry), historia logowań do konta RxLauncher na stronie.
 - **Kopie światów, statystyki, zrzuty ekranu, Discord Rich Presence z rolą**, wyspa z muzyką (Spotify, SoundCloud, YouTube Music, Yandex Music) z tekstem piosenki, menu w zasobniku, skróty klawiszowe, język rosyjski, angielski i polski oraz szerokie ustawienia wyglądu.

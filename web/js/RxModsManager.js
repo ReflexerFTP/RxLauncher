@@ -4,11 +4,12 @@ class RxModsManager {
     static metaGeneration = 0;
     static index = null;
     static SORT_KEY = "modsSort";
+    static locks = [];
+    static locksRoot = "";
 
     static message = (key, fallback) => MESSAGES.mods?.[key] || fallback;
 
-    static getContext = () => {
-        const versionId = RxVersionsManager.getActiveVersion();
+    static getContext = (versionId = RxVersionsManager.getActiveVersion()) => {
         if (!versionId || versionId === "none" || !versionId.includes("-")) return false;
         const gameRoot = path.resolve(RxUtils.getGameRoot(versionId));
         const version = RxVersionsManager.parseVersionID(versionId);
@@ -102,10 +103,15 @@ class RxModsManager {
             .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.title.localeCompare(b.title));
     };
 
-    static formatDate = timestamp => new Intl.DateTimeFormat(
-        {ru: "ru-RU", pl: "pl-PL"}[RxTranslator.getCurrentLanguage()] || "en-US",
-        {day: "2-digit", month: "short", year: "numeric"}
-    ).format(new Date(timestamp));
+    // Форматер создаётся один раз на язык: new Intl.DateTimeFormat на каждую строку списка заметно тормозил
+    static dateFormat = {language: "", format: null};
+    static formatDate = timestamp => {
+        const language = RxTranslator.getCurrentLanguage();
+        if (RxModsManager.dateFormat.language !== language) {
+            RxModsManager.dateFormat = {language, format: new Intl.DateTimeFormat({ru: "ru-RU", pl: "pl-PL"}[language] || "en-US", {day: "2-digit", month: "short", year: "numeric"})};
+        }
+        return RxModsManager.dateFormat.format.format(new Date(timestamp));
+    };
 
     // ---------- сортировка ----------
     static getSort = () => typeof RxConfig !== "undefined" ? RxConfig.read(RxModsManager.SORT_KEY, "enabled") : "enabled";
@@ -125,7 +131,11 @@ class RxModsManager {
     };
 
     static refresh = () => {
+        RxModsManager.rows.clear();
         const context = RxModsManager.getContext();
+        // Замки обновлений этой папки — один раз на обновление списка
+        RxModsManager.locksRoot = context ? context.gameRoot : "";
+        RxModsManager.locks = context ? RxModLocks.read(context.gameRoot) : [];
         const $modal = $("#modal-mods");
         const hasVersion = Boolean(context);
         $modal.toggleClass("mods-no-context", !hasVersion);
@@ -161,7 +171,7 @@ class RxModsManager {
             while (next < files.length) {
                 const file = files[next++];
                 if (!file.valid) continue;
-                try { file.meta = await RxModMeta.read(file.fullPath); }
+                try { file.meta = await RxModMeta.read(file.fullPath, {size: file.bytes, mtimeMs: file.modified}); }
                 catch (_) { file.meta = null; }
                 file.metadataFailed = !file.meta;
                 if (generation !== RxModsManager.metaGeneration) return;
@@ -176,7 +186,7 @@ class RxModsManager {
         files.forEach(file => {
             file.compat = file.valid && file.meta ? RxModMeta.evaluate(file, RxModsManager.index, target) : null;
         });
-        if (RxModsManager.getSort() === "problems") RxModsManager.render();
+        if (RxModsManager.getSort() === "problems" || String($("#modal-mods [data-mods-search]").val() || "").trim()) RxModsManager.render();
         else files.forEach(file => RxModsManager.updateRow(file));
         RxModsManager.loadVerified(generation);
         return true;
@@ -218,7 +228,7 @@ class RxModsManager {
         const status = RxModsManager.statusFor(file);
         const expanded = RxModsManager.expanded.has(file.fileName);
         const $row = $("<article>")
-            .addClass(`mods-row${file.enabled ? "" : " disabled"}${file.valid ? "" : " invalid"}${expanded ? " expanded" : ""}`)
+            .addClass(`mods-row${file.enabled ? "" : " disabled"}${file.valid ? "" : " invalid"}${expanded ? " expanded" : ""}${RxModsManager.isLocked(file) ? " locked" : ""}`)
             .attr("data-mod-file", file.fileName);
 
         const $icon = $("<div>").addClass("mods-row-icon");
@@ -244,6 +254,11 @@ class RxModsManager {
         $actions.append($("<button>").addClass("mods-row-info").attr("title", RxModsManager.message("info", "Подробнее"))
             .append($("<span>").addClass("material-symbols-outlined").text(expanded ? "expand_less" : "info"))
             .on("click", () => RxModsManager.toggleInfo(file.fileName)));
+        const locked = RxModsManager.isLocked(file);
+        $actions.append($("<button>").addClass(`mods-row-lock${locked ? " active" : ""}`)
+            .attr("title", locked ? RxModsManager.message("unlockUpdates", "Разрешить обновления") : RxModsManager.message("lockUpdates", "Не обновлять этот мод"))
+            .append($("<span>").addClass("material-symbols-outlined").text(locked ? "lock" : "lock_open"))
+            .on("click", () => RxModsManager.toggleLock(file)));
         $actions.append($("<button>").attr("title", file.enabled ? disabledText : enabledText)
             .append($("<span>").addClass("material-symbols-outlined").text(file.enabled ? "pause" : "play_arrow"))
             .prop("disabled", !file.valid)
@@ -293,26 +308,60 @@ class RxModsManager {
         return $info;
     };
 
-    static updateRow = (file) => {
-        const $old = $(`#modal-mods [data-mods-list] [data-mod-file="${CSS.escape(file.fileName)}"]`);
-        if ($old.length) $old.replaceWith(RxModsManager.buildRow(file));
+    // Строки, у которых появились метаданные или совместимость, заменяются пачкой раз в кадр:
+    // замена по одной на 200 модах давала 200 полных пересчётов раскладки окна (~50 мс каждый)
+    static pendingRows = new Map();
+    static rows = new Map();
+    static rowsFrame = 0;
+
+    static updateRow = (file, now = false) => {
+        RxModsManager.pendingRows.set(file.fileName, file);
+        if (now) return RxModsManager.flushRows();
+        if (!RxModsManager.rowsFrame) RxModsManager.rowsFrame = requestAnimationFrame(RxModsManager.flushRows);
+    };
+
+    static flushRows = () => {
+        if (RxModsManager.rowsFrame) cancelAnimationFrame(RxModsManager.rowsFrame);
+        RxModsManager.rowsFrame = 0;
+        const list = document.querySelector("#modal-mods [data-mods-list]");
+        const pending = [...RxModsManager.pendingRows.values()];
+        RxModsManager.pendingRows.clear();
+        if (!list || !pending.length) return;
+        pending.forEach(file => {
+            const old = RxModsManager.rows.get(file.fileName);
+            RxModsManager.rows.delete(file.fileName);
+            if (old?.parentNode === list) {
+                const node = RxModsManager.buildRow(file)[0];
+                RxModsManager.rows.set(file.fileName, node);
+                old.replaceWith(node);
+            }
+        });
     };
 
     static toggleInfo = (fileName) => {
         if (RxModsManager.expanded.has(fileName)) RxModsManager.expanded.delete(fileName);
         else RxModsManager.expanded.add(fileName);
         const file = RxModsManager.files.find(item => item.fileName === fileName);
-        if (file) RxModsManager.updateRow(file);
+        if (file) RxModsManager.updateRow(file, true);
     };
 
     static render = () => {
         const context = RxModsManager.getContext();
         if (!context) return false;
+        RxModsManager.pendingRows.forEach(file => RxModsManager.rows.delete(file.fileName));
+        RxModsManager.pendingRows.clear();
         const query = String($("#modal-mods [data-mods-search]").val() || "").trim().toLowerCase();
-        const $list = $("#modal-mods [data-mods-list]").empty();
+        const list = document.querySelector("#modal-mods [data-mods-list]");
+        if (!list) return false;
+        // Все строки — одним фрагментом, одна вставка в документ
+        const fragment = document.createDocumentFragment();
         RxModsManager.sortFiles(RxModsManager.files, RxModsManager.getSort())
             .filter(file => !query || `${file.title} ${file.fileName} ${file.meta?.name || ""} ${file.meta?.id || ""}`.toLowerCase().includes(query))
-            .forEach(file => $list.append(RxModsManager.buildRow(file)));
+            .forEach(file => {
+                if (!RxModsManager.rows.has(file.fileName)) RxModsManager.rows.set(file.fileName, RxModsManager.buildRow(file)[0]);
+                fragment.appendChild(RxModsManager.rows.get(file.fileName));
+            });
+        list.replaceChildren(fragment);
         return true;
     };
 
@@ -389,6 +438,49 @@ class RxModsManager {
         RxCollector.writeLog(`Mods: ${enabled ? "Disabled" : "Enabled"} ${fileName}`);
         RxModsManager.refresh();
         return true;
+    };
+
+    // ---------- блокировка обновлений ----------
+    // Строки перерисовываются сотни раз: папку игры и замки берём из refresh(), а не читаем манифест сборки на каждую строку
+    static lockKey = (file) => {
+        let project = "";
+        if (typeof RxModrinthCatalog !== "undefined") {
+            const installed = RxModrinthCatalog.installed;
+            if (RxModsManager.projectIndex.source !== installed || RxModsManager.projectIndex.size !== installed.size) {
+                RxModsManager.projectIndex = {source: installed, size: installed.size,
+                    map: new Map([...installed].map(([id, item]) => [path.resolve(item.file).toLowerCase(), id]))};
+            }
+            project = RxModsManager.projectIndex.map.get(path.resolve(file.fullPath).toLowerCase()) || "";
+        }
+        return {gameRoot: RxModsManager.locksRoot, mod: {id: file.meta?.id || "", project, fileName: file.fileName, name: file.meta?.name || file.title}};
+    };
+
+    static projectIndex = {source: null, size: -1, map: new Map()};
+
+    static isLocked = (file) => {
+        if (!RxModsManager.locksRoot || !RxModsManager.locks.length) return false;
+        const {gameRoot, mod} = RxModsManager.lockKey(file);
+        return RxModLocks.isLocked(gameRoot, mod, RxModsManager.locks);
+    };
+
+    static toggleLock = (file) => {
+        const {gameRoot, mod} = RxModsManager.lockKey(file);
+        if (!gameRoot) return false;
+        const locked = RxModLocks.toggle(gameRoot, mod);
+        RxModsManager.locks = RxModLocks.read(gameRoot);
+        RxModsManager.updateRow(file, true);
+        RxToasts.create(locked ? RxModsManager.message("locked", "Мод не будет обновляться") : RxModsManager.message("unlocked", "Обновления мода снова разрешены"),
+            locked ? "lock" : "lock_open", mod.name);
+        return locked;
+    };
+
+    static rollback = () => {
+        const context = RxModsManager.getContext();
+        if (!context) return false;
+        return RxSnapshots.openFor(context.gameRoot, context.displayName, () => {
+            if (typeof RxModrinthCatalog !== "undefined") RxModrinthCatalog.installedKey = "";
+            RxModsManager.refresh();
+        });
     };
 
     static remove = fileName => RxModsManager.removeFiles([fileName], false);
@@ -517,6 +609,7 @@ class RxModsManager {
             const action = $(this).data("mods-action");
             if (action === "add") RxModsManager.add();
             if (action === "backup") RxModsManager.backup();
+            if (action === "rollback") RxModsManager.rollback();
             if (action === "folder") RxModsManager.openFolder();
             if (action === "stealer-scan") RxModScan.showReport();
             if (action === "delete-all") RxModsManager.removeAll();

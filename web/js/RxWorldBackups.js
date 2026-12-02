@@ -6,6 +6,12 @@ class RxWorldBackups {
 
     static isEnabled = () => RxConfig.read("autoBackupWorlds", true) === true;
 
+    // Сколько автокопий хранить на мир (настраивается во вкладке «Миры и копии»)
+    static keepAuto = () => {
+        const value = Number(RxConfig.read("worldBackupsKeep", RxWorldBackups.KEEP_AUTO));
+        return [3, 5, 10, 20].includes(value) ? value : RxWorldBackups.KEEP_AUTO;
+    };
+
     static root = () => path.join(GAME_DATA, "backups", "worlds");
 
     // У каждого мира своя папка: читаемое имя + короткий хеш пути (названия миров бывают одинаковые и на кириллице)
@@ -49,7 +55,7 @@ class RxWorldBackups {
 
     static list = (worldPath) => {
         const dir = RxWorldBackups.dirFor(worldPath);
-        const reasonOf = name => (name.match(/-(auto|manual|restore)\.zip$/i) || [])[1] || "manual";
+        const reasonOf = name => (name.match(/-(auto|manual|restore|delete)\.zip$/i) || [])[1] || "manual";
         try {
             // Размер и время всех копий — одним обращением к ядру
             if (typeof fs.rxListSync === "function") {
@@ -63,7 +69,7 @@ class RxWorldBackups {
                 .map(name => {
                     const file = path.join(dir, name);
                     const stat = fs.statSync(file);
-                    return {file, name, time: stat.mtimeMs, size: stat.size, reason: (name.match(/-(auto|manual|restore)\.zip$/i) || [])[1] || "manual"};
+                    return {file, name, time: stat.mtimeMs, size: stat.size, reason: reasonOf(name)};
                 })
                 .sort((a, b) => b.time - a.time);
         } catch (_) {
@@ -95,7 +101,7 @@ class RxWorldBackups {
 
     // Автокопий храним не больше KEEP_AUTO на мир; ручные не удаляем
     static prune = (worldPath) => {
-        RxWorldBackups.list(worldPath).filter(item => item.reason === "auto").slice(RxWorldBackups.KEEP_AUTO).forEach(item => {
+        RxWorldBackups.list(worldPath).filter(item => item.reason === "auto").slice(RxWorldBackups.keepAuto()).forEach(item => {
             try { fs.unlinkSync(item.file); } catch (_) {}
         });
     };

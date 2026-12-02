@@ -4,7 +4,7 @@ const dns = require('node:dns');
 
 const BLOCKED_TOP_LEVEL = new Set([
     'manifest.json', 'modrinth.index.json', 'saves', 'worlds', 'screenshots',
-    'rx-mod-backups', 'versions', 'javadownloads', 'cache', 'logs',
+    'rx-mod-backups', 'rx-snapshots', 'rx-mod-locks.json', 'versions', 'javadownloads', 'cache', 'logs',
     'options.txt', 'optionsof.txt', 'servers.dat', 'usercache.json', 'usernamecache.json'
 ]);
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,80}$/;

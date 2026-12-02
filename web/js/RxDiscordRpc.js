@@ -70,8 +70,22 @@ class RxDiscordRpc {
         return true;
     };
 
-    static handleGameLog = (rawLine) => {
+    // Строка лога о подключении или отключении от сервера (быстрая проверка до разбора)
+    static SERVER_LINE = /Connecting to|Disconnect|Connection lost/i;
+
+    // Вызывается на каждую пачку строк лога игры — только дешёвые проверки, настройки читаются лишь для нужных строк.
+    // Строки разбираются по порядку: подключение и отключение могут прийти в одной пачке
+    static handleGameLog = (chunk) => {
+        if (!RxDiscordRpc.SERVER_LINE.test(chunk)) return false;
         if (!RxDiscordRpc.getSettings().showServer) return false;
+        let changed = false;
+        for (const line of String(chunk).split("\n")) {
+            if (RxDiscordRpc.SERVER_LINE.test(line) && RxDiscordRpc.handleServerLine(line)) changed = true;
+        }
+        return changed;
+    };
+
+    static handleServerLine = (rawLine) => {
         const detectedServer = RxDiscordRpc.detectServerFromLog(rawLine);
         if (detectedServer !== false) return RxDiscordRpc.updateGameServer(detectedServer);
         const line = String(rawLine || "");

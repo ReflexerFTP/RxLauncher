@@ -196,12 +196,16 @@ class RxFriends {
 
     // Сервер берём из лога игры, как и для Discord
     static handleGameLog = (line) => {
-        if (!RxFriends.game) return;
-        let server = RxDiscordRpc.detectServerFromLog(line);
-        if (server === false && /\bDisconnected from server\b|\bConnection lost\b|\bDisconnecting from\b/i.test(String(line || ""))) server = "";
-        if (server === false || server === RxFriends.game.server) return;
-        RxFriends.game.server = server;
-        RxFriends.sync();
+        // Приходит пачка строк: разбираем по порядку, синхронизируем один раз, если сервер изменился
+        if (!RxFriends.game || !RxDiscordRpc.SERVER_LINE.test(line)) return;
+        const before = RxFriends.game.server;
+        for (const part of String(line).split("\n")) {
+            if (!RxDiscordRpc.SERVER_LINE.test(part)) continue;
+            let server = RxDiscordRpc.detectServerFromLog(part);
+            if (server === false && /\bDisconnected from server\b|\bConnection lost\b|\bDisconnecting from\b/i.test(part)) server = "";
+            if (server !== false) RxFriends.game.server = server;
+        }
+        if (RxFriends.game.server !== before) RxFriends.sync();
     };
 
     static init = async () => {

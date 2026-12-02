@@ -27,7 +27,7 @@ class RxWorldsManager {
     // Получить список сейвов из директории с данными о них
     static savesFromDirectory = async directory => {
         let entries;
-        try { entries = fs.readdirSync(directory, {withFileTypes: true}); }
+        try { entries = await fsPromises.readdir(directory, {withFileTypes: true}); }
         catch (_) { return false; }
         const result = [];
         for (const entry of entries) {

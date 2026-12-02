@@ -121,6 +121,9 @@
 }
 
 .console-line {
+    flex: 0 0 auto;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 19px;
     display: grid;
     grid-template-columns: 74px 48px minmax(0, 1fr);
     gap: 9px;
@@ -131,6 +134,8 @@
     color: #b9c8ca;
     user-select: text;
 }
+
+.console-line[hidden] { display: none; }
 
 .console-line:hover { background: rgba(255, 255, 255, .035); }
 .console-line > span { font-family: inherit; user-select: text; }

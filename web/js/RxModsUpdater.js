@@ -2,51 +2,66 @@ let mods__resultList = [];
 let mods__currentModpackId = null;
 
 class RxModsUpdater {
+    static checkGeneration = 0;
+
     static checkPackUpdatesAvailable = async modpackId => {
+        const generation = ++RxModsUpdater.checkGeneration;
         mods__currentModpackId = modpackId;
         mods__resultList = [];
         const $tab = $("#modal-packManager .updateTab");
         $tab.find(".selectMode").hide();
         $tab.find(".updateMode").show();
         const manifest = RxPacks.getModpackManifest(modpackId);
-        if (!manifest || !Array.isArray(manifest.files)) return [];
+        if (!manifest || !Array.isArray(manifest.files)) return mods__resultList;
         const files = manifest.files.filter(item => typeof item?.path === "string"
             && item.path.replaceAll("\\", "/").startsWith("mods/"));
-        for (let index = 0; index < files.length; index++) {
-            const item = files[index];
-            $tab.find(".updateMode .text").text(`${MESSAGES.packs.updatePackM.checking} (${index + 1}/${files.length})`);
+        const results = new Array(files.length);
+        const packRoot = path.resolve(GAME_DATA, "modpacks", modpackId);
+        const locks = typeof RxModLocks === "undefined" ? [] : RxModLocks.read(packRoot);
+        let next = 0;
+        const checkFile = async (item, index) => {
             try {
                 const relative = RxPacks.safety().safePackPath(item.path, {allowBackslashes: true});
                 const localPath = path.resolve(GAME_DATA, "modpacks", modpackId, relative);
-                if (!fs.existsSync(localPath)) continue;
+                if (!fs.existsSync(localPath)) return;
                 const url = new URL(RxPacks.safety().safePackUrl(item.url));
                 const parts = url.pathname.split("/");
-                if (url.hostname !== "cdn.modrinth.com" || parts[1] !== "data" || !/^[A-Za-z0-9]+$/.test(parts[2] || "")) continue;
+                if (url.hostname !== "cdn.modrinth.com" || parts[1] !== "data" || !/^[A-Za-z0-9]+$/.test(parts[2] || "")) return;
+                if (locks.length && RxModLocks.isLocked(packRoot, {project: parts[2], fileName: path.basename(relative)}, locks)) return;
                 const local = await RxAssetsParsers.readModInfo(localPath);
-                if (!local || !local.version) continue;
-                $tab.find(".updateMode .mod").text(local.name || item.name);
+                if (!local || !local.version) return;
                 const gameVersions = encodeURIComponent(JSON.stringify([manifest.baseVersion.number]));
                 const loaders = encodeURIComponent(JSON.stringify([manifest.baseVersion.type]));
                 const [ok, response] = await RxRequests.get(`https://api.modrinth.com/v2/project/${parts[2]}/version?game_versions=${gameVersions}&loaders=${loaders}`);
-                if (!ok || !Array.isArray(response)) continue;
+                if (!ok || !Array.isArray(response)) return;
                 const release = response.find(version => version.version_type === "release" && Array.isArray(version.files) && version.files.length);
-                if (!release || local.version === release.version_number) continue;
+                if (!release || local.version === release.version_number) return;
                 const file = release.files.find(candidate => candidate.primary) || release.files[0];
-                if (!file || typeof file.filename !== "string" || path.basename(file.filename) !== file.filename) continue;
+                if (!file || typeof file.filename !== "string" || path.basename(file.filename) !== file.filename) return;
                 RxPacks.safety().safePackPath(`mods/${file.filename}`);
                 RxPacks.safety().safePackUrl(file.url);
                 RxPacks.safety().safePackHashes(file.hashes);
-                mods__resultList.push({
+                results[index] = {
                     projectId: parts[2], projectName: local.name || item.name,
                     current: local.version, currentFileName: item.name,
                     currentPath: relative, latest: {version: release.version_number, file, name: release.name},
                     icon: local.icon
-                });
+                };
             } catch (error) {
                 RxCollector.writeLog(`Mods: Update check skipped [file=${item.name}] [error=${error.message}]`);
             }
-        }
-        return mods__resultList;
+        };
+        const worker = async () => {
+            while (next < files.length && generation === RxModsUpdater.checkGeneration) {
+                const index = next++;
+                $tab.find(".updateMode .text").text(`${MESSAGES.packs.updatePackM.checking} (${index + 1}/${files.length})`);
+                await checkFile(files[index], index);
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(4, files.length)}, worker));
+        const updates = results.filter(Boolean);
+        if (generation === RxModsUpdater.checkGeneration) mods__resultList = updates;
+        return updates;
     }
 
     static updateAllFromList = async () => {
@@ -136,6 +151,7 @@ class RxModsUpdater {
                 for (const file of copiedFiles.reverse()) if (fs.existsSync(file)) fs.unlinkSync(file);
                 for (const file of oldFiles.reverse()) fs.renameSync(file.backup, file.from);
                 if (manifestBackup) fs.copyFileSync(manifestBackup, path.join(GAME_DATA, "modpacks", packId, "manifest.json"));
+                RxPacks.forgetManifest(packId);
             } catch (rollbackError) {
                 rollbackFailed = true;
                 RxCollector.writeLog(`Mods: Update rollback failed [pack=${packId}] [recovery=${stageRoot}] [error=${rollbackError.message}]`);
@@ -153,7 +169,9 @@ class RxModsUpdater {
     }
 
     static checkUpdates = async () => {
-        const updates = await RxModsUpdater.checkPackUpdatesAvailable(packman__currentModpack.id);
+        const packId = packman__currentModpack.id;
+        const updates = await RxModsUpdater.checkPackUpdatesAvailable(packId);
+        if (packman__currentModpack.id !== packId || updates !== mods__resultList) return;
         const $tab = $("#modal-packManager .updateTab");
         const $list = $tab.find(".updates-list").empty();
         $tab.find(".foundUpdateMode").show();
