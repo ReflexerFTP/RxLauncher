@@ -504,6 +504,7 @@ class RxPacks {
         const changedFiles = new Map();
         let rollbackRoot = false;
         let rollbackFailed = false;
+        let snap = null;
         try {
             const realModpacksRoot = fs.realpathSync(path.join(GAME_DATA, "modpacks"));
             if (path.dirname(fs.realpathSync(modpackPath)).toLowerCase() !== realModpacksRoot.toLowerCase()) {
@@ -514,6 +515,16 @@ class RxPacks {
                 throw error;
             });
             decompPath = unpacked.decompPath;
+            // Заблокированные моды (проект Modrinth) остаются в старой версии
+            const locks = RxModLocks.read(modpackPath);
+            if (locks.length) {
+                const oldByProject = new Map((manifest.files || []).map(file => [RxModLocks.projectOfUrl(file.url), file]).filter(([project]) => project));
+                unpacked.files = unpacked.files.map(file => {
+                    const project = RxModLocks.projectOfUrl(file.url);
+                    const old = project && oldByProject.get(project);
+                    return old && RxModLocks.isLocked(modpackPath, {project}, locks) ? old : file;
+                });
+            }
             // Validate and merge both override trees before changing the installed pack.
             const stagePath = path.join(decompPath, ".rx-staged-overrides");
             fs.mkdirSync(stagePath, {recursive: true});
@@ -524,8 +535,10 @@ class RxPacks {
             const oldIndexPath = path.join(modpackPath, "modrinth.index.json");
             if (fs.existsSync(oldIndexPath)) fs.copyFileSync(oldIndexPath, path.join(rollbackRoot, "modrinth.index.json"));
             const keep = new Set(unpacked.files.map(file => path.normalize(file.path).toLowerCase()));
-            const backupDir = path.join(modpackPath, "rx-mod-backups",
-                `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${crypto.randomUUID().slice(0, 8)}`);
+            // Убранные файлы и заменённые настройки уходят в снимок — обновление можно откатить
+            snap = RxSnapshots.begin(modpackPath, {kind: "pack", packId: modpackId,
+                label: `${manifest.source?.packVersion || manifest.displayName} → ${unpacked.index.versionId}`});
+            const backupDir = path.join(snap.dir, "files");
             let removed = 0;
             for (const oldFile of manifest.files || []) {
                 const relative = RxPacks.safety().safePackPath(oldFile.path || oldFile.name || "", {allowBackslashes: true});
@@ -540,6 +553,7 @@ class RxPacks {
                     fs.mkdirSync(path.dirname(target), {recursive: true});
                     fs.renameSync(candidate, target);
                     movedFiles.push({from: candidate, to: target});
+                    snap.removed.push(RxSnapshots.rel(modpackPath, candidate));
                     removed++;
                 }
             }
@@ -559,6 +573,7 @@ class RxPacks {
                         fs.mkdirSync(path.dirname(original), {recursive: true});
                         fs.copyFileSync(to, original);
                     }
+                    RxSnapshots.keepCopy(snap, to);
                     changedFiles.set(to, original);
                 }
                 return true;
@@ -578,6 +593,8 @@ class RxPacks {
             });
             await fsPromises.copyFile(unpacked.indexPath, path.join(modpackPath, "modrinth.index.json"));
             RxCollector.writeLog(`Packs: Updated ${modpackId} to ${unpacked.index.versionId} [movedToBackup=${removed}]`);
+            RxSnapshots.commit(snap);
+            snap = null;
             return true;
         } catch (error) {
             if (rollbackRoot) {
@@ -601,6 +618,8 @@ class RxPacks {
                     RxCollector.writeLog(`Packs: Rollback failed [pack=${modpackId}] [recovery=${rollbackRoot}] [error=${rollbackError}]`);
                 }
             }
+            // Файлы уже вернулись на место — пустой снимок не нужен
+            if (snap && !rollbackFailed) RxSnapshots.discard(snap);
             RxCollector.writeLog(`Packs: Update failed [pack=${modpackId}] [error=${error}]`);
             return false;
         } finally {

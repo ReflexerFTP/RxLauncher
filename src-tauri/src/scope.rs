@@ -212,6 +212,13 @@ pub fn init(app: &AppHandle, user_data: &Path, web_root: &Path) {
         }
         push_root(&mut roots, Path::new(path), !file, file);
     }
+    // Своя Java отдельной сборки (выбрана в системном окне в настройках сборки)
+    let instances: Value = std::fs::read(user_data.join("instance-settings.json")).ok().and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or(Value::Null);
+    for settings in instances.as_object().map(|map| map.values().take(500).collect::<Vec<_>>()).unwrap_or_default() {
+        if let Some(path) = settings.get("javaPath").and_then(Value::as_str).filter(|path| Path::new(path).is_absolute()) {
+            push_root(&mut roots, Path::new(path), false, true);
+        }
+    }
 
     for root in &roots {
         allow_asset(app, root);

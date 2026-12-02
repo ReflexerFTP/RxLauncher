@@ -1,6 +1,54 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "4.11.0-instances",
+            version: "4.11.0",
+            date: "2026-12-02T12:00:00+03:00",
+            image: "assets/version-heroes/1.20.webp",
+            tag: {ru: "НОВОЕ", en: "NEW", pl: "NOWOŚĆ"},
+            title: {ru: "Сборки как у профи", en: "Pro-level instances", pl: "Instancje jak u profesjonalistów"},
+            summary: {
+                ru: "Сборки с FTB, Technic и CurseForge, своя Java и команды запуска для каждой сборки, шаблоны, блокировка и откат обновлений модов, менеджер миров и логи на mclo.gs с диагностикой.",
+                en: "Modpacks from FTB, Technic and CurseForge, per-instance Java and launch commands, templates, mod update locks and rollback, a world manager, and mclo.gs logs with diagnostics.",
+                pl: "Paczki z FTB, Technic i CurseForge, własna Java i polecenia uruchamiania dla każdej instancji, szablony, blokada i cofanie aktualizacji modów, menedżer światów oraz logi na mclo.gs z diagnostyką."
+            },
+            changes: {
+                ru: [
+                    "«Сборки → Платформы»: поиск и установка модпаков FTB, Technic и CurseForge (для CurseForge нужен свой бесплатный ключ API). Кнопка «Импорт сборки» принимает и .mrpack, и .zip с CurseForge.",
+                    "В настройках сборки — «Java и команды запуска»: своя версия Java или свой java.exe, без общих аргументов, без оптимизаций лаунчера, переменные окружения.",
+                    "Команды перед запуском и после выхода из игры для каждой сборки (бэкап, синхронизация, свой скрипт). Каждую новую команду нужно подтвердить в системном окне.",
+                    "Шаблоны: «Сохранить как шаблон» в настройках сборки, затем выберите шаблон при создании новой. Дублирование спрашивает, что копировать: всё, без миров или только моды и настройки.",
+                    "Замок у мода в окне «Моды» — его больше не предлагают обновить, и обновление сборки его не трогает.",
+                    "Откат: перед обновлением модов или сборки старые файлы откладываются. Кнопка «Откатить» в окне модов и в настройках сборки возвращает всё как было (и сам откат тоже можно отменить).",
+                    "«Миры и копии»: поиск и фильтр по сборкам, экспорт мира в .zip, копирование в другую сборку, удаление с копией, управление копиями, импорт мира и выбор числа автокопий.",
+                    "Консоль: «mclo.gs» загружает лог и копирует ссылку, а mclo.gs сразу подсказывает найденные проблемы. «Диагностика» собирает отчёт о системе, Java, сборке, модах и сбоях. Токены и пароли из логов вырезаются.",
+                    "Исправлено: обновлённый в окне «Моды» мод сборки с Modrinth больше не скачивается заново старой версией при запуске."
+                ],
+                en: [
+                    "Instances → Platforms: search and install FTB, Technic and CurseForge modpacks (CurseForge needs your own free API key). “Import pack” takes both .mrpack and CurseForge .zip files.",
+                    "Instance settings → Java and launch commands: a specific Java version or your own java executable, skip global arguments or launcher optimizations, environment variables.",
+                    "Pre-launch and post-exit commands per instance (backups, sync, your own script). Every new command has to be confirmed in a system dialog.",
+                    "Templates: “Save as template” in instance settings, then pick it when creating a new instance. Duplicate now asks what to copy: everything, without worlds, or mods and configs only.",
+                    "Lock a mod in the Mods window — it's no longer offered for updates and modpack updates leave it alone.",
+                    "Rollback: old files are set aside before mod or modpack updates. “Roll back” in the Mods window and in instance settings puts everything back (and the rollback itself can be undone).",
+                    "Worlds and copies: search and filter by instance, export a world to .zip, copy it to another instance, delete with a safety copy, manage copies, import a world and choose how many auto copies to keep.",
+                    "Console: “mclo.gs” uploads the log and copies the link, and mclo.gs points out known problems right away. “Diagnostics” builds a report on your system, Java, instance, mods and crashes. Tokens and passwords are stripped from logs.",
+                    "Fixed: a mod updated in the Mods window of a Modrinth modpack no longer gets its old version downloaded again on launch."
+                ],
+                pl: [
+                    "„Instancje → Platformy”: wyszukiwanie i instalacja paczek FTB, Technic i CurseForge (CurseForge wymaga własnego darmowego klucza API). „Importuj paczkę” przyjmuje i .mrpack, i .zip z CurseForge.",
+                    "Ustawienia instancji → Java i polecenia uruchamiania: konkretna wersja Javy lub własny plik java, bez globalnych argumentów, bez optymalizacji launchera, zmienne środowiskowe.",
+                    "Polecenia przed uruchomieniem i po wyjściu z gry dla każdej instancji (kopia, synchronizacja, własny skrypt). Każde nowe polecenie trzeba potwierdzić w oknie systemowym.",
+                    "Szablony: „Zapisz jako szablon” w ustawieniach instancji, potem wybierz go przy tworzeniu nowej. Duplikowanie pyta, co skopiować: wszystko, bez światów lub tylko mody i konfigurację.",
+                    "Kłódka przy modzie w oknie „Mody” — nie jest już proponowany do aktualizacji, a aktualizacja paczki go nie rusza.",
+                    "Cofanie: przed aktualizacją modów lub paczki stare pliki są odkładane. „Cofnij” w oknie modów i w ustawieniach instancji przywraca wszystko (samo cofnięcie też można odwrócić).",
+                    "„Światy i kopie”: wyszukiwanie i filtr po instancjach, eksport świata do .zip, kopiowanie do innej instancji, usuwanie z kopią, zarządzanie kopiami, import świata i wybór liczby autokopii.",
+                    "Konsola: „mclo.gs” wysyła log i kopiuje link, a mclo.gs od razu wskazuje znane problemy. „Diagnostyka” tworzy raport o systemie, Javie, instancji, modach i awariach. Tokeny i hasła są usuwane z logów.",
+                    "Poprawiono: mod zaktualizowany w oknie „Mody” w paczce z Modrinth nie jest już ponownie pobierany w starej wersji przy uruchomieniu."
+                ]
+            }
+        },
+        {
             id: "4.10.0-badge",
             version: "4.10.0",
             date: "2026-11-29T12:00:00+03:00",

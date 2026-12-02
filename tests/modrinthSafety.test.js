@@ -26,6 +26,8 @@ const context = vm.createContext({
     console
 });
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web/js/RxPacks.js'), 'utf8'), context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'web/js/RxSnapshots.js'), 'utf8') + ';this.RxSnapshots = RxSnapshots; this.RxModLocks = RxModLocks;', context);
+const RxSnapshots = context.RxSnapshots;
 const RxPacks = vm.runInContext('RxPacks', context);
 const valid = {
     name: 'Example', versionId: '1.0', dependencies: {minecraft: '1.20.1'},
@@ -80,8 +82,36 @@ const valid = {
         assert.equal(fs.readFileSync(path.join(pack, 'config', 'settings.txt'), 'utf8'), 'new config');
         assert.equal(fs.readFileSync(path.join(pack, 'saves', 'MyWorld', 'level.dat'), 'utf8'), 'world');
         assert.equal(fs.existsSync(path.join(pack, 'mods', 'old.jar')), false);
-        const backupNames = fs.readdirSync(path.join(pack, 'rx-mod-backups'));
-        assert.ok(backupNames.some(name => fs.existsSync(path.join(pack, 'rx-mod-backups', name, 'mods', 'old.jar'))));
+        // Убранные файлы и старые настройки лежат в снимке; откат возвращает сборку как была
+        const snapshots = RxSnapshots.list(pack);
+        assert.equal(snapshots.length, 1, 'the failed update left no snapshot, the successful one did');
+        assert.equal(snapshots[0].kind, 'pack');
+        assert.ok(fs.existsSync(path.join(snapshots[0].dir, 'files', 'mods', 'old.jar')));
+        assert.ok(snapshots[0].replaced.includes('config/settings.txt'));
+        assert.equal(await RxSnapshots.rollback(pack, snapshots[0].id), true);
+        assert.equal(fs.readFileSync(path.join(pack, 'mods', 'old.jar'), 'utf8'), 'old mod');
+        assert.equal(fs.readFileSync(path.join(pack, 'config', 'settings.txt'), 'utf8'), 'old config');
+        assert.equal(fs.readFileSync(path.join(pack, 'modrinth.index.json'), 'utf8'), 'old index');
+        assert.equal(JSON.parse(fs.readFileSync(path.join(pack, 'manifest.json'))).displayName, 'Existing');
+        assert.equal(fs.readFileSync(path.join(pack, 'saves', 'MyWorld', 'level.dat'), 'utf8'), 'world');
+        // Сам откат тоже можно отменить
+        const undo = RxSnapshots.list(pack);
+        assert.equal(undo.length, 1);
+        assert.equal(undo[0].kind, 'rollback');
+        assert.equal(await RxSnapshots.rollback(pack, undo[0].id), true);
+        assert.equal(fs.readFileSync(path.join(pack, 'config', 'settings.txt'), 'utf8'), 'new config');
+        assert.equal(fs.existsSync(path.join(pack, 'mods', 'old.jar')), false);
+        // Путь из снимка не может выйти за папку сборки
+        assert.throws(() => RxSnapshots.target(pack, '../outside.txt'), /Unsafe/);
+        assert.throws(() => RxSnapshots.target(pack, 'rx-snapshots/x/snapshot.json'), /Unsafe/);
+        // Заблокированный мод: ключ по ID мода, проекту Modrinth или имени файла
+        context.RxModLocks.toggle(pack, {id: 'sodium', project: 'AANobbMI', fileName: 'sodium-0.5.jar.disabled', name: 'Sodium'});
+        assert.equal(context.RxModLocks.isLocked(pack, {fileName: 'sodium-0.5.jar'}), true);
+        assert.equal(context.RxModLocks.isLocked(pack, {id: 'sodium', fileName: 'sodium-0.6.jar'}), true);
+        assert.equal(context.RxModLocks.isLocked(pack, {project: 'AANobbMI'}), true);
+        assert.equal(context.RxModLocks.isLocked(pack, {id: 'lithium', fileName: 'lithium.jar'}), false);
+        assert.equal(context.RxModLocks.projectOfUrl('https://cdn.modrinth.com/data/AANobbMI/versions/x/sodium.jar'), 'AANobbMI');
+        assert.equal(context.RxModLocks.toggle(pack, {id: 'sodium'}), false, 'second toggle unlocks');
         console.log('Modrinth index validation, path checks, successful update and rollback tests passed');
     } finally {
         fs.rmSync(fixture, {recursive: true, force: true});

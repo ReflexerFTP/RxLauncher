@@ -143,8 +143,9 @@ class RxStarter {
         if (this.versionType === "pack") {
             let verSplit = this.versionId.toString().split("-");
             verSplit.shift();
-            let modpackData = RxPacks.getModpackManifest(verSplit.join("-"));
-            RxInstancesUI.markPlayed(verSplit.join("-"));
+            this.packId = verSplit.join("-");
+            let modpackData = RxPacks.getModpackManifest(this.packId);
+            RxInstancesUI.markPlayed(this.packId);
             RxCollector.writeLog(`Starter: Starting pack [data=${JSON.stringify(modpackData)}`);
             this.versionNumber = modpackData.baseVersion.number;
             this.versionId = modpackData.baseVersion.full;
@@ -184,8 +185,12 @@ class RxStarter {
 
         // Получаем версию Java
         RxCollector.writeLog(`Starter: Gathering Java`);
-        const automaticJava = RxConfig.read("autoSelectJava", true) === true;
-        let javaVersion = customJava || await RxJavaManager.gameVersionToJavaVersion(this.versionNumber);
+        // Своя Java сборки: версия (скачается сама) или путь к java.exe
+        const instanceJava = this.packId ? RxInstanceSettings.get(this.packId) : null;
+        const automaticJava = instanceJava?.javaMode === "path" ? false
+            : instanceJava?.javaMode === "version" ? true : RxConfig.read("autoSelectJava", true) === true;
+        let javaVersion = instanceJava?.javaMode === "version" ? instanceJava.javaVersion
+            : customJava || await RxJavaManager.gameVersionToJavaVersion(this.versionNumber);
         if (javaVersion === false) {
             return false;
         }
@@ -196,7 +201,8 @@ class RxStarter {
         if (automaticJava) await RxJavaManager.install(javaVersion, false);
 
         // Установка Java завершена, получаем к ней путь
-        let javaPath = automaticJava ? RxJavaManager.getPath(javaVersion) : RxConfig.read("selectedJava", "");
+        let javaPath = instanceJava?.javaMode === "path" ? instanceJava.javaPath
+            : automaticJava ? RxJavaManager.getPath(javaVersion) : RxConfig.read("selectedJava", "");
         if (!javaPath || !fs.existsSync(javaPath) || !fs.statSync(javaPath).isFile()) {
             RxCollector.writeLog(`Starter: Java installation failed! ${javaPath}`);
             return false;
@@ -204,7 +210,8 @@ class RxStarter {
         RxCollector.writeLog(`Starter: Java installation completed`);
 
         // Получаем конфигурацию
-        let configuration = await RxLaunchConfigurator.createConfigForVersion(this.versionId, javaVersion, this.loaderVersion || "");
+        let configuration = await RxLaunchConfigurator.createConfigForVersion(this.versionId, javaVersion, this.loaderVersion || "",
+            {javaPath, javaMajor: automaticJava ? Number(javaVersion) || 0 : 0, instance: instanceJava});
         if(!configuration){
             RxCollector.writeLog(`Starter: Error happend with launch config!`);
             return false;
@@ -321,6 +328,21 @@ class RxStarter {
             RxCollector.writeLog(`CommandHistory: prepare failed [error=${error?.message || error}]`);
         }
 
+        // Команда сборки перед запуском: ошибка останавливает запуск
+        if (this.packId) {
+            RxFlyout.setText(MESSAGES.instances?.hookRunning || "Выполняется команда сборки…", versionDisplayName);
+            if (!(await RxInstanceSettings.runHook(this, "pre")) || RxStarter.cancelRequested) {
+                RxCollector.writeLog("Starter: Launch stopped by pre-launch command");
+                $("#cancelLaunchButton").hide();
+                RxFlyout.setUIStartMode(false);
+                await RxFlyout.changeMode("idle");
+                RxStarter.finishCancel();
+                RxStarter.updateRunningUI();
+                return false;
+            }
+            RxFlyout.setText(MESSAGES.starter.preparingGame, versionDisplayName);
+        }
+
         this.crashSession = RxCrashAnalyzer.beginSession({gameRoot: this.gameRoot, gameDirectory, versionId: this.versionId});
         this.logSession = RxGameLogs.begin({
             title: versionDisplayName, version: this.versionNumber, loader: RxStarter.loaderTypeToDisplay(this.versionType),
@@ -407,6 +429,11 @@ class RxStarter {
             if (this.versionType === "forgeOptiFine"
                 && !RxStarter.runningList().some(other => other.versionType === "forgeOptiFine" && other.versionNumber === this.versionNumber)) {
                 RxAssets.removeOptiFine(this.versionNumber, this.gameRoot);
+            }
+            // Команда сборки после выхода — в фоне
+            if (this.packId) {
+                this.exitCode = exitCode;
+                RxInstanceSettings.runHook(this, "post").catch(() => {});
             }
             // Копии миров, в которых играли, — в фоне, игра уже закрыта и файлы не заняты
             RxWorldBackups.afterGame(gameDirectory, this.crashSession?.startedAt || Date.now()).catch(error => {

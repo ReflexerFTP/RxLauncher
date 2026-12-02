@@ -518,10 +518,24 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
     let cwd = str_of(&overrides, "cwd").map(PathBuf::from).unwrap_or_else(|| root.clone());
     let mut command = tokio::process::Command::new(&java);
     command.args(&command_args).current_dir(&cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command.envs(launch_env(&config));
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     let child = command.spawn().map_err(|e| BridgeError::new(format!("Cannot start Java: {e}")))?;
     Ok(supervise(app, events, child, game_dir))
+}
+
+// Переменные окружения из настроек сборки. Переменные, которые подсовывают Java свои аргументы или агенты, не принимаются
+pub(crate) fn launch_env(config: &Value) -> Vec<(String, String)> {
+    const BLOCKED: [&str; 6] = ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH", "JAVA_HOME", "PATH"];
+    config.get("env").and_then(Value::as_object).map(|map| map.iter()
+        .filter(|(key, _)| !key.is_empty() && key.len() <= 64
+            && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            && !key.starts_with(|c: char| c.is_ascii_digit())
+            && !BLOCKED.contains(&key.to_ascii_uppercase().as_str()))
+        .filter_map(|(key, value)| value.as_str().filter(|v| v.len() <= 4096 && !v.contains('\0')).map(|v| (key.clone(), v.to_string())))
+        .take(64)
+        .collect()).unwrap_or_default()
 }
 
 // Запущенная игра: вывод — событиями data, по выходу — close, история команд обратно в хранилище, окно лаунчера

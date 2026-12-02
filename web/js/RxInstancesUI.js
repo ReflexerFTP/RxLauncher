@@ -133,7 +133,30 @@ class RxInstancesUI {
         $dialog.find("[data-instance-memory]").val(instance?.memory?.mb || RxMemoryAdvisor.forActiveVersion().mb);
         $dialog.find("[data-instance-java]").val(instance?.javaArgs || "");
         $dialog.find("[data-instance-icon-reset]").prop("hidden", !instance || instance.icon !== "pack");
+        $dialog.find("[data-instance-save-template], [data-instance-rollback]").prop("hidden", !id);
+        // Шаблоны — только при создании
+        $dialog.find("[data-instance-template-row]").prop("hidden", Boolean(id) || !RxTemplates.list().length);
+        RxInstancesUI.fillTemplates("");
+        // Личные настройки: Java, аргументы, окружение, команды
+        const settings = RxInstanceSettings.get(id);
+        $dialog.find("[data-instance-java-mode]").val(settings.javaMode);
+        $dialog.find("[data-instance-java-version]").val(settings.javaVersion);
+        $dialog.find("[data-instance-java-path]").val(settings.javaPath);
+        $dialog.find("[data-instance-global-args]").prop("checked", settings.useGlobalArgs);
+        $dialog.find("[data-instance-optimizations]").prop("checked", settings.optimizations);
+        $dialog.find("[data-instance-env]").val(settings.env);
+        $dialog.find("[data-instance-hook-pre], [data-instance-hook-post]").val("");
+        RxInstancesUI.loadedHooks = {pre: "", post: ""};
+        if (id) RxInstanceSettings.getHooks(id).then(hooks => {
+            if (RxInstancesUI.editingId !== id) return;
+            RxInstancesUI.loadedHooks = hooks;
+            $dialog.find("[data-instance-hook-pre]").val(hooks.pre || "");
+            $dialog.find("[data-instance-hook-post]").val(hooks.post || "");
+            if (hooks.pre || hooks.post) $dialog.find("[data-instance-advanced]").prop("open", true);
+        });
+        $dialog.find("[data-instance-advanced]").prop("open", Boolean(id) && (settings.javaMode !== "auto" || !settings.useGlobalArgs || !settings.optimizations || Boolean(settings.env)));
         RxInstancesUI.syncMemoryField();
+        RxInstancesUI.syncJavaFields();
         $dialog.prop("hidden", false);
         setTimeout(() => $dialog.find("[data-instance-name]").trigger("focus"), 50);
     };
@@ -143,12 +166,75 @@ class RxInstancesUI {
         $("#modal-instances [data-instance-dialog]").prop("hidden", true);
     };
 
+    static loadedHooks = {pre: "", post: ""};
+
+    static fillTemplates = (selected) => {
+        const templates = RxTemplates.list();
+        const esc = RxInstancesUI.escape;
+        $("#modal-instances [data-instance-template]").html([`<option value="">${esc(MESSAGES.instances.templateNone)}</option>`,
+            ...templates.map(item => `<option value="${esc(item.id)}">${esc(item.name)}</option>`)].join("")).val(selected);
+        $("#modal-instances [data-instance-template-delete]").prop("hidden", !selected);
+    };
+
+    // Выбрали шаблон — подставляем его версию, память и аргументы
+    static applyTemplate = (templateId) => {
+        const $dialog = $("#modal-instances [data-instance-dialog]");
+        $dialog.find("[data-instance-template-delete]").prop("hidden", !templateId);
+        const template = templateId ? RxTemplates.get(templateId) : null;
+        if (!template) return;
+        if (!$dialog.find("[data-instance-name]").val()) $dialog.find("[data-instance-name]").val(template.name);
+        if (template.baseVersion?.full) RxInstancesUI.fillVersions(template.baseVersion.full);
+        if (template.memory?.mode) $dialog.find("[data-instance-memory-mode]").val(template.memory.mode);
+        if (template.memory?.mb) $dialog.find("[data-instance-memory]").val(template.memory.mb);
+        $dialog.find("[data-instance-java]").val(template.javaArgs || "");
+        const settings = {...RxInstanceSettings.DEFAULTS, ...(template.settings || {})};
+        $dialog.find("[data-instance-java-mode]").val(settings.javaMode);
+        $dialog.find("[data-instance-java-version]").val(settings.javaVersion);
+        $dialog.find("[data-instance-java-path]").val(settings.javaPath);
+        $dialog.find("[data-instance-global-args]").prop("checked", settings.useGlobalArgs !== false);
+        $dialog.find("[data-instance-optimizations]").prop("checked", settings.optimizations !== false);
+        $dialog.find("[data-instance-env]").val(settings.env || "");
+        RxInstancesUI.syncMemoryField();
+        RxInstancesUI.syncJavaFields();
+    };
+
+    static deleteTemplate = async () => {
+        const id = String($("#modal-instances [data-instance-template]").val() || "");
+        const template = id ? RxTemplates.get(id) : null;
+        if (!template) return;
+        const confirmed = await RxDialog.confirm({icon: "delete", title: MESSAGES.instances.templateDeleteTitle.replace("{0}", template.name), confirmText: MESSAGES.instances.delete, danger: true});
+        if (!confirmed) return;
+        await RxTemplates.remove(id);
+        RxInstancesUI.fillTemplates("");
+        $("#modal-instances [data-instance-template-row]").prop("hidden", !RxTemplates.list().length);
+        RxToasts.create(MESSAGES.instances.templateDeleted, "delete", template.name);
+    };
+
+    static syncJavaFields = () => {
+        const $dialog = $("#modal-instances [data-instance-dialog]");
+        const mode = $dialog.find("[data-instance-java-mode]").val();
+        $dialog.find("[data-instance-java-version-row]").prop("hidden", mode !== "version");
+        $dialog.find("[data-instance-java-path-row]").prop("hidden", mode !== "path");
+    };
+
+    static browseJava = async () => {
+        const result = await ipcRenderer.invoke("open-dialog", {
+            properties: ["openFile", "dontAddToRecent"],
+            filters: process.platform === "win32" ? [{name: "Java", extensions: ["exe"]}] : []
+        });
+        if (!Array.isArray(result) || !result[0]) return;
+        if (!/^javaw?(\.exe)?$/i.test(path.basename(result[0]))) {
+            return RxToasts.create(MESSAGES.instances.javaNotJava, "warning", path.basename(result[0]), "warning");
+        }
+        $("#modal-instances [data-instance-java-path]").val(result[0]);
+    };
+
     static syncMemoryField = () => {
         const manual = $("#modal-instances [data-instance-memory-mode]").val() === "manual";
         $("#modal-instances [data-instance-memory-row]").toggleClass("disabled", !manual).find("input").prop("disabled", !manual);
     };
 
-    static save = () => {
+    static save = async () => {
         const $dialog = $("#modal-instances [data-instance-dialog]");
         const name = String($dialog.find("[data-instance-name]").val() || "").trim().slice(0, 48);
         const versionId = String($dialog.find("[data-instance-version]").val() || "");
@@ -157,6 +243,20 @@ class RxInstancesUI {
         const parsed = RxVersionsManager.parseVersionID(versionId);
         const memoryMode = $dialog.find("[data-instance-memory-mode]").val();
         const memoryMb = Math.max(1024, Math.min(65536, Math.round(Number($dialog.find("[data-instance-memory]").val()) / 256) * 256 || 4096));
+        const javaMode = String($dialog.find("[data-instance-java-mode]").val() || "auto");
+        const javaPath = String($dialog.find("[data-instance-java-path]").val() || "");
+        if (javaMode === "path" && !javaPath) return RxToasts.create(MESSAGES.instances.javaNeedPath, "coffee", "", "warning");
+        const settings = {
+            javaMode, javaPath,
+            javaVersion: String($dialog.find("[data-instance-java-version]").val() || "21"),
+            useGlobalArgs: $dialog.find("[data-instance-global-args]").is(":checked"),
+            optimizations: $dialog.find("[data-instance-optimizations]").is(":checked"),
+            env: String($dialog.find("[data-instance-env]").val() || "")
+        };
+        const hooks = {
+            pre: String($dialog.find("[data-instance-hook-pre]").val() || "").replace(/[\r\n]+/g, " ").trim(),
+            post: String($dialog.find("[data-instance-hook-post]").val() || "").replace(/[\r\n]+/g, " ").trim()
+        };
         const fields = {
             displayName: name,
             baseVersion: {full: versionId, type: parsed.type, number: parsed.name},
@@ -164,22 +264,107 @@ class RxInstancesUI {
             javaArgs: String($dialog.find("[data-instance-java]").val() || "").trim().slice(0, 1000)
         };
 
-        if (RxInstancesUI.editingId) {
-            const id = RxInstancesUI.editingId;
+        const templateId = RxInstancesUI.editingId ? "" : String($dialog.find("[data-instance-template]").val() || "");
+        let id = RxInstancesUI.editingId;
+        if (id) {
             const previous = RxPacks.getModpackManifest(id);
             if (previous.baseVersion?.full === versionId && previous.baseVersion.loaderVersion) fields.baseVersion.loaderVersion = previous.baseVersion.loaderVersion;
             RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), ...fields});
+            RxInstanceSettings.set(id, settings);
             RxToasts.create(MESSAGES.instances.saved, "check", name, "success");
         } else {
-            const id = RxInstancesUI.uniqueId(name);
+            id = RxInstancesUI.uniqueId(name);
             ["mods", "config", "resourcepacks", "shaderpacks", "saves"].forEach(dir => fs.mkdirSync(path.join(RxInstancesUI.dirFor(id), dir), {recursive: true}));
-            RxPacks.writeModpackManifest(id, {id, uuid: crypto.randomUUID(), created: Date.now(), files: [], icon: false, ...fields});
+            if (templateId) {
+                try {
+                    await RxTemplates.createInstance(templateId, id, fields);
+                } catch (error) {
+                    RxCollector.writeLog(`Templates: Create failed [template=${templateId}] [error=${error}]`);
+                    return RxToasts.create(MESSAGES.instances.templateFailed, "error", error.message, "error");
+                }
+            } else {
+                RxPacks.writeModpackManifest(id, {id, uuid: crypto.randomUUID(), created: Date.now(), files: [], icon: false, ...fields});
+            }
+            RxInstanceSettings.set(id, settings);
             RxVersionsManager.setActiveVersion(`pack-${id}`);
             RxToasts.create(MESSAGES.instances.created, "add_circle", name, "success");
+        }
+        // Команды — через ядро: новые оно сохранит только после подтверждения в системном окне
+        if (hooks.pre !== (RxInstancesUI.loadedHooks.pre || "") || hooks.post !== (RxInstancesUI.loadedHooks.post || "")) {
+            try {
+                const result = await RxInstanceSettings.saveHooks(id, hooks.pre, hooks.post);
+                if (!result?.saved) RxToasts.create(MESSAGES.instances.hooksNotSaved, "terminal", "", "warning");
+            } catch (error) {
+                RxToasts.create(MESSAGES.instances.hooksNotSaved, "terminal", error.message, "error");
+            }
         }
         RxInstancesUI.closeDialog();
         RxInstancesUI.render();
         RxVersionsUI.loadVersions();
+    };
+
+    static saveTemplate = async () => {
+        const id = RxInstancesUI.editingId;
+        const manifest = id ? RxPacks.getModpackManifest(id) : null;
+        if (!manifest) return;
+        const name = await RxDialog.prompt({icon: "bookmark_add", title: MESSAGES.instances.saveTemplate, text: MESSAGES.instances.templateHint,
+            value: manifest.displayName, confirmText: MESSAGES.instances.save});
+        if (!name) return;
+        try {
+            await RxTemplates.saveFromInstance(id, name.slice(0, 48));
+            RxToasts.create(MESSAGES.instances.templateSaved, "bookmark_added", name, "success");
+        } catch (error) {
+            RxCollector.writeLog(`Templates: Save failed [pack=${id}] [error=${error}]`);
+            RxToasts.create(MESSAGES.instances.templateFailed, "error", error.message, "error");
+        }
+    };
+
+    static rollback = async () => {
+        const id = RxInstancesUI.editingId;
+        if (!id) return;
+        const manifest = RxPacks.getModpackManifest(id);
+        RxInstancesUI.closeDialog();
+        await RxSnapshots.openFor(RxInstancesUI.dirFor(id), manifest?.displayName || id, () => {
+            RxCatalog.updateCache.delete(id);
+            RxInstancesUI.render();
+            RxVersionsUI.loadVersions();
+        });
+    };
+
+    // Копия сборки: целиком, без миров или только моды и настройки
+    static duplicate = async (id, instance) => {
+        const mode = await RxDialog.choose({
+            icon: "content_copy", title: MESSAGES.instances.cloneTitle, text: instance.displayName,
+            choices: [
+                {value: "full", icon: "select_all", title: MESSAGES.instances.cloneFull, text: MESSAGES.instances.cloneFullText},
+                {value: "noworlds", icon: "public_off", title: MESSAGES.instances.cloneNoWorlds, text: MESSAGES.instances.cloneNoWorldsText},
+                {value: "light", icon: "extension", title: MESSAGES.instances.cloneLight, text: MESSAGES.instances.cloneLightText}
+            ]
+        });
+        if (!mode) return;
+        const skip = new Set(["rx-snapshots", "rx-mod-backups"]);
+        if (mode !== "full") skip.add("saves");
+        if (mode === "light") ["screenshots", "logs", "crash-reports", "backups", "command_history.txt", "servers.dat"].forEach(name => skip.add(name));
+        const name = `${instance.displayName} (${MESSAGES.instances.copySuffix})`.slice(0, 48);
+        const newId = RxInstancesUI.uniqueId(name);
+        const source = RxInstancesUI.dirFor(id);
+        RxToasts.create(MESSAGES.instances.cloning, "content_copy", name, 2500);
+        try {
+            await fsExtra.copy(source, RxInstancesUI.dirFor(newId), {filter: item => {
+                const relative = path.relative(source, item);
+                return !relative || (!skip.has(relative.split(path.sep)[0].toLowerCase()) && !fs.lstatSync(item).isSymbolicLink());
+            }});
+            if (mode !== "full") fs.mkdirSync(path.join(RxInstancesUI.dirFor(newId), "saves"), {recursive: true});
+            RxPacks.writeModpackManifest(newId, {...instance, id: newId, uuid: crypto.randomUUID(), displayName: name, created: Date.now(), lastPlayed: 0});
+            RxInstanceSettings.copy(id, newId);
+        } catch (error) {
+            RxCollector.writeLog(`Instances: Clone failed [pack=${id}] [error=${error}]`);
+            await fsPromises.rm(RxInstancesUI.dirFor(newId), {recursive: true, force: true}).catch(() => {});
+            return RxToasts.create(MESSAGES.instances.cloneFailed, "error", error.message, "error");
+        }
+        RxToasts.create(MESSAGES.instances.duplicated, "content_copy", name, "success");
+        RxVersionsUI.loadVersions();
+        RxInstancesUI.render();
     };
 
     static changeIcon = async () => {
@@ -222,15 +407,8 @@ class RxInstancesUI {
             case "update":
                 $button.prop("disabled", true);
                 return RxCatalog.updatePack(id);
-            case "duplicate": {
-                const name = `${instance.displayName} (${MESSAGES.instances.copySuffix})`.slice(0, 48);
-                const newId = RxInstancesUI.uniqueId(name);
-                await fsPromises.cp(RxInstancesUI.dirFor(id), RxInstancesUI.dirFor(newId), {recursive: true});
-                RxPacks.writeModpackManifest(newId, {...instance, id: newId, uuid: crypto.randomUUID(), displayName: name, created: Date.now(), lastPlayed: 0});
-                RxToasts.create(MESSAGES.instances.duplicated, "content_copy", name, "success");
-                RxVersionsUI.loadVersions();
-                return RxInstancesUI.render();
-            }
+            case "duplicate":
+                return RxInstancesUI.duplicate(id, instance);
             case "delete": {
                 // Второе нажатие подтверждает
                 if (!$button.hasClass("confirm")) {
@@ -241,6 +419,8 @@ class RxInstancesUI {
                 const ok = await ipcRenderer.invoke("trash-instance-folder", {root: GAME_DATA, id}).catch(() => false);
                 if (!ok) return RxToasts.create(MESSAGES.instances.deleteFailed, "error", instance.displayName, "error");
                 if (RxVersionsManager.getActiveVersion() === `pack-${id}`) RxConfig.write("activeVersion", "none");
+                RxInstanceSettings.remove(id);
+                RxInstanceSettings.bridge().value("hooks.forget", {id}).catch(() => {});
                 RxToasts.create(MESSAGES.instances.deleted, "delete", instance.displayName);
                 RxVersionsUI.loadVersions();
                 return RxInstancesUI.render();
@@ -248,8 +428,37 @@ class RxInstancesUI {
         }
     };
 
+    // Импорт файла сборки: .mrpack (Modrinth) или .zip (CurseForge)
     static importMrpack = async () => {
-        const imported = await RxPacks.importModrinthPackDialog();
+        const result = await ipcRenderer.invoke("open-dialog", {
+            properties: ["dontAddToRecent"],
+            filters: [{name: "Modrinth / CurseForge", extensions: ["mrpack", "zip"]}]
+        });
+        if (!Array.isArray(result) || !result[0]) return;
+        let imported = false;
+        if (/\.zip$/i.test(result[0])) {
+            const status = await ipcRenderer.invoke("curseforge-key-status");
+            if (!status?.configured) {
+                RxToasts.create(MESSAGES.platforms?.keyTitle || "Нужен ключ CurseForge API", "key", MESSAGES.platforms?.keyImport || "", "warning");
+                RxWorldsUI.setView("platforms");
+                return RxPlatforms.setProvider("curseforge");
+            }
+            RxToasts.create(MESSAGES.packs.importing, "publish", path.parse(result[0]).name, 2500);
+            try {
+                const before = new Set(RxPacks.getPacksList());
+                imported = await RxCurseForge.importModpack(result[0], {name: path.parse(result[0]).name}, {displayName: ""});
+                const id = RxPacks.getPacksList().find(item => !before.has(item));
+                if (id) await RxPacks.verifyAndInstall(id);
+                RxToasts.create(MESSAGES.packs.imported, "check", path.parse(result[0]).name, "success");
+            } catch (error) {
+                RxCollector.writeLog(`Instances: CurseForge import failed [file=${result[0]}] [error=${error}]`);
+                RxToasts.create(MESSAGES.packs.importFailed, "error", error.message, "error");
+            } finally {
+                await RxFlyout.changeMode("idle").catch(() => {});
+            }
+        } else {
+            imported = await RxPacks.importModrinthPack(result[0]);
+        }
         if (imported) {
             RxVersionsUI.loadVersions();
             RxInstancesUI.render();
@@ -294,6 +503,12 @@ class RxInstancesUI {
         $modal.on("click", "[data-instance-icon]", () => RxInstancesUI.changeIcon());
         $modal.on("click", "[data-instance-icon-reset]", () => RxInstancesUI.resetIcon());
         $modal.on("change", "[data-instance-memory-mode]", () => RxInstancesUI.syncMemoryField());
+        $modal.on("change", "[data-instance-java-mode]", () => RxInstancesUI.syncJavaFields());
+        $modal.on("change", "[data-instance-template]", function () { RxInstancesUI.applyTemplate(String($(this).val() || "")); });
+        $modal.on("click", "[data-instance-template-delete]", () => RxInstancesUI.deleteTemplate());
+        $modal.on("click", "[data-instance-java-browse]", () => RxInstancesUI.browseJava());
+        $modal.on("click", "[data-instance-save-template]", () => RxInstancesUI.saveTemplate());
+        $modal.on("click", "[data-instance-rollback]", () => RxInstancesUI.rollback());
         $modal.on("keydown", "[data-instance-name]", (e) => { if (e.key === "Enter") RxInstancesUI.save(); });
         $modal.find("[data-instance-dialog]").on("click", (e) => { if (e.target === e.currentTarget) RxInstancesUI.closeDialog(); });
         window.addEventListener("keydown", (e) => {

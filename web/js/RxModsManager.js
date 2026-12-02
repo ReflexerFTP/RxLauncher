@@ -4,6 +4,8 @@ class RxModsManager {
     static metaGeneration = 0;
     static index = null;
     static SORT_KEY = "modsSort";
+    static locks = [];
+    static locksRoot = "";
 
     static message = (key, fallback) => MESSAGES.mods?.[key] || fallback;
 
@@ -218,7 +220,7 @@ class RxModsManager {
         const status = RxModsManager.statusFor(file);
         const expanded = RxModsManager.expanded.has(file.fileName);
         const $row = $("<article>")
-            .addClass(`mods-row${file.enabled ? "" : " disabled"}${file.valid ? "" : " invalid"}${expanded ? " expanded" : ""}`)
+            .addClass(`mods-row${file.enabled ? "" : " disabled"}${file.valid ? "" : " invalid"}${expanded ? " expanded" : ""}${RxModsManager.isLocked(file) ? " locked" : ""}`)
             .attr("data-mod-file", file.fileName);
 
         const $icon = $("<div>").addClass("mods-row-icon");
@@ -244,6 +246,11 @@ class RxModsManager {
         $actions.append($("<button>").addClass("mods-row-info").attr("title", RxModsManager.message("info", "Подробнее"))
             .append($("<span>").addClass("material-symbols-outlined").text(expanded ? "expand_less" : "info"))
             .on("click", () => RxModsManager.toggleInfo(file.fileName)));
+        const locked = RxModsManager.isLocked(file);
+        $actions.append($("<button>").addClass(`mods-row-lock${locked ? " active" : ""}`)
+            .attr("title", locked ? RxModsManager.message("unlockUpdates", "Разрешить обновления") : RxModsManager.message("lockUpdates", "Не обновлять этот мод"))
+            .append($("<span>").addClass("material-symbols-outlined").text(locked ? "lock" : "lock_open"))
+            .on("click", () => RxModsManager.toggleLock(file)));
         $actions.append($("<button>").attr("title", file.enabled ? disabledText : enabledText)
             .append($("<span>").addClass("material-symbols-outlined").text(file.enabled ? "pause" : "play_arrow"))
             .prop("disabled", !file.valid)
@@ -391,6 +398,44 @@ class RxModsManager {
         return true;
     };
 
+    // ---------- блокировка обновлений ----------
+    static lockKey = (file) => {
+        const context = RxModsManager.getContext();
+        let project = "";
+        if (typeof RxModrinthCatalog !== "undefined") {
+            for (const [id, item] of RxModrinthCatalog.installed) if (path.resolve(item.file) === path.resolve(file.fullPath)) project = id;
+        }
+        return {gameRoot: context?.gameRoot, mod: {id: file.meta?.id || "", project, fileName: file.fileName, name: file.meta?.name || file.title}};
+    };
+
+    static isLocked = (file) => {
+        const {gameRoot, mod} = RxModsManager.lockKey(file);
+        if (!gameRoot) return false;
+        RxModsManager.locks = RxModsManager.locksRoot === gameRoot ? RxModsManager.locks : RxModLocks.read(gameRoot);
+        RxModsManager.locksRoot = gameRoot;
+        return RxModLocks.isLocked(gameRoot, mod, RxModsManager.locks);
+    };
+
+    static toggleLock = (file) => {
+        const {gameRoot, mod} = RxModsManager.lockKey(file);
+        if (!gameRoot) return false;
+        const locked = RxModLocks.toggle(gameRoot, mod);
+        RxModsManager.locksRoot = "";
+        RxModsManager.updateRow(file);
+        RxToasts.create(locked ? RxModsManager.message("locked", "Мод не будет обновляться") : RxModsManager.message("unlocked", "Обновления мода снова разрешены"),
+            locked ? "lock" : "lock_open", mod.name);
+        return locked;
+    };
+
+    static rollback = () => {
+        const context = RxModsManager.getContext();
+        if (!context) return false;
+        return RxSnapshots.openFor(context.gameRoot, context.displayName, () => {
+            if (typeof RxModrinthCatalog !== "undefined") RxModrinthCatalog.installedKey = "";
+            RxModsManager.refresh();
+        });
+    };
+
     static remove = fileName => RxModsManager.removeFiles([fileName], false);
 
     static removeAll = () => {
@@ -517,6 +562,7 @@ class RxModsManager {
             const action = $(this).data("mods-action");
             if (action === "add") RxModsManager.add();
             if (action === "backup") RxModsManager.backup();
+            if (action === "rollback") RxModsManager.rollback();
             if (action === "folder") RxModsManager.openFolder();
             if (action === "stealer-scan") RxModScan.showReport();
             if (action === "delete-all") RxModsManager.removeAll();

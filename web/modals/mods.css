@@ -121,7 +121,7 @@
 .mods-list-head,
 .mods-row {
     display: grid;
-    grid-template-columns: minmax(210px, 1.5fr) minmax(175px, 1fr) 110px 126px;
+    grid-template-columns: minmax(210px, 1.5fr) minmax(175px, 1fr) 110px 166px;
     gap: 12px;
     align-items: center;
 }
@@ -462,5 +462,10 @@
 @media (max-width: 1100px) {
     .mods-toolbar button span:not(.material-symbols-outlined) { display: none; }
     .mods-toolbar button { min-width: 44px; width: 44px; padding: 0 !important; justify-content: center; }
-    .mods-list-head, .mods-row { grid-template-columns: minmax(190px, 1fr) minmax(130px, .7fr) 98px 90px; }
+    .mods-list-head, .mods-row { grid-template-columns: minmax(190px, 1fr) minmax(130px, .7fr) 98px 130px; }
 }
+
+/* Блокировка обновлений мода */
+.mods-row-actions .mods-row-lock { color: var(--text-sub); opacity: .55; }
+.mods-row-actions .mods-row-lock:hover { opacity: 1; }
+.mods-row-actions .mods-row-lock.active { opacity: 1; color: var(--theme-primary); }

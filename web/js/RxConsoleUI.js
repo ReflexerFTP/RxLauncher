@@ -279,6 +279,11 @@ class RxConsoleUI {
             if (action === "copy") RxConsoleUI.copy();
             if (action === "clear") RxConsoleUI.clear();
             if (action === "folder") RxConsoleUI.openDirectory();
+            if (action === "diagnostics") RxDiagnostics.open();
+            if (action === "mclogs") {
+                const id = RxConsoleUI.current();
+                RxDiagnostics.share(id === "launcher" ? String(LAST_LOG || "") : RxGameLogs.read(id), RxConsoleUI.currentSession()?.title || "");
+            }
             if (action === "stop") RxStarter.killPid($(this).attr("data-pid"));
             if (action === "follow") {
                 RxConsoleUI.follow = !RxConsoleUI.follow;

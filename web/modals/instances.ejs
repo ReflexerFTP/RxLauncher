@@ -19,6 +19,10 @@
             <span class="material-symbols-outlined">add</span>
             <span>{{instances.create}}</span>
         </button>
+        <button class="transparent" data-worlds-import data-inst-only="worlds" hidden>
+            <span class="material-symbols-outlined">unarchive</span>
+            <span>{{worlds.import}}</span>
+        </button>
         <button class="transparent" data-worlds-folder data-inst-only="worlds" hidden>
             <span class="material-symbols-outlined">folder_open</span>
             <span>{{worlds.openBackups}}</span>
@@ -28,11 +32,51 @@
     <nav class="mods-tabs">
         <button type="button" class="mods-tab active" data-inst-view-tab="instances"><span class="material-symbols-outlined">stacks</span><span>{{instances.title}}</span></button>
         <button type="button" class="mods-tab" data-inst-view-tab="worlds"><span class="material-symbols-outlined">public</span><span>{{worlds.tab}}</span></button>
+        <button type="button" class="mods-tab" data-inst-view-tab="platforms"><span class="material-symbols-outlined">hub</span><span>{{platforms.tab}}</span></button>
     </nav>
+
+    <!-- Сборки с FTB, Technic и CurseForge -->
+    <div class="inst-scroll" data-inst-view="platforms" hidden>
+        <div class="worlds-toolbar">
+            <div class="plat-providers">
+                <button type="button" class="active" data-platform-provider="ftb">FTB</button>
+                <button type="button" data-platform-provider="technic">Technic</button>
+                <button type="button" data-platform-provider="curseforge">CurseForge</button>
+            </div>
+            <label class="worlds-search">
+                <span class="material-symbols-outlined">search</span>
+                <input type="text" data-platforms-search placeholder="{{platforms.search}}"/>
+            </label>
+        </div>
+        <div class="plat-key" data-platforms-key hidden>
+            <input type="password" spellcheck="false" autocomplete="off" data-platforms-key-input placeholder="{{platforms.keyPlaceholder}}"/>
+            <button type="button" data-platforms-key-save><span class="material-symbols-outlined">key</span><span>{{platforms.keySave}}</span></button>
+            <button type="button" class="transparent" data-platforms-key-link><span class="material-symbols-outlined">open_in_new</span><span>console.curseforge.com</span></button>
+        </div>
+        <div class="plat-status" data-platforms-status hidden></div>
+        <div class="inst-grid" data-platforms-grid></div>
+    </div>
 
     <!-- Миры всех сборок и их резервные копии -->
     <div class="inst-scroll" data-inst-view="worlds" hidden>
         <p class="inst-hint">{{worlds.hint}}</p>
+        <div class="worlds-toolbar">
+            <label class="worlds-search">
+                <span class="material-symbols-outlined">search</span>
+                <input type="text" data-worlds-search placeholder="{{worlds.search}}"/>
+            </label>
+            <select data-worlds-location></select>
+            <label class="worlds-keep" title="{{worlds.keepHint}}">
+                <span class="material-symbols-outlined">schedule</span>
+                <select data-worlds-keep>
+                    <option value="3">{{worlds.keep3}}</option>
+                    <option value="5">{{worlds.keep5}}</option>
+                    <option value="10">{{worlds.keep10}}</option>
+                    <option value="20">{{worlds.keep20}}</option>
+                </select>
+            </label>
+            <span class="worlds-usage" data-worlds-usage></span>
+        </div>
         <div class="worlds-list" data-worlds-list></div>
         <div class="inst-empty" data-worlds-empty hidden>
             <span class="material-symbols-outlined">public</span>
@@ -60,6 +104,14 @@
     <div class="inst-dialog-backdrop" data-instance-dialog hidden>
         <div class="inst-dialog" role="dialog">
             <h2 data-dialog-title>{{instances.createTitle}}</h2>
+
+            <div class="inst-field" data-instance-template-row>
+                <span>{{instances.template}}</span>
+                <div class="inst-template-pick">
+                    <select data-instance-template></select>
+                    <button type="button" class="transparent" data-instance-template-delete title="{{instances.templateDelete}}" hidden><span class="material-symbols-outlined">delete</span></button>
+                </div>
+            </div>
 
             <label class="inst-field">
                 <span>{{instances.name}}</span>
@@ -91,6 +143,58 @@
                 <input type="text" data-instance-java placeholder="-XX:+UseZGC"/>
             </label>
 
+            <details class="inst-advanced" data-instance-advanced>
+                <summary><span class="material-symbols-outlined">tune</span><span>{{instances.advanced}}</span></summary>
+                <div class="inst-field-row">
+                    <label class="inst-field">
+                        <span>{{instances.javaRuntime}}</span>
+                        <select data-instance-java-mode>
+                            <option value="auto">{{instances.javaAuto}}</option>
+                            <option value="version">{{instances.javaVersionMode}}</option>
+                            <option value="path">{{instances.javaPathMode}}</option>
+                        </select>
+                    </label>
+                    <label class="inst-field" data-instance-java-version-row>
+                        <span>{{instances.javaVersion}}</span>
+                        <select data-instance-java-version>
+                            <option value="8">Java 8</option>
+                            <option value="11">Java 11</option>
+                            <option value="17">Java 17</option>
+                            <option value="21">Java 21</option>
+                            <option value="25">Java 25</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="inst-field" data-instance-java-path-row>
+                    <span>{{instances.javaPath}}</span>
+                    <div class="inst-template-pick">
+                        <input type="text" readonly data-instance-java-path placeholder="java.exe"/>
+                        <button type="button" class="transparent" data-instance-java-browse title="{{instances.javaBrowse}}"><span class="material-symbols-outlined">folder_open</span></button>
+                    </div>
+                </div>
+                <label class="inst-check">
+                    <span class="switch"><input type="checkbox" data-instance-global-args checked><span class="inner"></span></span>
+                    <span><b>{{instances.globalArgs}}</b><small>{{instances.globalArgsHint}}</small></span>
+                </label>
+                <label class="inst-check">
+                    <span class="switch"><input type="checkbox" data-instance-optimizations checked><span class="inner"></span></span>
+                    <span><b>{{instances.optimizations}}</b><small>{{instances.optimizationsHint}}</small></span>
+                </label>
+                <label class="inst-field">
+                    <span>{{instances.env}}</span>
+                    <textarea rows="2" spellcheck="false" data-instance-env placeholder="MESA_GL_VERSION_OVERRIDE=4.5"></textarea>
+                </label>
+                <label class="inst-field">
+                    <span>{{instances.hookPre}}</span>
+                    <input type="text" spellcheck="false" maxlength="2000" data-instance-hook-pre placeholder="backup.bat"/>
+                </label>
+                <label class="inst-field">
+                    <span>{{instances.hookPost}}</span>
+                    <input type="text" spellcheck="false" maxlength="2000" data-instance-hook-post/>
+                </label>
+                <p class="inst-hint-small">{{instances.hooksHint}}</p>
+            </details>
+
             <div class="inst-dialog-icon">
                 <button type="button" class="transparent" data-instance-icon>
                     <span class="material-symbols-outlined">image</span>
@@ -99,6 +203,14 @@
                 <button type="button" class="transparent" data-instance-icon-reset hidden>
                     <span class="material-symbols-outlined">restart_alt</span>
                     <span>{{instances.resetIcon}}</span>
+                </button>
+                <button type="button" class="transparent" data-instance-save-template hidden>
+                    <span class="material-symbols-outlined">bookmark_add</span>
+                    <span>{{instances.saveTemplate}}</span>
+                </button>
+                <button type="button" class="transparent" data-instance-rollback hidden>
+                    <span class="material-symbols-outlined">history</span>
+                    <span>{{snapshots.rollback}}</span>
                 </button>
             </div>
 

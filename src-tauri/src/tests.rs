@@ -417,3 +417,10 @@ fn media_sources_and_priority() {
     assert!(priority("spotify") > priority("soundcloud") && priority("soundcloud") > priority("youtube-music"));
     assert_eq!(priority("youtube-music"), priority("yandex-music"));
 }
+
+#[test]
+fn launch_env_drops_java_injection() {
+    let config = json!({"env": {"MESA_GL_VERSION_OVERRIDE": "4.5", "JAVA_TOOL_OPTIONS": "-javaagent:x.jar", "_java_options": "-Dx", "1BAD": "x", "BAD-NAME": "x", "PATH": "C:\evil"}});
+    let env = crate::game::launch_env(&config);
+    assert_eq!(env, vec![("MESA_GL_VERSION_OVERRIDE".to_string(), "4.5".to_string())]);
+}
