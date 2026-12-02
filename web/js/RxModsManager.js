@@ -132,6 +132,7 @@ class RxModsManager {
     };
 
     static refresh = () => {
+        RxModsManager.rows.clear();
         const context = RxModsManager.getContext();
         // Замки обновлений этой папки — один раз на обновление списка
         RxModsManager.locksRoot = context ? context.gameRoot : "";
@@ -186,7 +187,7 @@ class RxModsManager {
         files.forEach(file => {
             file.compat = file.valid && file.meta ? RxModMeta.evaluate(file, RxModsManager.index, target) : null;
         });
-        if (RxModsManager.getSort() === "problems") RxModsManager.render();
+        if (RxModsManager.getSort() === "problems" || String($("#modal-mods [data-mods-search]").val() || "").trim()) RxModsManager.render();
         else files.forEach(file => RxModsManager.updateRow(file));
         RxModsManager.loadVerified(generation);
         return true;
@@ -311,6 +312,7 @@ class RxModsManager {
     // Строки, у которых появились метаданные или совместимость, заменяются пачкой раз в кадр:
     // замена по одной на 200 модах давала 200 полных пересчётов раскладки окна (~50 мс каждый)
     static pendingRows = new Map();
+    static rows = new Map();
     static rowsFrame = 0;
 
     static updateRow = (file, now = false) => {
@@ -326,10 +328,14 @@ class RxModsManager {
         const pending = [...RxModsManager.pendingRows.values()];
         RxModsManager.pendingRows.clear();
         if (!list || !pending.length) return;
-        const rows = new Map([...list.children].map(row => [row.getAttribute("data-mod-file"), row]));
         pending.forEach(file => {
-            const old = rows.get(file.fileName);
-            if (old) old.replaceWith(RxModsManager.buildRow(file)[0]);
+            const old = RxModsManager.rows.get(file.fileName);
+            RxModsManager.rows.delete(file.fileName);
+            if (old?.parentNode === list) {
+                const node = RxModsManager.buildRow(file)[0];
+                RxModsManager.rows.set(file.fileName, node);
+                old.replaceWith(node);
+            }
         });
     };
 
@@ -343,15 +349,20 @@ class RxModsManager {
     static render = () => {
         const context = RxModsManager.getContext();
         if (!context) return false;
+        RxModsManager.pendingRows.forEach(file => RxModsManager.rows.delete(file.fileName));
         RxModsManager.pendingRows.clear();
         const query = String($("#modal-mods [data-mods-search]").val() || "").trim().toLowerCase();
-        const $list = $("#modal-mods [data-mods-list]").empty();
+        const list = document.querySelector("#modal-mods [data-mods-list]");
+        if (!list) return false;
         // Все строки — одним фрагментом, одна вставка в документ
         const fragment = document.createDocumentFragment();
         RxModsManager.sortFiles(RxModsManager.files, RxModsManager.getSort())
             .filter(file => !query || `${file.title} ${file.fileName} ${file.meta?.name || ""} ${file.meta?.id || ""}`.toLowerCase().includes(query))
-            .forEach(file => fragment.appendChild(RxModsManager.buildRow(file)[0]));
-        $list[0]?.appendChild(fragment);
+            .forEach(file => {
+                if (!RxModsManager.rows.has(file.fileName)) RxModsManager.rows.set(file.fileName, RxModsManager.buildRow(file)[0]);
+                fragment.appendChild(RxModsManager.rows.get(file.fileName));
+            });
+        list.replaceChildren(fragment);
         return true;
     };
 

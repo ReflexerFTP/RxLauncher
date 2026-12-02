@@ -5,7 +5,7 @@ class RxConsoleUI {
     static maxLines = 5000;
     static follow = true;
     static initialized = false;
-    static pending = [];
+    static nodes = new Map();
     static frame = 0;
     static source = "auto"; // auto | launcher | id запуска игры
     static sort = "new";
@@ -63,7 +63,6 @@ class RxConsoleUI {
         if (RxConsoleUI.lines.length > RxConsoleUI.maxLines * 1.25) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
 
         if (!RxModals.isModalShown("console") || document.hidden) return true;
-        RxConsoleUI.pending.push(...parsed);
         if (RxConsoleUI.frame) return true;
         RxConsoleUI.frame = requestAnimationFrame(RxConsoleUI.flush);
         return true;
@@ -71,28 +70,10 @@ class RxConsoleUI {
 
     static flush = () => {
         RxConsoleUI.frame = 0;
-        const parsed = RxConsoleUI.pending.splice(0);
-        if (!parsed.length || !RxModals.isModalShown("console") || document.hidden) return;
-        const $list = $("#modal-console [data-console-lines]");
-        if ($list.length === 0) return;
-        const query = String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase();
-        const filter = String($("#modal-console [data-console-filter]").val() || "all");
+        if (!RxModals.isModalShown("console") || document.hidden) return;
         const $wrapper = $("#modal-console .console-wrapper");
         const nearBottom = !$wrapper[0] || ($wrapper[0].scrollHeight - $wrapper.scrollTop() - $wrapper.innerHeight()) < 90;
-        const fragment = document.createDocumentFragment();
-        let shown = 0;
-        parsed.forEach(line => {
-            if (!RxConsoleUI.matches(line, query, filter)) return;
-            fragment.appendChild(RxConsoleUI.createLineNode(line)[0]);
-            shown++;
-        });
-        $list[0].appendChild(fragment);
-        // Лишние строки сверху — одним проходом по DOM, а не jQuery-выборкой всех строк на каждую удаляемую
-        const list = $list[0];
-        for (let extra = list.childElementCount - RxConsoleUI.maxLines; extra > 0; extra--) list.firstElementChild.remove();
-        if (shown) $("#modal-console [data-console-empty]").prop("hidden", true);
-        RxConsoleUI.updateStatus();
-        if (RxConsoleUI.follow && nearBottom) RxConsoleUI.scrollToBottom();
+        RxConsoleUI.render(nearBottom);
     };
 
     static matches = (line, query, filter) => {
@@ -101,26 +82,50 @@ class RxConsoleUI {
     };
 
     static createLineNode = line => {
-        const $line = $("<div>").addClass(`console-line level-${line.level}`);
+        const node = document.createElement("div");
+        node.className = `console-line level-${line.level}`;
         const shortTime = line.time.includes("T") ? line.time.slice(11, 19) : line.time.slice(0, 19);
-        $line.append($("<span>").addClass("console-line-time").text(shortTime));
-        $line.append($("<span>").addClass("console-line-level").text(({error: "ERR", warn: "WRN", game: "GAME", info: "LOG"})[line.level]));
-        $line.append($("<span>").addClass("console-line-message").text(line.message));
-        return $line;
+        const fields = {time: shortTime, level: ({error: "ERR", warn: "WRN", game: "GAME", info: "LOG"})[line.level], message: line.message};
+        for (const [field, text] of Object.entries(fields)) {
+            const span = document.createElement("span");
+            span.className = `console-line-${field}`;
+            span.textContent = text;
+            node.appendChild(span);
+        }
+        return node;
     };
 
-    static render = () => {
-        RxConsoleUI.pending.length = 0;
+    static render = (scroll = true) => {
+        if (RxConsoleUI.frame) cancelAnimationFrame(RxConsoleUI.frame);
+        RxConsoleUI.frame = 0;
         const query = String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase();
         const filter = String($("#modal-console [data-console-filter]").val() || "all");
-        const $list = $("#modal-console [data-console-lines]").empty();
+        const list = document.querySelector("#modal-console [data-console-lines]");
+        if (!list) return false;
+        const lines = RxConsoleUI.lines.slice(-RxConsoleUI.maxLines);
+        const current = new Set(lines);
+        RxConsoleUI.nodes.forEach((node, line) => {
+            if (current.has(line)) return;
+            node.remove();
+            RxConsoleUI.nodes.delete(line);
+        });
         const fragment = document.createDocumentFragment();
-        const visible = RxConsoleUI.lines.filter(line => RxConsoleUI.matches(line, query, filter));
-        visible.forEach(line => fragment.appendChild(RxConsoleUI.createLineNode(line)[0]));
-        if ($list[0]) $list[0].appendChild(fragment);
-        $("#modal-console [data-console-empty]").prop("hidden", visible.length > 0);
+        let visible = 0;
+        for (const line of lines) {
+            let node = RxConsoleUI.nodes.get(line);
+            if (!node) {
+                node = RxConsoleUI.createLineNode(line);
+                RxConsoleUI.nodes.set(line, node);
+            }
+            const matches = RxConsoleUI.matches(line, query, filter);
+            if (node.hidden === matches) node.hidden = !matches;
+            if (matches) visible++;
+            if (node.parentNode !== list) fragment.appendChild(node);
+        }
+        list.appendChild(fragment);
+        $("#modal-console [data-console-empty]").prop("hidden", visible > 0);
         RxConsoleUI.updateStatus();
-        if (RxConsoleUI.follow) RxConsoleUI.scrollToBottom();
+        if (RxConsoleUI.follow && scroll) RxConsoleUI.scrollToBottom();
         return true;
     };
 
@@ -224,7 +229,7 @@ class RxConsoleUI {
     };
 
     static copy = async () => {
-        const visibleText = $("#modal-console [data-console-lines] .console-line").map(function () {
+        const visibleText = $("#modal-console [data-console-lines] .console-line:not([hidden])").map(function () {
             return $(this).text();
         }).get().join("\n");
         const id = RxConsoleUI.current();

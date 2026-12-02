@@ -7,6 +7,7 @@ class RxModrinthCatalog {
     static state = {query: "", sort: "relevance", category: "", offset: 0, total: 0, generation: 0, loading: false};
     static installed = new Map(); // projectId → {file, versionId, sha1}
     static installedKey = "";
+    static installedGeneration = 0;
     static installing = new Set();
     static updates = [];
 
@@ -33,10 +34,7 @@ class RxModrinthCatalog {
     static loadersFor = (loader) => loader === "quilt" ? ["quilt", "fabric"] : [loader];
 
     // ---------- что уже установлено (по SHA-1 файлов) ----------
-    static sha1 = (file) => new Promise((resolve) => {
-        const hash = crypto.createHash("sha1");
-        fs.createReadStream(file).on("data", chunk => hash.update(chunk)).on("end", () => resolve(hash.digest("hex"))).on("error", () => resolve(""));
-    });
+    static sha1 = (file) => RxHttp.hashFile(file, "sha1");
 
     static jarFiles = (modsPath) => {
         try {
@@ -49,17 +47,24 @@ class RxModrinthCatalog {
     static loadInstalled = async (force = false) => {
         const context = RxModsManager.getContext();
         if (!context) return RxModrinthCatalog.installed;
-        const files = RxModrinthCatalog.jarFiles(context.modsPath);
-        const key = context.modsPath + "|" + files.map(file => {
-            try { return `${path.basename(file)}:${fs.statSync(file).mtimeMs}`; } catch (_) { return file; }
-        }).join(",");
+        const generation = ++RxModrinthCatalog.installedGeneration;
+        const entries = (await fsPromises.rxList(context.modsPath, {limit: 200000}).catch(() => []))
+            .filter(entry => entry.kind !== "dir" && RxModsManager.isJarFileName(entry.name));
+        const files = entries.map(entry => path.join(context.modsPath, entry.name));
+        const key = context.modsPath + "|" + entries.map(entry => `${entry.name}:${entry.size}:${entry.mtimeMs}`).join(",");
         if (!force && key === RxModrinthCatalog.installedKey) return RxModrinthCatalog.installed;
 
+        const results = new Array(files.length);
+        let next = 0;
+        const worker = async () => {
+            while (next < files.length) {
+                const index = next++;
+                results[index] = await RxModrinthCatalog.sha1(files[index]);
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(4, files.length)}, worker));
         const hashes = {};
-        for (const file of files) {
-            const hash = await RxModrinthCatalog.sha1(file);
-            if (hash) hashes[hash] = file;
-        }
+        results.forEach((hash, index) => { if (hash) hashes[hash] = files[index]; });
         const installed = new Map();
         if (Object.keys(hashes).length) {
             try {
@@ -71,8 +76,10 @@ class RxModrinthCatalog {
                 RxCollector.writeLog(`Modrinth: Could not identify installed mods [error=${error}]`);
             }
         }
-        RxModrinthCatalog.installed = installed;
-        RxModrinthCatalog.installedKey = key;
+        if (generation === RxModrinthCatalog.installedGeneration && RxModsManager.getContext()?.modsPath === context.modsPath) {
+            RxModrinthCatalog.installed = installed;
+            RxModrinthCatalog.installedKey = key;
+        }
         return installed;
     };
 
@@ -330,6 +337,7 @@ class RxModrinthCatalog {
         $button.prop("disabled", true);
         try {
             const installed = await RxModrinthCatalog.loadInstalled(true);
+            if (RxModsManager.getContext()?.modsPath !== context.modsPath) return;
             const byHash = new Map([...installed.values()].map(item => [item.sha1, item]));
             if (!byHash.size) {
                 RxModrinthCatalog.showUpdates([]);
