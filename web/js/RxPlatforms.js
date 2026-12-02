@@ -115,7 +115,9 @@ class RxPlatforms {
     static technicVersions = async (item) => {
         if (!item.solder) return [{id: item.version || "latest", name: item.version || RxPlatforms.t("latest", "Последняя"), text: item.minecraft || ""}];
         const info = await RxHttp.json(`${item.solder.replace(/\/?$/, "/")}modpack/${encodeURIComponent(item.id)}`, {timeout: 20000});
-        const builds = (info?.builds || []).slice().reverse().slice(0, 30);
+        // Сначала рекомендуемая и последняя, затем остальные от новых к старым
+        const all = (info?.builds || []).map(String);
+        const builds = [...new Set([info?.recommended, info?.latest].filter(build => all.includes(String(build))).map(String).concat(all.slice().reverse()))].slice(0, 30);
         return builds.map(build => ({id: String(build), name: String(build),
             text: build === info.recommended ? RxPlatforms.t("recommended", "Рекомендуемая") : build === info.latest ? RxPlatforms.t("latest", "Последняя") : ""}));
     };

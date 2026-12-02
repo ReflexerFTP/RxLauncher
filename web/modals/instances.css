@@ -243,6 +243,7 @@
 .worlds-search { flex: 1 1 200px; min-width: 160px; height: 38px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--rx-stroke); background: var(--theme-primaryBgLight); }
 .worlds-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--text-color); font-size: 9.5pt; outline: none; }
 .worlds-search .material-symbols-outlined, .worlds-keep .material-symbols-outlined { font-size: 18px; color: var(--text-sub); }
+.worlds-toolbar select { height: 38px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--rx-stroke); background: var(--theme-primaryBgLight); color: var(--text-color); font-size: 9.5pt; }
 .worlds-toolbar > select, .worlds-toolbar > .rx-select { width: 190px; height: 38px; }
 .worlds-keep { display: flex; align-items: center; gap: 6px; }
 .worlds-keep select, .worlds-keep .rx-select { width: 150px; height: 38px; }
