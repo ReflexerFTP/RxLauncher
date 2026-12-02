@@ -128,6 +128,31 @@ const {RxImport, RxGameFiles} = context;
         assert.deepStrictEqual([...items.map(item => path.basename(item.path))].sort(), [assetHash, "d-2.jar"].sort(), "only missing files, without duplicates");
         assert.ok(fs.existsSync(path.join(gameData, "assets", "indexes", "1.21.4.json")));
 
+        // Размеры из одного списка. Не попавший в список файл и ссылку проверяем по исходному пути.
+        const bucket = path.join(tempRoot, "asset-bucket");
+        const names = ["cached", "truncated", "empty", "wrong-size", "linked", "absent"];
+        const candidates = names.map(name => ({path: path.join(bucket, name), size: 5}));
+        for (const name of ["cached", "truncated", "linked"]) write(path.join(bucket, name), "12345");
+        const probed = [];
+        let listings = 0;
+        try {
+            context.fsPromises = {
+                rxList: async dir => {
+                    assert.strictEqual(dir, bucket);
+                    listings++;
+                    return [{name: "cached", kind: "file", size: 5}, {name: "empty", kind: "file", size: 0},
+                        {name: "wrong-size", kind: "file", size: 4}, {name: "linked", kind: "symlink"}];
+                },
+                stat: file => { probed.push(path.basename(file)); return fs.promises.stat(file); }
+            };
+            const missing = await RxGameFiles.missingFiles(candidates);
+            assert.deepStrictEqual([...missing].map(item => path.basename(item.path)), ["empty", "wrong-size", "absent"]);
+            assert.strictEqual(listings, 1);
+            assert.deepStrictEqual(probed, ["truncated", "linked", "absent"]);
+        } finally {
+            context.fsPromises = fs.promises;
+        }
+
         // --- Импорт: поиск Legacy Launcher и TLauncher ------------------------------------------------------------------
         const legacyGame = path.join(tempRoot, "LegacyGame");
         write(path.join(appData, ".tlauncher", "legacy", "Minecraft", "tl.properties"),

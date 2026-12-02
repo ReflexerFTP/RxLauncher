@@ -149,6 +149,9 @@
 .mods-row {
     flex: 0 0 auto;
     min-height: 68px;
+    content-visibility: auto;
+    /* Для новой строки хватает min-height, у раскрытой сохраняется измеренная высота. */
+    contain-intrinsic-block-size: auto 0px;
     padding: 9px 12px;
     border-radius: 15px;
     border: 1px solid var(--rx-stroke);
