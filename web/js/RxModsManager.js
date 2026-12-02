@@ -468,7 +468,7 @@ class RxModsManager {
         if (!gameRoot) return false;
         const locked = RxModLocks.toggle(gameRoot, mod);
         RxModsManager.locks = RxModLocks.read(gameRoot);
-        RxModsManager.updateRow(file);
+        RxModsManager.updateRow(file, true);
         RxToasts.create(locked ? RxModsManager.message("locked", "Мод не будет обновляться") : RxModsManager.message("unlocked", "Обновления мода снова разрешены"),
             locked ? "lock" : "lock_open", mod.name);
         return locked;

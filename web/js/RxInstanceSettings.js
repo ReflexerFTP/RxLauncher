@@ -89,7 +89,7 @@ class RxInstanceSettings {
 
     static hookEnv = (starter) => ({
         INST_ID: starter.packId || "",
-        INST_NAME: starter.displayName || "",
+        INST_NAME: (starter.packId && RxPacks.getModpackManifest(starter.packId)?.displayName) || starter.displayName || "",
         INST_DIR: starter.gameDirectory || starter.gameRoot || "",
         INST_MC_DIR: starter.gameDirectory || starter.gameRoot || "",
         INST_MC_VERSION: String(starter.versionNumber || ""),
