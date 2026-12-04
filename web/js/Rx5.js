@@ -491,12 +491,17 @@ class Rx5 {
     static selectTile = (id) => {
         if (!id || id === RxVersionsManager.getActiveVersion()) return;
         RxVersionsManager.setActiveVersion(id);
+        Rx5.sfx.swipe();
+    };
+
+    // Выделить плитку активной версии (её могли выбрать и в «Сборках», и на странице «Версии»)
+    static focusTile = (id, animate = true) => {
         const index = Rx5.rowItems.findIndex(item => item.id === id);
+        if (index < 0) return Rx5.renderHome(animate);
         $("[data-rx5-row] .rx5-tw").each(function (i) { this.classList.toggle("on", i === index); });
         Rx5.slideRow(index);
-        Rx5.renderHero(Rx5.rowItems[index], true);
+        Rx5.renderHero(Rx5.rowItems[index], animate);
         Rx5.renderCards();
-        Rx5.sfx.swipe();
     };
 
     static stepTile = (delta) => {
@@ -1031,7 +1036,7 @@ class Rx5 {
         const setActive = RxVersionsManager.setActiveVersion;
         RxVersionsManager.setActiveVersion = (version) => {
             const result = setActive(version);
-            if (result && RxModals.isModalShown("content") && !Rx5.rowItems.some(item => item.id === version)) Rx5.renderHome(true);
+            if (result) Rx5.focusTile(version);
             return result;
         };
         Rx5.renderHome();
