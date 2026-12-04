@@ -1947,8 +1947,8 @@
         "backupsSub": "Dla Gracz+",
         "folder": "Otwórz w Eksploratorze",
         "settings": "Cała reszta",
-        "patches": "Co nowego",
-        "patchesSub": "Historia aktualizacji"
+        "diag": "Diagnostyka",
+        "diagSub": "Java, sieć, pliki i logi"
       },
       "downloads": {
         "empty": "Nic się teraz nie pobiera",

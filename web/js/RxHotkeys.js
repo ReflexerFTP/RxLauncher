@@ -1,5 +1,5 @@
 // Горячие клавиши лаунчера:
-//   Ctrl+1…9 — разделы бокового меню по порядку, Ctrl+, — настройки,
+//   Ctrl+1…6 — вкладки сверху по порядку, Ctrl+, — настройки,
 //   Ctrl+F — поиск в открытом окне (если поиска нет — каталог), Ctrl+Enter — «Играть»
 class RxHotkeys {
     static SEARCH = "[data-catalog-search], [data-mods-search], [data-console-search], input.search, .pp-search input, .rxad-search input";
@@ -17,8 +17,9 @@ class RxHotkeys {
     static pendingTimer = null;
 
     static openSection = (modalName) => {
-        const item = [...document.querySelectorAll(`.flymenu .item[data-modal="${modalName}"]`)].find(RxHotkeys.visible);
-        if (!item) return false;
+        // 5.0: разделы открываются вкладками сверху (Rx5.go), бокового меню нет
+        if (!$(`.modal#modal-${modalName}`).length && modalName !== "versions") return false;
+        const item = {click: () => Rx5.go(modalName)};
         if (RxHotkeys.switching()) {
             RxHotkeys.pendingSection = modalName;
             if (!RxHotkeys.pendingTimer) {
@@ -40,9 +41,8 @@ class RxHotkeys {
     };
 
     static sectionByNumber = (number) => {
-        const items = [...document.querySelectorAll(".flymenu .item[data-modal]")]
-            .filter(item => RxHotkeys.visible(item) && item.dataset.modal !== "settings");
-        return items[number - 1] ? RxHotkeys.openSection(items[number - 1].dataset.modal) : false;
+        const items = [...document.querySelectorAll(".rx5-nav a[data-nav]")].filter(item => item.dataset.nav !== "more");
+        return items[number - 1] ? RxHotkeys.openSection(items[number - 1].dataset.nav) : false;
     };
 
     // Поле поиска: сначала в окне поверх остальных, затем в открытом разделе

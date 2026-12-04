@@ -1947,8 +1947,8 @@
         "backupsSub": "For Player+",
         "folder": "Open in Explorer",
         "settings": "Everything else",
-        "patches": "What's new",
-        "patchesSub": "Update history"
+        "diag": "Diagnostics",
+        "diagSub": "Java, network, files and logs"
       },
       "downloads": {
         "empty": "Nothing is downloading",

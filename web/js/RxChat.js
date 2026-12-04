@@ -212,7 +212,7 @@ class RxChat {
             $(this).find('[data-friend-action="chat"]').attr("data-unread", count > 0 ? (count > 9 ? "9+" : count) : null);
         });
         const total = Object.entries(RxChat.unread).reduce((sum, [id, count]) => sum + (RxChat.muted.has(id) ? 0 : count), 0);
-        $('.flymenu .item[data-modal="friends"]').toggleClass("has-chat", total > 0);
+        $('.rx5-nav a[data-nav="friends"]').toggleClass("has-chat", total > 0);
     };
 
     // ---------- синхронизация ----------

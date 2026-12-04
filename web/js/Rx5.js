@@ -281,6 +281,7 @@ class Rx5 {
         RxFlyout.setProgress = (progress) => {
             const result = setProgress(progress);
             Rx5.task.progress = progress;
+            $("#mainProgress .percent").text(progress >= 0 ? `${Math.round(progress)}%` : "");
             Rx5.renderTask();
             return result;
         };
@@ -811,7 +812,7 @@ class Rx5 {
             case "import": Rx5.closeAll(); await Rx5.go("settings"); return Rx5.settingsTab("import");
             case "backups": Rx5.closeAll(); return RxBackups.open();
             case "folder": Rx5.closeAll(); return openExternal(GAME_DATA);
-            case "patches": Rx5.closeAll(); return RxChangelogUI.open();
+            case "diagnostics": Rx5.closeAll(); return RxDiagnostics.open();
             case "notesClear": Rx5.notes = []; Rx5.unseen = 0; return Rx5.renderNotes(true);
             case "cancelLaunch": Rx5.closeAll(); return RxStarter.cancel();
             case "plusTry": $("[data-rx5-plus]").removeClass("on"); RxBackdrop.tryOn(Rx5.plusKey); Rx5.renderBgPickers(); return RxToasts.create(Rx5.t("plus.trying"), "timer", Rx5.t("plus.tryingText"));

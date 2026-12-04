@@ -1629,3 +1629,33 @@ html body #modal-versions .vp-tabs { order: -1; height: auto !important; min-hei
 html body #modal-versions .vp-chips { flex: none; }
 html body #modal-versions .ver-list-wrapper { flex: 1 1 auto; min-height: 0; }
 html body #modal-versions .vp-tab { width: 100% !important; }
+.rx5-cards .rx5-card small { color: var(--fg3) !important; }
+.rx5-cards .rx5-card b { color: #fff !important; }
+
+/* Полоса прогресса на месте «Играть»: подписи в строку, без старых сдвигов top/left */
+html body .rx5-acts .flyout #mainProgress { width: 420px !important; min-width: 420px; }
+html body .rx5-acts .flyout #mainProgress .wrapper,
+html body .rx5-acts .flyout #mainProgress .percent { position: relative !important; top: auto !important; left: auto !important; right: auto !important; height: auto !important; }
+html body .rx5-acts .flyout #mainProgress .wrapper { align-items: flex-start; justify-content: center; }
+html body .rx5-acts .flyout #mainProgress .title,
+html body .rx5-acts .flyout #mainProgress .percent { color: #fff !important; }
+html body .rx5-acts .flyout #mainProgress .inner.indeterminate { width: 100% !important; opacity: .35; }
+
+/* Подписи внутри кнопок 5.0 наследуют цвет (переводчик кладёт текст в span, а старые слои красят «button *») */
+button[class*="rx5-"] span:not(.material-symbols-outlined),
+[class*="rx5-"] button span:not(.material-symbols-outlined),
+.rx5-card small span, .rx5-card b span { color: inherit !important; }
+
+/* Диалоги и окна поверх: скругления 5.0, кнопки-пилюли */
+.rx-dialog, .rx-dialog-box, dialog.modal, .modal.overlay .inst-dialog, [data-instance-dialog] > div {
+    border-radius: 26px !important;
+}
+.rx-dialog button, [data-instance-dialog] button, #modal-accounts button:not(.edit):not(.delete), #modal-elybyLogin button, #modal-rxAccount button { border-radius: 99px !important; }
+
+/* Уведомления — тёмные карточки 5.0 */
+#toasts-pool .toast {
+    background: var(--pop) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 20px 50px rgba(0, 0, 0, .5) !important;
+    border-radius: 18px !important;
+}
