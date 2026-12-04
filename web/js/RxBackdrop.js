@@ -1,0 +1,315 @@
+// Живой фон 5.0: шейдерные сцены (как динамические темы PS5) или картинка. Один <canvas> за интерфейсом:
+// 30 кадров в секунду, 8 — пока открыто окно поверх, ни одного — пока окно свёрнуто, идёт игра или анимации выключены
+class RxBackdrop {
+    // ключ → [номер сцены в шейдере, только для «Игрок+»]
+    static PRESETS = {
+        waves: [0], particles: [5], nebula: [4], aurora: [1], pixels: [7], ocean: [8], sunset: [6], embers: [2], graphite: [3],
+        galaxy: [9, true], gold: [10, true], synth: [11, true], holo: [12, true], portal: [13, true], prism: [14, true]
+    };
+    static CONFIG_KEY = "backdrop5";
+    static DEFAULT = "waves";
+    // Картинки из 4.x: обои 1–8 и своя
+    static IMAGES = ["1", "2", "3", "4", "5", "6", "7", "8"];
+
+    static canvas = null;
+    static draw = null;
+    static thumbDraw = null;
+    static thumbCanvas = null;
+    static mode = 0;
+    static key = "";
+    static t0 = performance.now();
+    static raf = 0;
+    static lastDraw = 0;
+    static trialTimer = 0;
+    static trialKey = "";
+    static thumbs = new Map();
+
+    static FRAG = `
+precision highp float;
+uniform vec2 R; uniform float T; uniform float M;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
+float stars(vec2 uv,float t,float dens,float sc){vec2 g=uv*vec2(R.x/R.y,1.)*sc;vec2 id=floor(g);vec2 f=fract(g)-.5;float r=h(id);if(r>dens)return 0.;vec2 o=vec2(h(id+3.),h(id+7.))-.5;float d=length(f-o*.6);float tw=.55+.45*sin(t*(.7+r*2.5)+r*40.);return smoothstep(.07,0.,d)*tw;}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; float t=T; vec3 c;
+  if(M<.5){
+    c=mix(vec3(.004,.008,.03),vec3(.012,.035,.11),uv.y);
+    for(int i=0;i<5;i++){float fi=float(i);
+      float y=.11*sin(p.x*1.4+t*.22+fi*1.3)+.06*sin(p.x*2.9-t*.15+fi*2.)+(fi-2.)*.075-.04;
+      float d=abs(p.y-y);float w=.0035+.02*fbm(vec2(p.x*1.7+t*.08,fi*4.));
+      c+=vec3(.16,.34,1.)*smoothstep(w*9.,0.,d)*(.5/(1.+fi*.6))+vec3(.62,.78,1.)*smoothstep(w,0.,d)*.45;}
+    c+=vec3(.7,.8,1.)*stars(uv+vec2(t*.003,0.),t,.07,55.)*.75;
+  } else if(M<1.5){
+    c=vec3(.0,.008,.016)+vec3(.0,.015,.03)*uv.y;
+    for(int i=0;i<3;i++){float fi=float(i);float x=p.x*1.3+fi*.9;
+      float cu=fbm(vec2(x*1.8+t*.06,fi*3.+t*.015));float yb=.02+.3*cu+fi*.05;
+      float band=smoothstep(yb-.4,yb,p.y)*smoothstep(yb+.22,yb,p.y);
+      vec3 col=mix(vec3(.08,.95,.62),vec3(.55,.32,1.),clamp(fi*.45+.25*sin(t*.07+x),0.,1.));
+      c+=col*band*(.3+.5*fbm(vec2(x*7.,p.y*1.5-t*.25)))*.5;}
+    c+=vec3(1.)*stars(uv,t,.05,70.)*.7*smoothstep(.25,1.,uv.y);
+  } else if(M<2.5){
+    c=vec3(.016,.006,.004)*(1.-uv.y)+vec3(.32,.06,.015)*pow(1.-uv.y,3.)*(.55+.45*fbm(vec2(p.x*2.,t*.15)));
+    for(int i=0;i<3;i++){float fi=float(i);float s=7.+fi*5.;
+      vec2 q=vec2(p.x*s+sin(p.y*3.+t*.5+fi)*.4,p.y*s-t*(.5+fi*.25));
+      vec2 id=floor(q);vec2 f=fract(q)-.5;float r=h(id+fi*13.);
+      if(r<.1){vec2 o=vec2(sin(t*.8+r*50.)*.3,h(id+5.)-.5);float d=length(f-o*.5);
+        c+=vec3(1.,.42,.1)*smoothstep(.13,0.,d)*(1.15-uv.y)*(1.3-fi*.3);}}
+  } else if(M<3.5){
+    c=vec3(.011,.011,.013);
+    for(int i=0;i<4;i++){float fi=float(i);vec2 o=vec2(sin(t*.06+fi*2.1)*.6,cos(t*.045+fi*1.3)*.35);
+      c+=vec3(.075,.075,.085)*smoothstep(.8,0.,length(p-o));}
+  } else if(M<4.5){
+    c=vec3(.012,.006,.024);float f=fbm(p*1.5+vec2(t*.02,-t*.01));float g=fbm(p*3.+f*2.2+vec2(0.,t*.025));
+    c+=vec3(.42,.12,.62)*pow(f,3.)*1.7+vec3(.12,.3,.75)*pow(g,4.)*1.6+vec3(.9,.4,.6)*pow(g*f,5.)*2.;
+    c+=vec3(1.)*stars(uv,t,.07,90.)*.8;
+  } else if(M<5.5){
+    c=mix(vec3(.008,.014,.04),vec3(.03,.06,.15),uv.y);
+    for(int i=0;i<3;i++){float fi=float(i);float s=4.+fi*4.;vec2 q=p*s+vec2(t*.03*(1.+fi),-t*(.06+fi*.05));
+      vec2 id=floor(q);float r=h(id+fi*7.);if(r<.22){vec2 o=vec2(h(id+1.),h(id+2.))-.5;float d=length(fract(q)-.5-o*.5);
+      float sz=.1+.18*h(id+4.);c+=vec3(.5,.68,1.)*smoothstep(sz,sz*.15,d)*(.12+.12*(2.-fi))*(.6+.4*sin(t+r*30.));}}
+  } else if(M<6.5){
+    c=mix(vec3(.3,.08,.05),vec3(.03,.02,.07),smoothstep(-.1,.6,p.y));
+    c+=vec3(1.,.55,.2)*smoothstep(.5,0.,abs(p.y+.12+.05*sin(p.x*2.+t*.15)))*.25;
+    c+=vec3(1.,.7,.4)*smoothstep(.2,.17,length(p-vec2(.38,-.06)))*.55+vec3(1.,.5,.2)*smoothstep(.6,0.,length(p-vec2(.38,-.06)))*.18;
+    c+=vec3(.25,.08,.06)*fbm(vec2(p.x*2.-t*.04,p.y*8.))*smoothstep(.3,-.2,p.y);
+  } else if(M<7.5){
+    float cs=R.y/38.;vec2 cell=floor(gl_FragCoord.xy/cs);vec2 fc=fract(gl_FragCoord.xy/cs);
+    float sp=.25+h(vec2(cell.x,3.))*.7;float head=fract(h(vec2(cell.x,7.))-t*sp*.08);float yy=cell.y/(R.y/cs);
+    float dy=fract(yy-head);float on=step(h(vec2(cell.x,11.)),.5);
+    float m=step(.12,fc.x)*step(fc.x,.88)*step(.12,fc.y)*step(fc.y,.88);
+    c=vec3(.008,.012,.009)+vec3(.02,.04,.025)*m;
+    c+=vec3(.28,.85,.45)*pow(1.-dy,9.)*on*m*.5+vec3(.85,1.,.9)*pow(1.-dy,80.)*on*m*.7;
+    c+=vec3(.3,.9,.5)*step(.995,h(cell+floor(t*2.)))*m*.4;
+  } else if(M<8.5){
+    c=mix(vec3(.0,.02,.04),vec3(.0,.1,.14),uv.y);
+    float v=abs(sin(fbm(p*2.6+vec2(t*.05,t*.03))*14.));
+    c+=vec3(.15,.6,.7)*pow(1.-v,10.)*.35*(.3+uv.y);
+    c+=vec3(.1,.35,.4)*pow(max(0.,1.-abs(p.x*1.4+sin(p.y*2.+t*.2)*.25)),4.)*uv.y*.35;
+    c+=vec3(.6,.9,1.)*stars(uv+vec2(0.,t*.01),t,.03,40.)*.4*(1.-uv.y);
+  } else if(M<9.5){
+    vec2 q=p-vec2(.18,0.);float r=length(q),a=atan(q.y,q.x)+t*.03;
+    float arms=sin(a*2.-log(r+.002)*5.5);float dust=fbm(vec2(cos(a),sin(a))*r*6.+vec2(t*.03,0.));
+    float g=pow(max(0.,arms),2.5)*exp(-r*2.4)*(.55+dust);
+    c=vec3(.003,.003,.01)+vec3(.5,.42,1.)*g*1.4+vec3(1.,.78,.55)*exp(-r*10.)*1.3+vec3(.25,.45,1.)*exp(-r*3.2)*.22;
+    c+=vec3(.95,.9,1.)*stars(uv,t,.1,110.)*.9;
+  } else if(M<10.5){
+    vec2 q=p*1.3;float f=fbm(q+vec2(t*.05,t*.02));float g=fbm(q*1.7+f*2.6+vec2(0.,t*.035));
+    float v=sin(g*13.+t*.25)*.5+.5;
+    c=mix(vec3(.02,.012,.0),vec3(.42,.27,.06),g*g)*.75+vec3(1.,.8,.42)*pow(v,22.)*.55+vec3(1.,.95,.8)*pow(v,90.)*.4;
+  } else if(M<11.5){
+    float hz=-.08;
+    if(p.y>hz){
+      c=mix(vec3(.95,.28,.55),vec3(.05,.01,.13),smoothstep(hz,.55,p.y));
+      float sd=length(p-vec2(0.,.12));float cut=step(.45,fract((p.y-hz)*26.))+step(.13,p.y-hz);
+      float sun=smoothstep(.25,.245,sd)*clamp(cut,0.,1.);
+      c=mix(c,mix(vec3(1.,.3,.45),vec3(1.,.85,.35),smoothstep(-.05,.33,p.y)),sun);
+      c+=vec3(1.,.35,.6)*.22*exp(-sd*4.);
+      c+=vec3(1.)*stars(uv,t,.05,80.)*.6*smoothstep(.15,.5,p.y);
+    } else {
+      float z=.32/(hz-p.y+.003);vec2 g=vec2(p.x*z,z+t*.7);
+      vec2 fg=fract(g);float d=min(min(fg.x,1.-fg.x),min(fg.y,1.-fg.y));
+      float fade=clamp((hz-p.y)*7.,0.,1.);
+      c=vec3(.03,.0,.06)+vec3(1.,.22,.8)*smoothstep(.06,0.,d)*fade*.9+vec3(.7,.12,.55)*exp(-(hz-p.y)*9.)*.45;
+    }
+  } else if(M<12.5){
+    vec2 q=p*.9;float g=fbm(q+vec2(t*.03,0.)+fbm(q*1.5-vec2(t*.02,0.)));
+    vec3 iri=.6+.4*cos(6.2831*(g*.6+(p.x+p.y)*.22+vec3(0.,.33,.67)+t*.02));
+    c=iri*.5*(.55+.45*g);
+    c+=vec3(1.)*pow(max(0.,sin((p.x-p.y)*4.+t*.3+g*3.)),30.)*.16;
+    c*=.8;
+  } else if(M<13.5){
+    float r=length(p),a=atan(p.y,p.x);
+    float ang=a+r*3.2-t*.35;float sw=fbm(vec2(cos(ang),sin(ang))*(r*2.2+.3)+vec2(t*.05,-t*.03));
+    c=vec3(.01,.0,.03)+vec3(.38,.08,.62)*pow(sw,2.)*exp(-r*1.1)*1.7+vec3(.1,.65,.58)*pow(sw,6.)*exp(-r*1.4)*1.6;
+    c*=smoothstep(.0,.14,r)*.92+.08;
+    vec2 ru=uv-.5;float ca=cos(t*.04),sa=sin(t*.04);ru=vec2(ru.x*ca-ru.y*sa,ru.x*sa+ru.y*ca)+.5;
+    c+=vec3(.75,.55,1.)*stars(ru,t,.08,70.)*.8;
+  } else {
+    c=vec3(.008,.008,.014);float x=p.x*.8+p.y*.6;float w=.1*fbm(p*2.+t*.05);
+    for(int i=0;i<3;i++){float fi=float(i);float b=smoothstep(.07,0.,abs(fract(x*2.6+fi*.02+t*.02+w)-.5));
+      vec3 col=vec3(0.);col[i]=1.;c+=col*b*.5*(.4+.6*fbm(vec2(x*3.,t*.1+fi)));}
+    c+=vec3(.55,.65,1.)*pow(fbm(p*3.+t*.05),4.)*.35+vec3(1.)*stars(uv,t,.04,60.)*.4;
+  }
+  c+=(h(gl_FragCoord.xy+fract(t*7.)*100.)-.5)*.02;
+  c*=1.-.38*length(uv-.5);
+  gl_FragColor=vec4(c,1.);
+}`;
+
+    static VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+
+    static renderer = (canvas, keep) => {
+        const gl = canvas.getContext("webgl", {antialias: false, preserveDrawingBuffer: !!keep, powerPreference: "low-power"});
+        if (!gl) return null;
+        const shader = (type, source) => {
+            const item = gl.createShader(type);
+            gl.shaderSource(item, source);
+            gl.compileShader(item);
+            if (!gl.getShaderParameter(item, gl.COMPILE_STATUS)) RxCollector.writeLog(`Backdrop: shader error ${gl.getShaderInfoLog(item)}`);
+            return item;
+        };
+        const program = gl.createProgram();
+        gl.attachShader(program, shader(gl.VERTEX_SHADER, RxBackdrop.VERT));
+        gl.attachShader(program, shader(gl.FRAGMENT_SHADER, RxBackdrop.FRAG));
+        gl.linkProgram(program);
+        gl.useProgram(program);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const attribute = gl.getAttribLocation(program, "a");
+        gl.enableVertexAttribArray(attribute);
+        gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
+        const uR = gl.getUniformLocation(program, "R"), uT = gl.getUniformLocation(program, "T"), uM = gl.getUniformLocation(program, "M");
+        return (mode, time) => {
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.uniform2f(uR, canvas.width, canvas.height);
+            gl.uniform1f(uT, time);
+            gl.uniform1f(uM, mode);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+    };
+
+    // Холст меньше окна: сцены мягкие, разницы не видно, а видеокарте легче. Упрощённые анимации — ещё меньше
+    static scale = () => Rx5.animLevel() === "full" ? .6 : .4;
+
+    static resize = () => {
+        if (!RxBackdrop.canvas) return;
+        RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
+        RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
+        RxBackdrop.frame(true);
+    };
+
+    static isPremium = (key) => Boolean(RxBackdrop.PRESETS[key]?.[1]);
+    static hasPlus = () => typeof RxAccount !== "undefined" && RxCapes.isAllowedGroup(RxAccount.user?.group);
+    static label = (key) => key.startsWith("image:")
+        ? (key === "image:custom" ? MESSAGES.rx5.bg.custom : `${MESSAGES.rx5.bg.picture} ${key.slice(6)}`)
+        : (MESSAGES.rx5.bg[key] || key);
+
+    static current = () => {
+        const saved = String(RxConfig.read(RxBackdrop.CONFIG_KEY, RxBackdrop.DEFAULT) || RxBackdrop.DEFAULT);
+        if (saved === "image:custom" || RxBackdrop.IMAGES.includes(saved.slice(6)) && saved.startsWith("image:")) return saved;
+        if (!RxBackdrop.PRESETS[saved] || (RxBackdrop.isPremium(saved) && !RxBackdrop.hasPlus())) return RxBackdrop.DEFAULT;
+        return saved;
+    };
+
+    // Один кадр и тишина: окно свёрнуто, идёт игра, слабый ПК или анимации выключены
+    static still = () => document.hidden
+        || RxConfig.read("lowEndMode", false) === true
+        || Rx5.animLevel() === "off"
+        || RxStarter.isRunning();
+
+    // Поверх что-то открыто — фон почти не виден, хватит 8 кадров
+    static busy = () => document.body.classList.contains("rx5-dim") || RxModals.shownOverlays().length > 0;
+
+    static frame = (force = false) => {
+        if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:")) return;
+        const now = performance.now();
+        if (force || now - RxBackdrop.lastDraw >= 1000 / (RxBackdrop.busy() ? 8 : 30) - 2) {
+            RxBackdrop.draw(RxBackdrop.mode, (now - RxBackdrop.t0) / 1000);
+            RxBackdrop.lastDraw = now;
+        }
+    };
+
+    static loop = () => {
+        RxBackdrop.raf = 0;
+        if (RxBackdrop.still() || RxBackdrop.key.startsWith("image:")) return;
+        RxBackdrop.frame();
+        RxBackdrop.raf = requestAnimationFrame(RxBackdrop.loop);
+    };
+
+    static kick = () => {
+        if (!RxBackdrop.raf && !RxBackdrop.still() && !RxBackdrop.key.startsWith("image:")) RxBackdrop.raf = requestAnimationFrame(RxBackdrop.loop);
+    };
+
+    // Показать фон, не сохраняя (примерка)
+    static show = (key) => {
+        RxBackdrop.key = key;
+        if (key.startsWith("image:")) {
+            if (!RxThemes.changeWallpaper(key.slice(6))) return key === RxBackdrop.DEFAULT ? false : RxBackdrop.show(RxBackdrop.DEFAULT);
+            document.body.classList.add("rx5-bg-image");
+            return true;
+        }
+        document.body.classList.remove("rx5-bg-image");
+        if (!RxBackdrop.draw) return false;
+        RxBackdrop.mode = RxBackdrop.PRESETS[key][0];
+        RxBackdrop.frame(true);
+        RxBackdrop.kick();
+        return true;
+    };
+
+    static set = (key) => {
+        const isImage = key === "image:custom" || (key.startsWith("image:") && RxBackdrop.IMAGES.includes(key.slice(6)));
+        if (!isImage && !RxBackdrop.PRESETS[key]) return false;
+        if (RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus()) return false;
+        RxBackdrop.endTrial(false);
+        RxConfig.write(RxBackdrop.CONFIG_KEY, key);
+        RxBackdrop.show(key);
+        document.dispatchEvent(new CustomEvent("rx5BackdropChanged", {detail: {key}}));
+        return true;
+    };
+
+    // Премиальный фон на 30 секунд, потом — обратно к сохранённому
+    static tryOn = (key, seconds = 30) => {
+        RxBackdrop.endTrial(false);
+        RxBackdrop.trialKey = key;
+        RxBackdrop.show(key);
+        RxBackdrop.trialTimer = setTimeout(() => RxBackdrop.endTrial(true), seconds * 1000);
+        document.dispatchEvent(new CustomEvent("rx5BackdropChanged", {detail: {key, trial: true}}));
+    };
+
+    static endTrial = (restore) => {
+        clearTimeout(RxBackdrop.trialTimer);
+        RxBackdrop.trialTimer = 0;
+        if (!RxBackdrop.trialKey) return;
+        RxBackdrop.trialKey = "";
+        if (restore) {
+            RxBackdrop.show(RxBackdrop.current());
+            document.dispatchEvent(new CustomEvent("rx5BackdropChanged", {detail: {key: RxBackdrop.current()}}));
+        }
+    };
+
+    static chooseImage = async () => {
+        const file = await RxThemes.selectCustomWallpaper();
+        if (!file) return false;
+        RxBackdrop.thumbs.delete("image:custom");
+        return RxBackdrop.set("image:custom");
+    };
+
+    // Миниатюра для карточек выбора фона
+    static thumb = (key, time = 30) => {
+        if (key === "image:custom") {
+            const file = RxConfig.read("customWallpaperPath", "");
+            return typeof file === "string" && file && fs.existsSync(file) ? pathToFileURL(file).href : "";
+        }
+        if (key.startsWith("image:")) return `assets/backgrounds/${key.slice(6)}.${Number(key.slice(6)) >= 6 ? "jpg" : "webp"}`;
+        if (RxBackdrop.thumbs.has(key)) return RxBackdrop.thumbs.get(key);
+        if (!RxBackdrop.thumbDraw) return "";
+        RxBackdrop.thumbDraw(RxBackdrop.PRESETS[key][0], time);
+        const url = RxBackdrop.thumbCanvas.toDataURL("image/jpeg", .86);
+        RxBackdrop.thumbs.set(key, url);
+        return url;
+    };
+
+    static init = () => {
+        RxBackdrop.canvas = document.getElementById("rx5Backdrop");
+        if (!RxBackdrop.canvas) return;
+        try {
+            RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
+            RxBackdrop.thumbCanvas = document.createElement("canvas");
+            RxBackdrop.thumbCanvas.width = 320;
+            RxBackdrop.thumbCanvas.height = 200;
+            RxBackdrop.thumbDraw = RxBackdrop.renderer(RxBackdrop.thumbCanvas, true);
+        } catch (error) {
+            RxCollector.writeLog(`Backdrop: WebGL unavailable [error=${error?.message || error}]`);
+        }
+        RxBackdrop.resize();
+        addEventListener("resize", RxBackdrop.resize);
+        document.addEventListener("visibilitychange", RxBackdrop.kick);
+        // Игра закрылась — снова оживляем (дешёвая проверка раз в 1,5 с)
+        setInterval(RxBackdrop.kick, 1500);
+        RxBackdrop.show(RxBackdrop.current());
+        // Подписка «Игрок+» закончилась или аккаунт сменился — премиальный фон уступает обычному
+        document.addEventListener("rxAccountChanged", () => {
+            if (!RxBackdrop.trialKey && RxBackdrop.key !== RxBackdrop.current()) RxBackdrop.show(RxBackdrop.current());
+        });
+    };
+}

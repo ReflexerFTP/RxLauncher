@@ -1,65 +1,75 @@
 <link rel="stylesheet" href="modals/content.css"/>
-<link rel="stylesheet" href="modals/content-v2.css"/>
 
-<div class="modal home-modal" id="modal-content" style="display: none">
-    <div class="home-grid">
-        <section class="hero" aria-label="{{home.heroAria}}">
-            <div class="hero-bg"></div>
-            <div class="hero-shade"></div>
-            <div class="hero-noise"></div>
+<!-- Главная 5.0: ряд сборок и версий (как игры на PS5), крупное название, «Играть», карточки снизу -->
+<div class="modal home-modal rx5-home" id="modal-content" style="display: none">
+    <div class="rx5-row-wrap">
+        <div class="rx5-row" data-rx5-row></div>
+    </div>
 
-            <div class="hero-top">
-                <%- include('../views/updateNotify'); %>
-            </div>
+    <section class="rx5-hero" aria-label="{{home.heroAria}}">
+        <div class="rx5-hero-top"><%- include('../views/updateNotify'); %></div>
+        <div class="rx5-hero-txt" data-rx5-hero>
+            <div class="rx5-cap" data-rx5-cap></div>
+            <h1 data-rx5-title></h1>
+            <div class="rx5-meta" data-rx5-meta></div>
+        </div>
 
-            <div class="hero-story">
-                <div class="hero-release-row">
-                    <span class="hero-release-dot"></span>
-                    <span data-hero-release>Minecraft 1.21</span>
+        <!-- Ник для игры: виден, пока не выбран ни один аккаунт -->
+        <form class="hero-nick rx5-nickcard" data-nick-card hidden autocomplete="off">
+            <div class="hero-nick-head">
+                <span class="hero-nick-icon material-symbols-outlined">badge</span>
+                <div>
+                    <span class="hero-nick-step">{{home.nickStep}}</span>
+                    <span class="hero-nick-title">{{home.nickTitle}}</span>
                 </div>
-                <h1 data-hero-title>{{home.defaultReleaseTitle}}</h1>
-                <p data-hero-description>{{home.defaultReleaseDescription}}</p>
-                <div class="hero-facts">
-                    <span><span class="material-symbols-outlined">deployed_code</span><b data-hero-loader>Java Edition</b></span>
-                    <span><span class="material-symbols-outlined">auto_awesome</span><b data-hero-version>1.21</b></span>
-                    <span><span class="material-symbols-outlined">cloud_off</span><b>{{home.offlineReady}}</b></span>
-                </div>
-
-                <!-- Ник для игры: виден, пока не выбран ни один аккаунт -->
-                <form class="hero-nick" data-nick-card hidden autocomplete="off">
-                    <div class="hero-nick-head">
-                        <span class="hero-nick-icon material-symbols-outlined">badge</span>
-                        <div>
-                            <span class="hero-nick-step">{{home.nickStep}}</span>
-                            <span class="hero-nick-title">{{home.nickTitle}}</span>
-                        </div>
-                    </div>
-                    <label class="hero-nick-field">
-                        <span class="material-symbols-outlined">person</span>
-                        <input type="text" maxlength="16" spellcheck="false" data-nick-input placeholder="{{home.nickPlaceholder}}"/>
-                        <span class="hero-nick-count" data-nick-count>0/16</span>
-                        <span class="material-symbols-outlined hero-nick-ok">check_circle</span>
-                    </label>
-                    <div class="hero-nick-rules">
-                        <span data-nick-rule="length"><span class="material-symbols-outlined">check</span><span>{{home.nickRuleLength}}</span></span>
-                        <span data-nick-rule="chars"><span class="material-symbols-outlined">check</span><span>{{home.nickRuleChars}}</span></span>
-                    </div>
-                    <div class="hero-nick-row">
-                        <div class="hero-nick-ideas" data-nick-ideas></div>
-                        <button type="submit" class="pill" data-nick-submit disabled>
-                            <span>{{home.nickButton}}</span>
-                            <span class="material-symbols-outlined">check</span>
-                        </button>
-                    </div>
-                    <small data-nick-hint>{{home.nickText}}</small>
-                </form>
             </div>
+            <label class="hero-nick-field">
+                <span class="material-symbols-outlined">person</span>
+                <input type="text" maxlength="16" spellcheck="false" data-nick-input placeholder="{{home.nickPlaceholder}}"/>
+                <span class="hero-nick-count" data-nick-count>0/16</span>
+                <span class="material-symbols-outlined hero-nick-ok">check_circle</span>
+            </label>
+            <div class="hero-nick-rules">
+                <span data-nick-rule="length"><span class="material-symbols-outlined">check</span><span>{{home.nickRuleLength}}</span></span>
+                <span data-nick-rule="chars"><span class="material-symbols-outlined">check</span><span>{{home.nickRuleChars}}</span></span>
+            </div>
+            <div class="hero-nick-row">
+                <div class="hero-nick-ideas" data-nick-ideas></div>
+                <button type="submit" class="pill" data-nick-submit disabled>
+                    <span>{{home.nickButton}}</span>
+                    <span class="material-symbols-outlined">check</span>
+                </button>
+            </div>
+            <small data-nick-hint><span>{{home.nickText}}</span></small>
+        </form>
 
+        <div class="rx5-acts">
             <%- include('../views/flyout'); %>
-        </section>
+            <button type="button" class="rx5-cb" data-rx5-act="packFolder" title="{{rx5.pack.folder}}" aria-label="{{rx5.pack.folder}}">
+                <span class="material-symbols-outlined">folder_open</span>
+            </button>
+            <button type="button" class="rx5-cb" data-rx5-act="packMenu" title="{{rx5.pack.menu}}" aria-label="{{rx5.pack.menu}}">
+                <span class="material-symbols-outlined">more_horiz</span>
+            </button>
+        </div>
+    </section>
 
-        <aside class="news-panel" aria-label="{{changelog.latest}}">
-            <%- include('../views/news'); %>
-        </aside>
+    <div class="rx5-cards" data-rx5-cards>
+        <button type="button" class="rx5-card" data-rx5-go="friends">
+            <div class="rx5-faces" data-rx5-card-faces><span class="material-symbols-outlined">diversity_3</span></div>
+            <div><small><span>{{rx5.cards.friends}}</span></small><b data-rx5-card-friends></b></div>
+        </button>
+        <button type="button" class="rx5-card" data-rx5-go="screenshots">
+            <div class="rx5-thumb" data-rx5-card-shot><span class="material-symbols-outlined">photo_library</span></div>
+            <div><small><span>{{rx5.cards.shot}}</span></small><b data-rx5-card-shot-text></b></div>
+        </button>
+        <button type="button" class="rx5-card" data-rx5-go="statistics">
+            <div class="rx5-thumb icon"><span class="material-symbols-outlined">schedule</span></div>
+            <div><small><span>{{rx5.cards.time}}</span></small><b data-rx5-card-time></b></div>
+        </button>
+        <button type="button" class="rx5-card" data-rx5-act="cc">
+            <div class="rx5-ring" data-rx5-card-ring></div>
+            <div><small><span>{{rx5.cards.ram}}</span></small><b data-rx5-card-ram></b></div>
+        </button>
     </div>
 </div>

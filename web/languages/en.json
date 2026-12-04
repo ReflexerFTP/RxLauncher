@@ -1901,6 +1901,275 @@
       "ready": "Modpack installed",
       "partly": "Modpack installed; some files will download on launch",
       "installFailed": "Could not install the modpack"
+    },
+    "rx5": {
+      "nav": {
+        "play": "Play",
+        "versions": "Versions",
+        "catalog": "Catalog",
+        "packs": "Instances",
+        "mods": "Mods",
+        "friends": "Friends",
+        "more": "More"
+      },
+      "top": {
+        "search": "Search (Ctrl+K)",
+        "downloads": "Downloads",
+        "notes": "Notifications",
+        "cc": "Control center"
+      },
+      "profile": {
+        "accounts": "Accounts",
+        "add": "Add account",
+        "nick": "Change nickname",
+        "skin": "Skin and cape",
+        "rxAccount": "Sign in to RxLauncher",
+        "rxAccountIn": "RxLauncher account",
+        "stats": "Stats and achievements",
+        "settings": "All settings",
+        "manage": "Manage accounts",
+        "noNick": "No nickname",
+        "empty": "No accounts yet"
+      },
+      "more": {
+        "stats": "Time, fights, achievements",
+        "worlds": "Worlds",
+        "worldsSub": "Backups and restore",
+        "shots": "All in-game shots",
+        "together": "Instance by code",
+        "skins": "Skins and capes",
+        "skinsSub": "On the RxLauncher site",
+        "people": "Player profiles",
+        "console": "Live game log",
+        "import": "Import",
+        "importSub": "From TLauncher and others",
+        "backups": "Cloud backups",
+        "backupsSub": "For Player+",
+        "folder": "Open in Explorer",
+        "settings": "Everything else",
+        "patches": "What's new",
+        "patchesSub": "Update history"
+      },
+      "downloads": {
+        "empty": "Nothing is downloading",
+        "working": "Working"
+      },
+      "notes": {
+        "empty": "No new notifications",
+        "clear": "Clear"
+      },
+      "pack": {
+        "settings": "Instance settings",
+        "share": "Share",
+        "folder": "Open folder",
+        "duplicate": "Duplicate",
+        "export": "Export",
+        "delete": "Delete",
+        "menu": "More actions",
+        "onlyPacks": "Only instances have this action",
+        "onlyPacksText": "Create an instance on this version — it gets its own mods, worlds and settings",
+        "deleteHint": "Press the bin on the card twice to delete"
+      },
+      "cc": {
+        "title": "Control center",
+        "optimize": "Auto",
+        "optimizeSub": "memory for PC",
+        "discordSub": "status",
+        "hide": "Hide",
+        "hideSub": "on launch",
+        "lowEnd": "Low-end PC",
+        "lowEndSub": "less load",
+        "sfx": "Sounds",
+        "sfxSub": "interface",
+        "island": "Music",
+        "islandSub": "top island",
+        "ram": "Game memory",
+        "ramAuto": "picked automatically",
+        "ramRec": "we suggest {0}",
+        "bg": "Background",
+        "volume": "Sound volume",
+        "anim": "Animations",
+        "all": "All settings"
+      },
+      "anim": {
+        "full": "Full",
+        "lite": "Simple",
+        "off": "Off",
+        "fullSub": "Smooth and pretty",
+        "liteSub": "For slow PCs"
+      },
+      "palette": {
+        "placeholder": "Instances, versions, sections, friends…",
+        "nothing": "Nothing found",
+        "pack": "Instance",
+        "version": "Version",
+        "section": "Section",
+        "friend": "Friend",
+        "action": "Action",
+        "tour": "Show the launcher tour"
+      },
+      "plus": {
+        "badge": "Player+",
+        "title": "“{0}” is for Player+",
+        "text": "Animated premium backgrounds come with the subscription on the RxLauncher site.",
+        "perkBg": "6 premium backgrounds",
+        "perkCape": "Your own cape in game",
+        "perkBackups": "Cloud backups of worlds and instances",
+        "buy": "Get it",
+        "try": "Try for 30 seconds",
+        "trying": "Trying the background",
+        "tryingText": "Yours comes back in 30 seconds"
+      },
+      "bg": {
+        "waves": "Waves",
+        "particles": "Particles",
+        "nebula": "Nebula",
+        "aurora": "Aurora",
+        "pixels": "Pixels",
+        "ocean": "Deep",
+        "sunset": "Sunset",
+        "embers": "Embers",
+        "graphite": "Graphite",
+        "galaxy": "Galaxy",
+        "gold": "Liquid gold",
+        "synth": "Synthwave",
+        "holo": "Hologram",
+        "portal": "End portal",
+        "prism": "Prism",
+        "custom": "Own picture",
+        "picture": "Picture"
+      },
+      "accents": {
+        "white": "White",
+        "red": "Red",
+        "orange": "Orange",
+        "yellow": "Yellow",
+        "green": "Green",
+        "cyan": "Cyan",
+        "blue": "Blue",
+        "pink": "Pink"
+      },
+      "home": {
+        "newPack": "New instance",
+        "noVersionCap": "Where do we start?",
+        "noVersion": "Pick a version",
+        "noVersionText": "Open Versions at the top or create an instance",
+        "lastPlayed": "Played {0}",
+        "neverPlayed": "Never launched",
+        "inGame": "in game",
+        "modsForms": [
+          "mod",
+          "mods"
+        ]
+      },
+      "cards": {
+        "friends": "Friends",
+        "friendsLogin": "Sign in to see them",
+        "friendsPlaying": "{0} playing now",
+        "friendsOnline": "{0} online",
+        "friendsNone": "Nobody is online",
+        "shot": "Latest screenshot",
+        "shotNone": "No shots yet",
+        "time": "Time in game",
+        "timeWeek": "{0} this week",
+        "timeNone": "Nothing this week yet",
+        "ram": "Game memory",
+        "auto": "auto"
+      },
+      "units": {
+        "h": "h",
+        "min": "min"
+      },
+      "onb": {
+        "welcome": "Welcome to RxLauncher",
+        "start": "Start",
+        "skip": "Skip",
+        "skipAll": "Skip setup",
+        "next": "Next",
+        "save": "Save",
+        "accTitle": "Sign in to RxLauncher",
+        "accText": "Friends, capes, cloud backups and one profile on every PC",
+        "accNick": "Nickname",
+        "accPass": "Password",
+        "accLogin": "Sign in",
+        "accDiscord": "With Discord",
+        "accRegister": "No account? Sign up on the site",
+        "accBad": "Enter a nickname (3–16 characters) and password",
+        "accWait": "Signing in…",
+        "accDiscordWait": "Confirm the sign-in in your browser…",
+        "accDone": "Signed in as {0}",
+        "bgTitle": "Pick a background",
+        "bgText": "It lives behind the interface. Change it any time in the control center",
+        "themeTitle": "Colour and motion",
+        "themeText": "The theme is black. Pick an accent colour and how much should move",
+        "accent": "Accent",
+        "nickTitle": "What's your name in game?",
+        "nickText": "Other players will see it",
+        "nickOffline": "Offline nickname",
+        "nickPh": "Nickname",
+        "nickRule": "3–16 characters: Latin letters, digits and _",
+        "nickOk": "Great nickname",
+        "nickBad": "Only Latin letters, digits and _, 3 to 16 characters",
+        "nickElyby": "Sign in with Ely.by — nickname and skin come along",
+        "nickElybyBtn": "Sign in with Ely.by",
+        "optTitle": "Optimise Minecraft for your PC?",
+        "optText": "We'll pick memory and Java for your hardware. Nothing downloads without asking",
+        "optYes": "Yes, optimise",
+        "optNo": "No",
+        "threads": "{0} threads",
+        "ram": "RAM",
+        "optStep1": "Checking your PC…",
+        "optStep2": "Memory: up to {0}, picked per instance",
+        "optStep3": "Java: the right version downloads by itself",
+        "optStep4": "Done — the game will run faster",
+        "optStep4weak": "Low-end mode is on — less load",
+        "tourTitle": "Show you around?",
+        "tourText": "A short launcher tour — 5 tips",
+        "tourYes": "With a tour",
+        "tourYesSub": "The essentials in a minute",
+        "tourNo": "No tour",
+        "tourNoSub": "Straight to the game"
+      },
+      "tour": {
+        "of": "{0} of {1}",
+        "done": "Got it",
+        "bye": "All set! Have fun",
+        "row": {
+          "t": "Your instances and versions",
+          "p": "Use ← → or click. Every instance has its own mods, worlds and settings."
+        },
+        "play": {
+          "t": "Play",
+          "p": "One button: downloads what's missing and launches. Progress shows right on it."
+        },
+        "nav": {
+          "t": "Sections",
+          "p": "Versions, the mod catalog, instances, mods and friends. The rest is under More."
+        },
+        "profile": {
+          "t": "Accounts and nickname",
+          "p": "Switch accounts, change nickname and skin — all here."
+        },
+        "cc": {
+          "t": "Control center",
+          "p": "Memory, background, Discord, sounds — one click. Search everything with Ctrl+K."
+        }
+      },
+      "settings": {
+        "accentTitle": "Accent",
+        "accentText": "Colour of main buttons and highlights. The theme is always black",
+        "bgTitle": "Live background",
+        "bgText": "Animated scenes behind the interface. They freeze while you play and cost nothing",
+        "picturesTitle": "Pictures",
+        "picturesText": "Wallpapers from earlier launcher versions",
+        "animText": "Simple means less load on slow PCs, off means no motion",
+        "sfxTitle": "Interface sounds",
+        "sfxText": "Quiet clicks, transitions and notifications. The slider sets the volume"
+      },
+      "versions": {
+        "pick": "Select",
+        "pack": "Instance on this version"
+      }
     }
   }
 }

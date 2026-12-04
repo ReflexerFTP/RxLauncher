@@ -1,108 +1,73 @@
 <link rel="stylesheet" href="sections/settings/personalization.css"/>
 
+<!-- 5.0: акцент вместо цвета темы (тема всегда чёрная) -->
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">
         <span class="material-symbols-outlined">palette</span>
     </div>
     <div class="flex flex-grow flex-col flex-justify-center">
-        <span class="name">{{settings.personalization.mainColor.title}}</span>
-        <div class="description">{{settings.personalization.mainColor.description}}</div>
+        <span class="name">{{rx5.settings.accentTitle}}</span>
+        <div class="description">{{rx5.settings.accentText}}</div>
     </div>
-    <!-- Палитра по кругу оттенков + свой цвет -->
-    <div class="theme-swatches" role="radiogroup" aria-label="{{settings.personalization.mainColor.title}}">
-        <button type="button" class="swatch" data-color="#e53935" title="#e53935"></button>
-        <button type="button" class="swatch" data-color="#f4511e" title="#f4511e"></button>
-        <button type="button" class="swatch" data-color="#f59e0b" title="#f59e0b"></button>
-        <button type="button" class="swatch" data-color="#22c55e" title="#22c55e"></button>
-        <button type="button" class="swatch" data-color="#14b8a6" title="#14b8a6"></button>
-        <button type="button" class="swatch" data-color="#06b6d4" title="#06b6d4"></button>
-        <button type="button" class="swatch" data-color="#3b82f6" title="#3b82f6"></button>
-        <button type="button" class="swatch" data-color="#6366f1" title="#6366f1"></button>
-        <button type="button" class="swatch" data-color="#8b5cf6" title="#8b5cf6"></button>
-        <button type="button" class="swatch" data-color="#a855f7" title="#a855f7"></button>
-        <button type="button" class="swatch" data-color="#ec4899" title="#ec4899"></button>
-        <button type="button" class="swatch" data-color="#f43f5e" title="#f43f5e"></button>
-        <span class="swatch-divider"></span>
-        <label class="swatch swatch-custom">
-            <input type="color" class="theme-custom-color" value="#e53935"/>
-            <span class="material-symbols-outlined">colorize</span>
-        </label>
-    </div>
+    <div class="rx5-accents" data-rx5-accents></div>
 </div>
 
-<!-- Вкладки бокового меню -->
-<div class="flex flex-col flex-gap-8 settings-item tabs-settings-item">
+<!-- Живые фоны (RxBackdrop) -->
+<div class="flex flex-col flex-gap-8 settings-item rx5-set-wide">
     <div class="flex flex-align-center flex-gap-8" style="width: 100%;">
         <div class="icon">
-            <span class="material-symbols-outlined">view_sidebar</span>
+            <span class="material-symbols-outlined">wallpaper</span>
         </div>
         <div class="flex flex-grow flex-col flex-justify-center">
-            <span class="name">{{settings.personalization.tabs.title}}</span>
-            <div class="description">{{settings.personalization.tabs.description}}</div>
+            <span class="name">{{rx5.settings.bgTitle}}</span>
+            <div class="description">{{rx5.settings.bgText}}</div>
         </div>
     </div>
-    <div class="tabs-toggle-grid" id="tabs-toggle-grid"></div>
+    <div class="rx5-bgs rx5-bgs-set" data-rx5-bgs></div>
 </div>
 
+<!-- Картинки из прошлых версий -->
+<div class="flex flex-col flex-gap-8 settings-item rx5-set-wide">
+    <div class="flex flex-align-center flex-gap-8" style="width: 100%;">
+        <div class="icon">
+            <span class="material-symbols-outlined">image</span>
+        </div>
+        <div class="flex flex-grow flex-col flex-justify-center">
+            <span class="name">{{rx5.settings.picturesTitle}}</span>
+            <div class="description">{{rx5.settings.picturesText}}</div>
+        </div>
+    </div>
+    <div class="rx5-bgs rx5-bgs-set small" data-rx5-bgimgs></div>
+</div>
+
+<!-- Анимации: полные / упрощённые / выключены -->
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">
-        <span class="material-symbols-outlined">side_navigation</span>
+        <span class="material-symbols-outlined">animation</span>
     </div>
     <div class="flex flex-grow flex-col flex-justify-center">
-        <span class="name">{{settings.personalization.sidebarLabels.title}}</span>
-        <div class="description">{{settings.personalization.sidebarLabels.description}}</div>
+        <span class="name">{{rx5.cc.anim}}</span>
+        <div class="description">{{rx5.settings.animText}}</div>
     </div>
-    <label class="switch" data-setting="sidebarExpanded">
+    <div class="rx5-minis" data-rx5-anim>
+        <button type="button" data-level="full">{{rx5.anim.full}}</button><button type="button" data-level="lite">{{rx5.anim.lite}}</button><button type="button" data-level="off">{{rx5.anim.off}}</button>
+    </div>
+</div>
+
+<!-- Звуки интерфейса -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">graphic_eq</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{rx5.settings.sfxTitle}}</span>
+        <div class="description">{{rx5.settings.sfxText}}</div>
+    </div>
+    <input type="range" class="rx5-range rx5-set-range" data-rx5-vol min="0" max="100" step="1"/>
+    <label class="switch" data-setting="sfx5" data-checked>
         <input type="checkbox">
         <span class="inner"></span>
     </label>
-</div>
-
-<!-- Настройка dark mode -->
-<div class="flex flex-center flex-gap-8 settings-item">
-    <div class="icon">
-        <span class="material-symbols-outlined">dark_mode</span>
-    </div>
-    <div class="flex flex-grow flex-col flex-justify-center">
-        <span class="name">{{settings.personalization.darkMode.title}}</span>
-        <div class="description">{{settings.personalization.darkMode.description}}</div>
-    </div>
-    <div class="placeholder dark" data-mode="dark">
-        <div class="left"></div>
-        <div class="bottom-1"></div>
-        <div class="bottom-2"></div>
-        <div class="main"></div>
-    </div>
-    <div class="placeholder light" data-mode="light">
-        <div class="left"></div>
-        <div class="bottom-1"></div>
-        <div class="bottom-2"></div>
-        <div class="main"></div>
-    </div>
-</div>
-
-<!-- Выбор обоев -->
-<div class="flex flex-center flex-gap-8 settings-item">
-    <div class="icon">
-        <span class="material-symbols-outlined">image</span>
-    </div>
-    <div class="flex flex-grow flex-col flex-justify-center">
-        <span class="name">{{settings.personalization.background.title}}</span>
-        <div class="description">{{settings.personalization.background.description}}</div>
-    </div>
-    <div class="wallpapers-list-wrapper">
-        <img src="assets/backgrounds/min/1.webp" alt="Обои 1" data-wp="1" class="wp-item"/>
-        <img src="assets/backgrounds/min/2.webp" alt="Обои 2" data-wp="2" class="wp-item"/>
-        <img src="assets/backgrounds/min/3.webp" alt="Обои 3" data-wp="3" class="wp-item"/>
-        <img src="assets/backgrounds/min/4.webp" alt="Обои 4" data-wp="4" class="wp-item"/>
-        <img src="assets/backgrounds/min/5.webp" alt="Обои 5" data-wp="5" class="wp-item"/>
-        <img src="assets/backgrounds/min/6.jpg" alt="Обои 6" data-wp="6" class="wp-item"/>
-        <img src="assets/backgrounds/min/7.jpg" alt="Обои 7" data-wp="7" class="wp-item"/>
-        <img src="assets/backgrounds/min/8.jpg" alt="Обои 8" data-wp="8" class="wp-item"/>
-        <div class="wp-item placeholder" data-wp="custom">
-            <span class="material-symbols-outlined">add</span>
-        </div>
-    </div>
 </div>
 
 <!-- Тонкая настройка фонового изображения -->
@@ -179,20 +144,6 @@
         <div class="description">{{settings.personalization.mediaIsland.description}}</div>
     </div>
     <label class="switch" data-setting="mediaIsland" data-checked>
-        <input type="checkbox">
-        <span class="inner"></span>
-    </label>
-</div>
-
-<div class="flex flex-center flex-gap-8 settings-item">
-    <div class="icon">
-        <span class="material-symbols-outlined">animation</span>
-    </div>
-    <div class="flex flex-grow flex-col flex-justify-center">
-        <span class="name">{{settings.personalization.disableAnimations.title}}</span>
-        <div class="description">{{settings.personalization.disableAnimations.description}}</div>
-    </div>
-    <label class="switch" data-setting="disableAnimations">
         <input type="checkbox">
         <span class="inner"></span>
     </label>

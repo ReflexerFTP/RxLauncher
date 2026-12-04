@@ -1,0 +1,211 @@
+<!-- Оболочка 5.0 поверх разделов: всплывающие меню, центр управления, поиск, первый запуск, тур -->
+<div class="rx5-scrim" data-rx5-scrim></div>
+
+<!-- Профиль -->
+<div class="rx5-pop" id="rx5-pop-profile">
+    <div class="rx5-pp-head">
+        <img class="rx5-face big" data-rx5-me-face alt=""/>
+        <div><b data-rx5-me-nick></b><small data-rx5-me-type></small></div>
+    </div>
+    <div class="rx5-pp-lab"><span>{{rx5.profile.accounts}}</span></div>
+    <div class="rx5-accs" data-rx5-accounts></div>
+    <button class="rx5-pp-row" data-rx5-act="addAccount"><span class="material-symbols-outlined">person_add</span><span>{{rx5.profile.add}}</span></button>
+    <div class="rx5-pp-sep"></div>
+    <button class="rx5-pp-row" data-rx5-act="nick"><span class="material-symbols-outlined">badge</span><span>{{rx5.profile.nick}}</span></button>
+    <button class="rx5-pp-row" data-rx5-act="skins"><span class="material-symbols-outlined">checkroom</span><span>{{rx5.profile.skin}}</span></button>
+    <button class="rx5-pp-row" data-rx5-act="rxAccount"><span class="material-symbols-outlined">public</span><span data-rx5-rxacc>{{rx5.profile.rxAccount}}</span></button>
+    <button class="rx5-pp-row" data-rx5-go="statistics"><span class="material-symbols-outlined">monitoring</span><span>{{rx5.profile.stats}}</span></button>
+    <div class="rx5-pp-sep"></div>
+    <button class="rx5-pp-row" data-rx5-go="settings"><span class="material-symbols-outlined">settings</span><span>{{rx5.profile.settings}}</span></button>
+    <button class="rx5-pp-row" data-rx5-act="accounts"><span class="material-symbols-outlined">manage_accounts</span><span>{{rx5.profile.manage}}</span></button>
+</div>
+
+<!-- Ещё: все остальные разделы -->
+<div class="rx5-pop wide" id="rx5-pop-more">
+    <div class="rx5-pp-lab"><span>{{rx5.nav.more}}</span></div>
+    <div class="rx5-moregrid">
+        <button data-rx5-go="statistics"><span class="material-symbols-outlined">monitoring</span><b><span>{{flymenu.statistics}}</span></b><small><span>{{rx5.more.stats}}</span></small></button>
+        <button data-rx5-act="worlds"><span class="material-symbols-outlined">public</span><b><span>{{rx5.more.worlds}}</span></b><small><span>{{rx5.more.worldsSub}}</span></small></button>
+        <button data-rx5-go="screenshots"><span class="material-symbols-outlined">photo_library</span><b><span>{{flymenu.screenshots}}</span></b><small><span>{{rx5.more.shots}}</span></small></button>
+        <button data-rx5-go="together"><span class="material-symbols-outlined">group</span><b><span>{{flymenu.together}}</span></b><small><span>{{rx5.more.together}}</span></small></button>
+        <button data-rx5-act="skins"><span class="material-symbols-outlined">checkroom</span><b><span>{{rx5.more.skins}}</span></b><small><span>{{rx5.more.skinsSub}}</span></small></button>
+        <button data-rx5-act="people"><span class="material-symbols-outlined">person_search</span><b><span>{{profiles.peopleTitle}}</span></b><small><span>{{rx5.more.people}}</span></small></button>
+        <button data-rx5-go="console"><span class="material-symbols-outlined">terminal</span><b><span>{{console.title}}</span></b><small><span>{{rx5.more.console}}</span></small></button>
+        <button data-rx5-act="import"><span class="material-symbols-outlined">move_to_inbox</span><b><span>{{rx5.more.import}}</span></b><small><span>{{rx5.more.importSub}}</span></small></button>
+        <button data-rx5-act="backups"><span class="material-symbols-outlined">cloud_upload</span><b><span>{{rx5.more.backups}}</span></b><small><span>{{rx5.more.backupsSub}}</span></small></button>
+        <button data-rx5-act="folder"><span class="material-symbols-outlined">folder</span><b><span>{{flymenu.folder}}</span></b><small><span>{{rx5.more.folder}}</span></small></button>
+        <button data-rx5-go="settings"><span class="material-symbols-outlined">settings</span><b><span>{{flymenu.settings}}</span></b><small><span>{{rx5.more.settings}}</span></small></button>
+        <button data-rx5-act="patches"><span class="material-symbols-outlined">history</span><b><span>{{rx5.more.patches}}</span></b><small><span>{{rx5.more.patchesSub}}</span></small></button>
+    </div>
+</div>
+
+<!-- Загрузки -->
+<div class="rx5-pop" id="rx5-pop-downloads">
+    <div class="rx5-pp-lab"><span>{{rx5.top.downloads}}</span></div>
+    <div data-rx5-dl-list><div class="rx5-empty"><span>{{rx5.downloads.empty}}</span></div></div>
+</div>
+
+<!-- Уведомления -->
+<div class="rx5-pop" id="rx5-pop-notes">
+    <div class="rx5-pp-lab rx5-pp-lab-row"><span>{{rx5.top.notes}}</span><button class="rx5-link" data-rx5-act="notesClear"><span>{{rx5.notes.clear}}</span></button></div>
+    <div data-rx5-notes><div class="rx5-empty"><span>{{rx5.notes.empty}}</span></div></div>
+</div>
+
+<!-- «…» у сборки на главной -->
+<div class="rx5-pop menu" id="rx5-pop-pack">
+    <button class="rx5-pp-row" data-rx5-pack="settings"><span class="material-symbols-outlined">tune</span><span>{{rx5.pack.settings}}</span></button>
+    <button class="rx5-pp-row" data-rx5-pack="mods"><span class="material-symbols-outlined">extension</span><span>{{rx5.nav.mods}}</span></button>
+    <button class="rx5-pp-row" data-rx5-pack="worlds"><span class="material-symbols-outlined">public</span><span>{{rx5.more.worlds}}</span></button>
+    <button class="rx5-pp-row" data-rx5-pack="share"><span class="material-symbols-outlined">ios_share</span><span>{{rx5.pack.share}}</span></button>
+    <button class="rx5-pp-row" data-rx5-pack="folder"><span class="material-symbols-outlined">folder_open</span><span>{{rx5.pack.folder}}</span></button>
+    <button class="rx5-pp-row" data-rx5-pack="duplicate"><span class="material-symbols-outlined">content_copy</span><span>{{rx5.pack.duplicate}}</span></button>
+    <button class="rx5-pp-row" data-rx5-pack="export"><span class="material-symbols-outlined">output</span><span>{{rx5.pack.export}}</span></button>
+    <div class="rx5-pp-sep"></div>
+    <button class="rx5-pp-row danger" data-rx5-pack="delete"><span class="material-symbols-outlined">delete</span><span>{{rx5.pack.delete}}</span></button>
+</div>
+
+<!-- Центр управления -->
+<aside class="rx5-cc" data-rx5-cc>
+    <div class="rx5-cc-h"><b><span>{{rx5.cc.title}}</span></b><button class="rx5-cb sm" data-rx5-act="close" aria-label="{{commons.close}}"><span class="material-symbols-outlined">close</span></button></div>
+    <div class="rx5-cc-grid">
+        <button class="rx5-tile2" data-rx5-tog="optimize"><span class="material-symbols-outlined">bolt</span><b><span>{{rx5.cc.optimize}}</span></b><small><span>{{rx5.cc.optimizeSub}}</span></small></button>
+        <button class="rx5-tile2" data-rx5-tog="discord"><span class="material-symbols-outlined">sports_esports</span><b>Discord</b><small><span>{{rx5.cc.discordSub}}</span></small></button>
+        <button class="rx5-tile2" data-rx5-tog="hide"><span class="material-symbols-outlined">visibility_off</span><b><span>{{rx5.cc.hide}}</span></b><small><span>{{rx5.cc.hideSub}}</span></small></button>
+        <button class="rx5-tile2" data-rx5-tog="lowEnd"><span class="material-symbols-outlined">speed</span><b><span>{{rx5.cc.lowEnd}}</span></b><small><span>{{rx5.cc.lowEndSub}}</span></small></button>
+        <button class="rx5-tile2" data-rx5-tog="sfx"><span class="material-symbols-outlined">graphic_eq</span><b><span>{{rx5.cc.sfx}}</span></b><small><span>{{rx5.cc.sfxSub}}</span></small></button>
+        <button class="rx5-tile2" data-rx5-tog="island"><span class="material-symbols-outlined">music_note</span><b><span>{{rx5.cc.island}}</span></b><small><span>{{rx5.cc.islandSub}}</span></small></button>
+    </div>
+    <div class="rx5-cc-box">
+        <div class="rx5-cc-l"><span class="material-symbols-outlined">memory</span><span>{{rx5.cc.ram}}</span><b data-rx5-ram-value></b></div>
+        <input type="range" class="rx5-range" data-rx5-ram min="1024" step="512"/>
+        <div class="rx5-cc-sub"><span data-rx5-ram-min></span><span data-rx5-ram-rec></span><span data-rx5-ram-max></span></div>
+    </div>
+    <div class="rx5-cc-box">
+        <div class="rx5-cc-l"><span class="material-symbols-outlined">wallpaper</span><span>{{rx5.cc.bg}}</span></div>
+        <div class="rx5-bgmini" data-rx5-bgmini></div>
+    </div>
+    <div class="rx5-cc-box">
+        <div class="rx5-cc-l"><span class="material-symbols-outlined">volume_up</span><span>{{rx5.cc.volume}}</span><b data-rx5-vol-value></b></div>
+        <input type="range" class="rx5-range" data-rx5-vol min="0" max="100" step="1"/>
+    </div>
+    <div class="rx5-cc-box">
+        <div class="rx5-cc-l"><span class="material-symbols-outlined">animation</span><span>{{rx5.cc.anim}}</span></div>
+        <div class="rx5-minis fullw" data-rx5-anim>
+            <button data-level="full"><span>{{rx5.anim.full}}</span></button><button data-level="lite"><span>{{rx5.anim.lite}}</span></button><button data-level="off"><span>{{rx5.anim.off}}</span></button>
+        </div>
+    </div>
+    <button class="rx5-cc-all" data-rx5-go="settings"><span>{{rx5.cc.all}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+</aside>
+
+<!-- Поиск по всему (Ctrl+K) -->
+<div class="rx5-palette" data-rx5-palette>
+    <div class="rx5-pal">
+        <div class="rx5-pal-in"><span class="material-symbols-outlined">search</span><input data-rx5-pal-q spellcheck="false" placeholder="{{rx5.palette.placeholder}}"/><kbd>Esc</kbd></div>
+        <div class="rx5-pal-res" data-rx5-pal-res></div>
+    </div>
+</div>
+
+<!-- «Игрок+»: премиальный фон -->
+<div class="rx5-modal" data-rx5-plus>
+    <div class="rx5-plus">
+        <div class="rx5-plus-art" data-rx5-plus-art><span class="rx5-plus-badge">{{rx5.plus.badge}}</span></div>
+        <div class="rx5-plus-body">
+            <h3 data-rx5-plus-title></h3>
+            <p><span>{{rx5.plus.text}}</span></p>
+            <ul class="rx5-plus-perks">
+                <li><span class="material-symbols-outlined">wallpaper</span><span>{{rx5.plus.perkBg}}</span></li>
+                <li><span class="material-symbols-outlined">flag</span><span>{{rx5.plus.perkCape}}</span></li>
+                <li><span class="material-symbols-outlined">cloud_upload</span><span>{{rx5.plus.perkBackups}}</span></li>
+            </ul>
+            <div class="rx5-two">
+                <button class="rx5-pill" data-rx5-act="plusBuy"><span>{{rx5.plus.buy}}</span></button>
+                <button class="rx5-pill ghost" data-rx5-act="plusTry"><span>{{rx5.plus.try}}</span></button>
+            </div>
+            <button class="rx5-skip" data-rx5-act="plusClose"><span>{{commons.close}}</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- Первый запуск -->
+<section class="rx5-onb" data-rx5-onb>
+    <div class="rx5-dots" data-rx5-dots></div>
+    <button class="rx5-skip rx5-onb-skipall" data-rx5-ob-skipall><span>{{rx5.onb.skipAll}}</span></button>
+
+    <div class="rx5-ob" data-ob="0">
+        <div class="rx5-hello" data-rx5-hello>hello</div>
+        <p class="rx5-hsub"><span>{{rx5.onb.welcome}}</span></p>
+        <button class="rx5-pill big" data-ob-next="1"><span>{{rx5.onb.start}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+    </div>
+
+    <div class="rx5-ob" data-ob="1"><div class="rx5-obx">
+        <h1><span>{{rx5.onb.accTitle}}</span></h1>
+        <p class="rx5-sub"><span>{{rx5.onb.accText}}</span></p>
+        <form class="rx5-authbox" data-rx5-auth autocomplete="off">
+            <input class="rx5-inp" data-rx5-auth-nick maxlength="32" spellcheck="false" placeholder="{{rx5.onb.accNick}}"/>
+            <input class="rx5-inp" data-rx5-auth-pass type="password" maxlength="128" placeholder="{{rx5.onb.accPass}}"/>
+            <div class="rx5-nhint" data-rx5-auth-hint></div>
+            <button type="submit" class="rx5-pill wide"><span>{{rx5.onb.accLogin}}</span></button>
+            <button type="button" class="rx5-pill ghost wide" data-rx5-act="discordLogin" hidden><span class="material-symbols-outlined">sports_esports</span><span>{{rx5.onb.accDiscord}}</span></button>
+            <button type="button" class="rx5-link center" data-rx5-act="register"><span>{{rx5.onb.accRegister}}</span></button>
+        </form>
+        <div class="rx5-done" data-rx5-auth-done hidden><span class="material-symbols-outlined">check_circle</span><b data-rx5-auth-done-text></b></div>
+        <button class="rx5-skip" data-ob-next="2" data-rx5-auth-skip><span>{{rx5.onb.skip}}</span></button>
+    </div></div>
+
+    <div class="rx5-ob" data-ob="2"><div class="rx5-obx">
+        <h1><span>{{rx5.onb.bgTitle}}</span></h1>
+        <p class="rx5-sub"><span>{{rx5.onb.bgText}}</span></p>
+        <div class="rx5-bgs" data-rx5-bgs></div>
+        <button class="rx5-pill" data-ob-next="3"><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+    </div></div>
+
+    <div class="rx5-ob" data-ob="3"><div class="rx5-obx">
+        <h1><span>{{rx5.onb.themeTitle}}</span></h1>
+        <p class="rx5-sub"><span>{{rx5.onb.themeText}}</span></p>
+        <div class="rx5-lab"><span>{{rx5.onb.accent}}</span></div>
+        <div class="rx5-accents" data-rx5-accents></div>
+        <div class="rx5-lab"><span>{{rx5.cc.anim}}</span></div>
+        <div class="rx5-choice small" data-rx5-anim-choice>
+            <button data-level="full"><span class="material-symbols-outlined">animation</span><b><span>{{rx5.anim.full}}</span></b><small><span>{{rx5.anim.fullSub}}</span></small></button>
+            <button data-level="lite"><span class="material-symbols-outlined">speed</span><b><span>{{rx5.anim.lite}}</span></b><small><span>{{rx5.anim.liteSub}}</span></small></button>
+        </div>
+        <button class="rx5-pill" data-ob-next="4"><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+    </div></div>
+
+    <div class="rx5-ob" data-ob="4"><div class="rx5-obx">
+        <h1><span>{{rx5.onb.nickTitle}}</span></h1>
+        <p class="rx5-sub"><span>{{rx5.onb.nickText}}</span></p>
+        <div class="rx5-seg2" data-rx5-nick-seg><i></i><button type="button" class="on" data-kind="local"><span>{{rx5.onb.nickOffline}}</span></button><button type="button" data-kind="elyby">Ely.by</button></div>
+        <div class="rx5-nickbox">
+            <img class="rx5-face xl" data-rx5-nick-face alt=""/>
+            <input class="rx5-inp big" data-rx5-nick-in maxlength="16" spellcheck="false" placeholder="{{rx5.onb.nickPh}}"/>
+        </div>
+        <div class="rx5-nhint" data-rx5-nick-hint><span>{{rx5.onb.nickRule}}</span></div>
+        <div class="rx5-ideas" data-rx5-nick-ideas></div>
+        <button class="rx5-pill" data-rx5-nick-next><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+    </div></div>
+
+    <div class="rx5-ob" data-ob="5"><div class="rx5-obx">
+        <div class="rx5-optico"><span class="material-symbols-outlined">bolt</span></div>
+        <h1><span>{{rx5.onb.optTitle}}</span></h1>
+        <p class="rx5-sub"><span>{{rx5.onb.optText}}</span></p>
+        <div class="rx5-specs" data-rx5-specs></div>
+        <div class="rx5-optprog" data-rx5-optprog><i></i><span></span></div>
+        <div class="rx5-two"><button class="rx5-pill big" data-rx5-opt-yes><span>{{rx5.onb.optYes}}</span></button><button class="rx5-pill ghost big" data-ob-next="6"><span>{{rx5.onb.optNo}}</span></button></div>
+    </div></div>
+
+    <div class="rx5-ob" data-ob="6"><div class="rx5-obx">
+        <h1><span>{{rx5.onb.tourTitle}}</span></h1>
+        <p class="rx5-sub"><span>{{rx5.onb.tourText}}</span></p>
+        <div class="rx5-choice">
+            <button data-rx5-finish="tour"><span class="material-symbols-outlined">explore</span><b><span>{{rx5.onb.tourYes}}</span></b><small><span>{{rx5.onb.tourYesSub}}</span></small></button>
+            <button data-rx5-finish="play"><span class="material-symbols-outlined">play_arrow</span><b><span>{{rx5.onb.tourNo}}</span></b><small><span>{{rx5.onb.tourNoSub}}</span></small></button>
+        </div>
+    </div></div>
+</section>
+
+<!-- Тур -->
+<div class="rx5-tour" data-rx5-tour>
+    <div class="rx5-spot" data-rx5-spot></div>
+    <div class="rx5-tip" data-rx5-tip><b data-rx5-tip-t></b><p data-rx5-tip-p></p><div><span data-rx5-tip-n></span><button class="rx5-pill sm" data-rx5-tip-next></button></div></div>
+</div>
