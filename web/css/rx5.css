@@ -509,17 +509,18 @@ input[type=range].rx5-range::-webkit-slider-thumb:active { transform: scale(1.2)
     padding: 0 !important;
 }
 
-.rx5-tile.own { image-rendering: auto; }
-.rx5-tw:hover .rx5-tile, .rx5-tw:focus-visible .rx5-tile { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5); }
-.rx5-tw.on .rx5-tile { width: 142px; height: 142px; box-shadow: 0 0 0 3px var(--acc), 0 20px 60px rgba(0, 0, 0, .6); }
+.rx5-tile.own, .rx5-tile.block { image-rendering: auto !important; }
+.rx5-tw:hover .rx5-tile, .rx5-tw:focus-visible .rx5-tile { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); transform: translateY(-2px); }
+.rx5-tw.on .rx5-tile { width: 142px; height: 142px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 24px 60px rgba(0, 0, 0, .65); transform: translateY(-2px); }
 
 .rx5-tw.on .rx5-tile::after {
     content: "";
     position: absolute;
-    inset: -3px;
-    border-radius: 23px;
-    box-shadow: 0 0 40px color-mix(in srgb, var(--acc) 30%, transparent);
+    inset: 0;
+    border-radius: 20px;
+    box-shadow: 0 0 46px rgba(255, 255, 255, .12);
     animation: rx5-breathe 3s ease-in-out infinite;
+    pointer-events: none;
 }
 
 .rx5-tname {
@@ -1689,5 +1690,25 @@ button[class*="rx5-"] span:not(.material-symbols-outlined),
 
 .block-pick:hover { transform: scale(1.08); background-color: rgba(255, 255, 255, .1) !important; }
 .block-pick.on { box-shadow: 0 0 0 2px var(--acc); background-color: rgba(255, 255, 255, .12) !important; }
-.inst-card .inst-icon, #modal-versions .versions-list .item .icon { image-rendering: pixelated; }
+
 [data-instance-dialog] .block-pick { border-radius: 12px !important; }
+
+/* Без белых рамок у выбранного: мягкая подсветка фона и галочка */
+.inst-card.active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important; background: rgba(40, 40, 46, .72) !important; }
+html body #modal-versions .versions-list .item.active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important; }
+.rx5-bgc.on { outline-color: transparent; }
+.rx5-bgmini button.on { box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+.block-pick.on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5) !important; background-color: rgba(255, 255, 255, .16) !important; }
+.block-pick { image-rendering: auto !important; }
+
+/* Остров с музыкой: всегда целиком, по центру между вкладками и кнопками */
+.rx5-top .media-island { position: relative !important; left: auto !important; top: auto !important; transform: none !important; flex: 0 0 auto; width: 230px; max-width: 230px !important; margin: 0 auto; }
+.rx5-top .media-island.visible { transform: none !important; }
+.rx5-top .media-island:hover, .rx5-top .media-island.pinned { width: 300px; max-width: 300px !important; }
+.rx5-top .rx5-tr { margin-left: 0 !important; }
+.rx5-nav { gap: 22px !important; }
+
+/* Подписи сегментов «FTB / Technic / CurseForge» и ссылки в «Друзьях» */
+.plat-providers button.active, .plat-providers button.active * { color: var(--acc-ink) !important; }
+.fx-link, .fx-link * { color: var(--fg2) !important; background: transparent !important; }
+.fx-link:hover, .fx-link:hover * { color: #fff !important; }

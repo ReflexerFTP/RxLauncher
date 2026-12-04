@@ -2170,7 +2170,42 @@
         "pick": "Select",
         "pack": "Instance on this version"
       },
-      "packIcon": "Picture"
+      "packIcon": "Picture",
+      "set": {
+        "game": "Game",
+        "gameSub": "How Minecraft runs on this PC",
+        "java": "Java",
+        "javaSub": "The launcher downloads the right Java itself",
+        "look": "Personalization",
+        "lookSub": "Colour, background, sounds, motion and language",
+        "downloads": "Downloads",
+        "downloadsSub": "Where and how files are downloaded",
+        "security": "Security",
+        "securitySub": "Protection of accounts, mods and command history",
+        "import": "Import",
+        "importSub": "Move over from TLauncher and other launchers — originals stay untouched",
+        "about": "About",
+        "aboutSub": "Version, community and links",
+        "h": {
+          "mods": "Mods and worlds",
+          "discord": "Discord",
+          "ingame": "In game"
+        }
+      },
+      "packs": {
+        "newSub": "Version, loader, mods"
+      },
+      "mods": {
+        "all": "All",
+        "on": "Enabled",
+        "off": "Disabled",
+        "dropTitle": "Drop .jar files here",
+        "dropText": "or click to pick files. Every mod is checked before install"
+      },
+      "catalog": {
+        "pick": "Pick of the week",
+        "more": "Details"
+      }
     }
   }
 }

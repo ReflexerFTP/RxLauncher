@@ -1,0 +1,303 @@
+// Разделы 5.0 собраны заново по прототипу. Логика остаётся в прежних модулях (RxInstancesUI, RxCatalog, RxModsManager…):
+// здесь новая раскладка страниц и шаблоны карточек, а настоящие кнопки, поля и переключатели переносятся в неё как есть
+const Rx5Pages = {};
+
+// ---------- Настройки: слева категории, справа строки без карточек ----------
+Rx5Pages.Settings = class {
+    // Категория → строки: [селектор настройки | "h:ключ подзаголовка"]. Настройка находится по data-setting, id или ключу названия
+    static CATS = [
+        {key: "game", icon: "sports_esports", rows: [
+            "#autoMemorySwitch", "gameInFullscreen", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode",
+            "h:mods", "autoInstallDeps", "checkModsBeforeLaunch", "autoBackupWorlds", "consoleOnStart", "consoleOnCrash", "separatedStorage", "fullySeparatedStorage",
+            "h:discord", "discordRpcEnabled", "discordRpcShowNickname", "discordRpcShowServer", "discordRpcShowTime",
+            "h:ingame", "rxCapesInGame", "rxBadgeInGame", "horizonEnabled"]},
+        {key: "java", icon: "coffee", rows: ["autoSelectJava", "#javaDirectoryInput", "#javaStartParams", "#gameStartParams"]},
+        {key: "look", icon: "palette", from: "personalization"},
+        {key: "downloads", icon: "download", rows: ["#downloadSourceSelect", "autoDownloadUpdates", "#gameDirectoryInput", "networkCompatibilityMode"]},
+        {key: "security", icon: "shield", rows: ["scanModsForStealers", "antiTheftCommandHistory", "stripCommandPasswords", "serverPrivacyMode", "lessDataCollection", "sendTechnicalStats"]},
+        {key: "import", icon: "move_to_inbox", from: "import"},
+        {key: "about", icon: "info", from: "about"}
+    ];
+
+    static item = ($modal, ref) => {
+        const $control = ref.startsWith("#") ? $modal.find(ref) : $modal.find(`[data-setting="${ref}"]`);
+        return $control.first().closest(".settings-item");
+    };
+
+    static mount = () => {
+        const $modal = $("#modal-settings");
+        if ($modal.hasClass("p5-settings")) return;
+        $modal.addClass("p5-settings");
+        const $layout = $modal.find(".settings-layout");
+        const used = new Set();
+        const cats = Rx5Pages.Settings.CATS.map(cat => {
+            const $cat = $(`<div class="layout-tab p5-cat" data-tab="${cat.key === "import" ? "import" : `p5-${cat.key}`}" data-p5cat="${cat.key}">
+                <h4><span>{{rx5.set.${cat.key}}}</span></h4><p class="p5-cat-sub"><span>{{rx5.set.${cat.key}Sub}}</span></p><div class="p5-rows"></div></div>`);
+            const $rows = $cat.find(".p5-rows");
+            if (cat.from) {
+                $layout.children(`.layout-tab[data-tab="${cat.from}"]`).children().each(function () { used.add(this); $rows.append(this); });
+            } else {
+                for (const ref of cat.rows) {
+                    if (ref.startsWith("h:")) { $rows.append(`<div class="p5-shead"><span>{{rx5.set.h.${ref.slice(2)}}}</span></div>`); continue; }
+                    const $item = Rx5Pages.Settings.item($modal, ref);
+                    if ($item.length && !used.has($item[0])) { used.add($item[0]); $rows.append($item); }
+                }
+            }
+            return $cat;
+        });
+        // Всё, что не попало в список, — в «Игру», чтобы ни одна настройка не потерялась
+        $layout.children(".layout-tab").not(".p5-cat").find(".settings-item").each(function () {
+            if (!used.has(this)) cats[0].find(".p5-rows").append(this);
+        });
+        $layout.children(".layout-tab").not(".p5-cat").remove();
+        cats.forEach($cat => $layout.append($cat));
+
+        // Боковая колонка как в прототипе: большой заголовок и категории
+        const $tabs = $modal.find(".content > .tabs").first();
+        $tabs.addClass("p5-sside").html(`<h3><span>{{settings.title}}</span></h3>` + Rx5Pages.Settings.CATS.map((cat, i) =>
+            `<div class="tab p5-sitem${i ? "" : " active"}" data-tab="${cat.key === "import" ? "import" : `p5-${cat.key}`}" data-p5go="${cat.key}">
+                <span class="material-symbols-outlined">${cat.icon}</span><span>{{rx5.set.${cat.key}}}</span></div>`).join(""));
+        $modal.on("click", "[data-p5go]", function () { Rx5Pages.Settings.show(this.dataset.p5go); });
+        Rx5Pages.Settings.show("game", false);
+        RxTranslator.translateAllNodes();
+    };
+
+    static show = (key, animate = true) => {
+        const $modal = $("#modal-settings");
+        $modal.find("[data-p5go]").each(function () { this.classList.toggle("active", this.dataset.p5go === key); });
+        $modal.find(".p5-cat").each(function () { this.classList.toggle("active", this.dataset.p5cat === key); });
+        const $cat = $modal.find(`.p5-cat[data-p5cat="${key}"]`);
+        $cat.parent().scrollTop(0);
+        if (animate) {
+            $cat.find(".p5-rows > *").each(function (i) { this.style.animationDelay = `${Math.min(i, 12) * 28}ms`; this.classList.remove("p5-in"); void this.offsetWidth; this.classList.add("p5-in"); });
+            Rx5.sfx.swipe();
+        }
+        if (key === "look") Rx5.renderSettings();
+    };
+};
+
+// ---------- Сборки: крупные обложки, действия при наведении, карточка «Новая сборка» ----------
+Rx5Pages.Packs = class {
+    static mount = () => {
+        RxInstancesUI.render = Rx5Pages.Packs.render;
+        RxWorldsUI.render = Rx5Pages.Worlds.render;
+    };
+
+    static render = () => {
+        const $modal = $("#modal-instances");
+        const instances = RxInstancesUI.list();
+        const active = RxVersionsManager.getActiveVersion();
+        const esc = Rx5.esc;
+        $modal.find("[data-instances-count]").text(MESSAGES.instances.count.replace("{0}", instances.length));
+        $modal.find("[data-instances-empty]").prop("hidden", true);
+        const act = (action, icon, title, extra = "") => `<button type="button" class="p5-ic${extra}" data-instance-action="${action}" title="${esc(title)}"><span class="material-symbols-outlined">${icon}</span></button>`;
+        $modal.find("[data-instances-grid]").addClass("p5-pgrid").html(instances.map((instance, index) => {
+            const isActive = active === `pack-${instance.id}`;
+            let versionLabel = instance.baseVersion?.full || "—";
+            try { versionLabel = RxVersionsManager.versionToDisplayName(instance.baseVersion.full); } catch (_) {}
+            const memory = instance.memory?.mode === "manual"
+                ? `${(instance.memory.mb / 1024).toFixed(1).replace(/\.0$/, "")} ${MESSAGES.units.gb}`
+                : instance.memory?.mode === "auto" ? MESSAGES.instances.memoryAutoShort : MESSAGES.instances.memoryGlobalShort;
+            const own = (instance.icon === "pack" && !instance.blockIcon) || /^https:\/\//.test(instance.icon || "");
+            return `<article class="inst-card p5-pcard${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" style="animation-delay:${Math.min(index, 12) * 40}ms">
+                <div class="p5-pcover${own ? " own" : ""}">
+                    <div class="p5-pimg" style="background-image:url('${esc(RxInstancesUI.iconFor(instance))}')"></div>
+                    ${isActive ? `<span class="p5-ptag">${esc(MESSAGES.instances.active)}</span>` : ""}
+                    <div class="p5-pacts">
+                        ${act("mods", "extension", MESSAGES.instances.openMods)}${act("folder", "folder_open", MESSAGES.instances.openFolder)}
+                        ${act("edit", "tune", MESSAGES.instances.settings)}${act("share", "ios_share", MESSAGES.instances.share)}
+                        ${act("duplicate", "content_copy", MESSAGES.instances.duplicate)}${act("delete", "delete", MESSAGES.instances.delete, " inst-delete")}
+                    </div>
+                </div>
+                <div class="p5-pbody">
+                    <b title="${esc(instance.displayName)}">${esc(instance.displayName)}</b>
+                    <small>${esc(versionLabel)}</small>
+                    <div class="inst-stats">
+                        <span data-inst-mods>${esc(MESSAGES.instances.mods.replace("{0}", "…"))}</span>
+                        <span>${esc(memory)}</span>
+                        <span>${esc(RxInstancesUI.relative(instance.lastPlayed))}</span>
+                    </div>
+                </div>
+                <div class="p5-pfoot"><button type="button" class="inst-play rx5-pill sm" data-instance-action="play"><span class="material-symbols-outlined">play_arrow</span><span>${esc(MESSAGES.flyout.play)}</span></button></div>
+            </article>`;
+        }).join("") + `<button type="button" class="p5-pcard p5-pnew" data-instances-create style="animation-delay:${Math.min(instances.length, 12) * 40}ms">
+            <div class="p5-pcover"><span class="material-symbols-outlined">add</span></div>
+            <div class="p5-pbody"><b>${esc(Rx5.t("home.newPack"))}</b><small>${esc(Rx5.t("packs.newSub"))}</small></div></button>`);
+        RxInstancesUI.fillModCounts(instances);
+        RxInstancesUI.checkUpdates(instances);
+    };
+};
+
+// ---------- Миры: превью мира (или блок, если снимка нет), копии в одну строку ----------
+Rx5Pages.Worlds = class {
+    static render = async (reload = true) => {
+        const $modal = $("#modal-instances");
+        if (reload) await RxWorldsUI.load();
+        const esc = Rx5.esc;
+        const locations = [...new Map(RxWorldsUI.worlds.map(world => [world.savesDir, world.location])).entries()];
+        if (RxWorldsUI.filter.location && !locations.some(([dir]) => dir === RxWorldsUI.filter.location)) RxWorldsUI.filter.location = "";
+        $modal.find("[data-worlds-location]").html([`<option value="">${esc(RxWorldsUI.t("allLocations", "Все сборки"))}</option>`,
+            ...locations.map(([dir, label]) => `<option value="${esc(dir)}">${esc(label)}</option>`)].join("")).val(RxWorldsUI.filter.location);
+        $modal.find("[data-worlds-keep]").val(String(RxWorldBackups.keepAuto()));
+        const query = RxWorldsUI.filter.query.toLocaleLowerCase();
+        const worlds = RxWorldsUI.worlds.filter(world => (!RxWorldsUI.filter.location || world.savesDir === RxWorldsUI.filter.location)
+            && (!query || String(world.name || path.basename(world.path)).toLocaleLowerCase().includes(query) || world.location.toLocaleLowerCase().includes(query)));
+        $modal.find("[data-worlds-empty]").prop("hidden", worlds.length > 0);
+        const fallback = RxBlockIcons.url("grass_block") || "assets/icon.png";
+        $modal.find("[data-worlds-list]").addClass("p5-wlist").html(worlds.map((world, index) => {
+            const hasIcon = Boolean(world.icon) && fs.existsSync(world.icon);
+            const last = world.backups[0];
+            const busy = RxWorldsUI.busy.has(world.path);
+            return `<article class="world-row p5-wrow" data-world="${esc(world.path)}" style="animation-delay:${Math.min(index, 12) * 40}ms">
+                <div class="p5-wthumb${hasIcon ? "" : " block"}" style="background-image:url('${esc(hasIcon ? RxScreenshotsUI.fileUrl(world.icon) : fallback)}')"></div>
+                <div class="p5-wcopy">
+                    <b title="${esc(world.name)}">${esc(world.name || path.basename(world.path))}</b>
+                    <small>${esc([world.location, world.version, world.played ? RxWorldsUI.relativeTime(world.played) : ""].filter(Boolean).join(" · "))}</small>
+                    <small class="${last ? "ok" : ""}">${esc(last ? MESSAGES.worlds.backupsCount.replace("{0}", world.backups.length).replace("{1}", RxWorldsUI.relativeTime(last.time)) : MESSAGES.worlds.noBackups)}</small>
+                </div>
+                <button type="button" class="rx5-pill sm" data-world-action="backup"${busy ? " disabled" : ""}><span class="material-symbols-outlined${busy ? " spin" : ""}">${busy ? "progress_activity" : "backup"}</span><span>${esc(busy ? MESSAGES.worlds.saving : MESSAGES.worlds.backup)}</span></button>
+                <button type="button" class="rx5-pill sm ghost" data-world-action="restore"${world.backups.length && !busy ? "" : " disabled"}><span class="material-symbols-outlined">settings_backup_restore</span><span>${esc(MESSAGES.worlds.restore)}</span></button>
+                <button type="button" class="p5-ic" data-world-action="folder" title="${esc(MESSAGES.instances.openFolder)}"><span class="material-symbols-outlined">folder_open</span></button>
+                <button type="button" class="p5-ic" data-world-action="more" title="${esc(RxWorldsUI.t("more", "Ещё"))}"${busy ? " disabled" : ""}><span class="material-symbols-outlined">more_horiz</span></button>
+            </article>`;
+        }).join(""));
+        RxWorldsUI.renderUsage();
+    };
+};
+
+// ---------- Моды: строка с переключателем, зона «перетащи .jar», фильтр Все / Включены / Выключены ----------
+Rx5Pages.Mods = class {
+    static mount = () => {
+        const $modal = $("#modal-mods");
+        $modal.find(".mods-toolbar .mods-search").after(`<div class="rx5-minis p5-mfilter" data-p5-mfilter>
+            <button type="button" class="on" data-f="all"><span>{{rx5.mods.all}}</span></button><button type="button" data-f="on"><span>{{rx5.mods.on}}</span></button><button type="button" data-f="off"><span>{{rx5.mods.off}}</span></button></div>`);
+        $modal.find(".mods-overview").before(`<button type="button" class="p5-drop" data-mods-action="add">
+            <span class="material-symbols-outlined">upload</span><div><b><span>{{rx5.mods.dropTitle}}</span></b><small><span>{{rx5.mods.dropText}}</span></small></div></button>`);
+        $modal.attr("data-p5-filter", "all");
+        $modal.on("click", "[data-p5-mfilter] button", function () {
+            $(this).addClass("on").siblings().removeClass("on");
+            $modal.attr("data-p5-filter", this.dataset.f);
+        });
+        RxModsManager.buildRow = Rx5Pages.Mods.buildRow;
+    };
+
+    static buildRow = (file) => {
+        const meta = file.meta;
+        const status = RxModsManager.statusFor(file);
+        const expanded = RxModsManager.expanded.has(file.fileName);
+        const locked = RxModsManager.isLocked(file);
+        const $row = $("<article>")
+            .addClass(`mods-row p5-mod${file.enabled ? "" : " disabled"}${file.valid ? "" : " invalid"}${expanded ? " expanded" : ""}${locked ? " locked" : ""}`)
+            .attr("data-mod-file", file.fileName);
+        const $icon = $("<div>").addClass("p5-mi");
+        if (meta?.iconData) $icon.append($("<img>").attr({src: meta.iconData, alt: ""}));
+        else $icon.text(String(meta?.name || file.title || "?").trim().charAt(0).toUpperCase());
+        const $title = $("<b>").text(meta?.name || file.title);
+        if (file.modrinth) $title.append($("<span>").addClass("material-symbols-outlined p5-verified").text("verified")
+            .attr("title", RxModsManager.message("verified", "Проверено Modrinth: файл совпадает с опубликованным")));
+        const $copy = $("<div>").addClass("p5-mt").append($title, $("<small>").attr("title", file.fileName)
+            .text([meta?.version ? `v${meta.version}` : "", RxModsManager.readableSize(file.bytes), file.fileName].filter(Boolean).join(" · ")));
+        const $status = $("<span>").addClass(`p5-tag ${status.cls}`).text(status.text);
+        const button = (cls, icon, title, run) => $("<button>").attr({type: "button", title}).addClass(`p5-ic ${cls}`)
+            .append($("<span>").addClass("material-symbols-outlined").text(icon)).on("click", run);
+        const $actions = $("<div>").addClass("p5-macts").append(
+            button("", expanded ? "expand_less" : "info", RxModsManager.message("info", "Подробнее"), () => RxModsManager.toggleInfo(file.fileName)),
+            button(`mods-row-lock${locked ? " active" : ""}`, locked ? "lock" : "lock_open", locked ? RxModsManager.message("unlockUpdates", "Разрешить обновления") : RxModsManager.message("lockUpdates", "Не обновлять этот мод"), () => RxModsManager.toggleLock(file)),
+            button("mods-row-delete", "delete", RxModsManager.message("delete", "Удалить"), () => RxModsManager.remove(file.fileName)));
+        const $toggle = $("<button>").attr({type: "button", title: file.enabled ? RxModsManager.message("disabled", "Отключён") : RxModsManager.message("enabled", "Включён")})
+            .addClass(`p5-tog${file.enabled ? " on" : ""}`).prop("disabled", !file.valid).on("click", () => RxModsManager.toggle(file.fileName));
+        $row.append($icon, $copy, $status, $actions, $toggle);
+        if (expanded) $row.append(RxModsManager.buildInfo(file));
+        return $row;
+    };
+};
+
+// ---------- Каталог: «Выбор недели» и сетка карточек ----------
+Rx5Pages.Catalog = class {
+    static slide = 0;
+
+    static mount = () => {
+        const $modal = $("#modal-catalog");
+        $modal.find(".mods-tabs").first().after(`<div class="p5-feat" data-p5-feat hidden></div>`);
+        RxCatalog.cardHtml = Rx5Pages.Catalog.cardHtml;
+        const search = RxCatalog.search;
+        RxCatalog.search = async (...args) => {
+            const result = await search(...args);
+            if (!args[0]) Rx5Pages.Catalog.renderFeat();
+            return result;
+        };
+        $modal.on("click", "[data-p5-slide]", function (event) {
+            event.stopPropagation();
+            Rx5Pages.Catalog.slide = Number(this.dataset.p5Slide);
+            Rx5Pages.Catalog.renderFeat();
+        });
+        $modal.on("click", "[data-p5-feat-open]", function (event) {
+            event.stopPropagation();
+            RxCatalog.openDetails(this.dataset.p5FeatOpen);
+        });
+        setInterval(() => {
+            if (!RxModals.isModalShown("catalog") || document.hidden || !$modal.find("[data-catalog-details]").prop("hidden")) return;
+            Rx5Pages.Catalog.slide++;
+            Rx5Pages.Catalog.renderFeat(true);
+        }, 7000);
+    };
+
+    // Три самых популярных из выдачи (или рекомендованные сборки) — крупно сверху
+    static featured = () => {
+        if (RxCatalog.state.query || RxCatalog.state.category) return [];
+        const recommended = RxCatalog.state.type === "modpack" ? RxCatalog.recommendedCache.hits : [];
+        const list = [...recommended, ...RxCatalog.hits.values()];
+        return list.filter((hit, index) => list.findIndex(other => other.project_id === hit.project_id) === index).slice(0, 3);
+    };
+
+    static hue = (text) => RxBlockIcons.hash(text) % 360;
+
+    static renderFeat = (animate = false) => {
+        const $feat = $("#modal-catalog [data-p5-feat]");
+        const items = Rx5Pages.Catalog.featured();
+        $feat.prop("hidden", items.length === 0);
+        if (!items.length) return;
+        const index = Rx5Pages.Catalog.slide % items.length;
+        const hit = items[index], esc = Rx5.esc;
+        const html = `<div class="p5-fslide" style="--h:${Rx5Pages.Catalog.hue(hit.title)}" data-p5-feat-open="${esc(hit.project_id)}">
+            <div class="p5-fbig">${hit.icon_url ? `<img src="${esc(hit.icon_url)}" alt=""/>` : esc(String(hit.title).charAt(0))}</div>
+            <div class="p5-ftxt"><small>${esc(Rx5.t("catalog.pick"))}</small><b>${esc(hit.title)}</b><p>${esc(hit.description)}</p>
+                <div class="p5-frow"><button type="button" class="rx5-pill" data-p5-feat-open="${esc(hit.project_id)}"><span>${esc(Rx5.t("catalog.more"))}</span></button>
+                <span class="p5-fmeta"><span class="material-symbols-outlined">download</span>${RxCatalog.compact(hit.downloads)}</span></div></div>
+            <div class="p5-fdots">${items.map((_, i) => `<i class="${i === index ? "on" : ""}" data-p5-slide="${i}"></i>`).join("")}</div>
+        </div>`;
+        if (!animate) return $feat.html(html);
+        $feat.children().addClass("out");
+        setTimeout(() => $feat.html(html), 300);
+    };
+
+    static cardHtml = (hit) => {
+        const esc = Rx5.esc;
+        const type = RxCatalog.state.type;
+        const icon = hit.icon_url
+            ? `<img src="${esc(hit.icon_url)}" alt="" loading="lazy"/>`
+            : `<span class="p5-letter" style="--h:${Rx5Pages.Catalog.hue(hit.title)}">${esc(String(hit.title || "?").charAt(0))}</span>`;
+        const game = type === "modpack" ? RxCatalog.latestGameVersion(hit) : "";
+        const skip = ["fabric", "forge", "neoforge", "quilt", "minecraft", "iris", "optifine", "vanilla", "canvas", "datapack"];
+        const tags = (hit.display_categories || hit.categories || []).filter(tag => !skip.includes(tag)).slice(0, 3);
+        const installed = type === "modpack" && RxCatalog.installed.has(hit.project_id) ? `<em class="ok">${esc(RxCatalog.t("inInstances"))}</em>` : "";
+        return `<article class="mc-card cat-card p5-ci" data-project="${esc(hit.project_id)}" title="${esc(RxCatalog.t("details"))}">
+            <div class="p5-ci-top">
+                <div class="mc-icon p5-cicon">${icon}</div>
+                <div class="p5-ci-copy"><b>${esc(hit.title)}</b>${hit.author ? `<span class="p5-au">${esc(hit.author)}</span>` : ""}<p>${esc(hit.description)}</p></div>
+            </div>
+            <div class="p5-tags">${installed}${tags.map(tag => `<em>${esc(RxCatalog.categoryName(tag))}</em>`).join("")}${game ? `<em>${esc(game)}</em>` : ""}</div>
+            <div class="mc-actions p5-cf">
+                ${RxCatalog.buttonHtml(hit.project_id)}
+                <small><span class="material-symbols-outlined">download</span>${RxCatalog.compact(hit.downloads)}</small>
+                <button class="transparent mc-open p5-ic" data-catalog-open="${esc(hit.project_id)}" title="Modrinth"><span class="material-symbols-outlined">open_in_new</span></button>
+            </div>
+        </article>`;
+    };
+};
+
+Rx5Pages.mount = () => {
+    for (const page of ["Settings", "Packs", "Mods", "Catalog"]) {
+        try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
+    }
+};

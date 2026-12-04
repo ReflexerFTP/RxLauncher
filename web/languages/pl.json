@@ -2171,7 +2171,42 @@
         "pick": "Wybierz",
         "pack": "Paczka na tej wersji"
       },
-      "packIcon": "Obrazek"
+      "packIcon": "Obrazek",
+      "set": {
+        "game": "Gra",
+        "gameSub": "Jak Minecraft uruchamia się na tym PC",
+        "java": "Java",
+        "javaSub": "Launcher sam pobiera odpowiednią Javę",
+        "look": "Personalizacja",
+        "lookSub": "Kolor, tło, dźwięki, animacje i język",
+        "downloads": "Pobieranie",
+        "downloadsSub": "Skąd i jak pobierane są pliki",
+        "security": "Bezpieczeństwo",
+        "securitySub": "Ochrona kont, modów i historii komend",
+        "import": "Import",
+        "importSub": "Przenieś z TLaunchera i innych launcherów — oryginałów nie ruszamy",
+        "about": "O launcherze",
+        "aboutSub": "Wersja, społeczność i linki",
+        "h": {
+          "mods": "Mody i światy",
+          "discord": "Discord",
+          "ingame": "W grze"
+        }
+      },
+      "packs": {
+        "newSub": "Wersja, loader, mody"
+      },
+      "mods": {
+        "all": "Wszystkie",
+        "on": "Włączone",
+        "off": "Wyłączone",
+        "dropTitle": "Upuść pliki .jar tutaj",
+        "dropText": "albo kliknij, aby wybrać pliki. Każdy mod jest sprawdzany przed instalacją"
+      },
+      "catalog": {
+        "pick": "Wybór tygodnia",
+        "more": "Szczegóły"
+      }
     }
   }
 }

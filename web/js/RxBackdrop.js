@@ -203,7 +203,7 @@ void main(){
     static frame = (force = false) => {
         if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:")) return;
         const now = performance.now();
-        if (force || now - RxBackdrop.lastDraw >= 1000 / (RxBackdrop.busy() ? 8 : 30) - 2) {
+        if (force || now - RxBackdrop.lastDraw >= 1000 / 30 - 2) {
             RxBackdrop.draw(RxBackdrop.mode, (now - RxBackdrop.t0) / 1000);
             RxBackdrop.lastDraw = now;
         }

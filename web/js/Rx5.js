@@ -1032,6 +1032,7 @@ class Rx5 {
             };
         }
         Rx5.mountVersions();
+        Rx5Pages.mount();
         Rx5.syncNav();
         // Главная ждёт списка версий: в ряду только установленные версии
         const loadVersions = RxVersionsUI.loadVersions;
