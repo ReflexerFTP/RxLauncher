@@ -42,6 +42,7 @@ class RxInstancesUI {
     };
 
     static iconFor = (instance) => {
+        if (RxBlockIcons.ready || instance.icon === "pack") return RxBlockIcons.packIcon(instance) || `assets/versions/${instance.baseVersion?.type || "vanilla"}.webp`;
         if (instance.icon === "pack") return RxScreenshotsUI.fileUrl(path.join(RxInstancesUI.dirFor(instance.id), "icon.png"));
         if (typeof instance.icon === "string" && /^https:\/\//.test(instance.icon)) return instance.icon;
         return `assets/versions/${instance.baseVersion?.type === "custom" ? "3rdparty" : instance.baseVersion?.type || "vanilla"}.webp`;
@@ -143,6 +144,9 @@ class RxInstancesUI {
         $dialog.find("[data-instance-memory]").val(instance?.memory?.mb || RxMemoryAdvisor.forActiveVersion().mb);
         $dialog.find("[data-instance-java]").val(instance?.javaArgs || "");
         $dialog.find("[data-instance-icon-reset]").prop("hidden", !instance || instance.icon !== "pack");
+        // Блоки Minecraft на выбор; новой сборке сразу предлагаем случайный из узнаваемых
+        RxBlockIcons.renderPicker(instance ? (instance.icon === "pack" ? instance.blockIcon || "" : (instance.icon ? "" : RxBlockIcons.forSeed(id)))
+            : RxBlockIcons.DEFAULTS[Math.floor(Math.random() * RxBlockIcons.DEFAULTS.length)]);
         $dialog.find("[data-instance-save-template], [data-instance-rollback]").prop("hidden", !id);
         // Шаблоны — только при создании
         $dialog.find("[data-instance-template-row]").prop("hidden", Boolean(id) || !RxTemplates.list().length);
@@ -308,6 +312,9 @@ class RxInstancesUI {
                 RxToasts.create(MESSAGES.instances.hooksNotSaved, "terminal", error.message, "error");
             }
         }
+        // Выбранный блок становится картинкой сборки (своя картинка остаётся, пока блок не выбран)
+        const previous = RxPacks.getModpackManifest(id);
+        if (RxBlockIcons.pending && (previous?.icon !== "pack" || previous.blockIcon !== RxBlockIcons.pending)) RxBlockIcons.applyToPack(id, RxBlockIcons.pending);
         RxInstancesUI.closeDialog();
         RxInstancesUI.render();
         RxVersionsUI.loadVersions();
@@ -383,7 +390,8 @@ class RxInstancesUI {
         const result = await ipcRenderer.invoke("open-dialog", {properties: ["openFile"], filters: [{name: "PNG", extensions: ["png"]}]});
         if (!Array.isArray(result) || !result[0]) return;
         fs.copyFileSync(result[0], path.join(RxInstancesUI.dirFor(id), "icon.png"));
-        RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: "pack"});
+        RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: "pack", blockIcon: undefined});
+        RxBlockIcons.renderPicker("");
         $("#modal-instances [data-instance-icon-reset]").prop("hidden", false);
         RxInstancesUI.render();
     };
@@ -391,7 +399,8 @@ class RxInstancesUI {
     static resetIcon = () => {
         const id = RxInstancesUI.editingId;
         if (!id) return;
-        RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: false});
+        RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: false, blockIcon: undefined});
+        RxBlockIcons.renderPicker(RxBlockIcons.forSeed(id));
         $("#modal-instances [data-instance-icon-reset]").prop("hidden", true);
         RxInstancesUI.render();
     };

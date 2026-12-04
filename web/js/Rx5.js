@@ -373,7 +373,7 @@ class Rx5 {
                 id: versionId, pack: parsed.name, name: manifest.displayName || parsed.name,
                 loader: RxVersionsUI.TYPE_LABELS[base.type] || (base.type === "custom" ? MESSAGES.versions.custom : "Minecraft"),
                 version: base.number || "", type: base.type || "vanilla",
-                icon: RxInstancesUI.iconFor({...manifest, id: parsed.name}), customIcon: manifest.icon === "pack" || /^https:\/\//.test(manifest.icon || ""),
+                icon: RxInstancesUI.iconFor({...manifest, id: parsed.name}), customIcon: (manifest.icon === "pack" && !manifest.blockIcon) || /^https:\/\//.test(manifest.icon || ""),
                 last: manifest.lastPlayed || stats.lastStart || 0, time: stats.inGame || 0
             };
         }
@@ -408,6 +408,9 @@ class Rx5 {
 
     static cover = (item) => {
         if (item.customIcon && item.icon) return item.icon;
+        // Настоящие блоки из клиента игры; пока их нет — нарисованные кодом
+        if (item.pack && item.icon && RxBlockIcons.ready) return item.icon;
+        if (!item.pack && RxBlockIcons.has(RxBlockIcons.forLoader(item.type))) return RxBlockIcons.url(RxBlockIcons.forLoader(item.type));
         // Сборки без своей картинки различаются блоком по имени, версии — по загрузчику
         let hash = 0;
         for (const char of String(item.pack || "")) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -424,7 +427,7 @@ class Rx5 {
         const index = Math.max(0, Rx5.rowItems.findIndex(item => item.id === activeId));
         $row.html(Rx5.rowItems.map((item, i) => `
             <div class="rx5-tw${i === index ? " on" : ""}" data-rx5-tile="${Rx5.esc(item.id)}" tabindex="0" title="${Rx5.esc(item.name)}">
-                <div class="rx5-tile${item.customIcon ? " own" : ""}" style="background-image:url('${Rx5.esc(Rx5.cover(item))}')"></div>
+                <div class="rx5-tile${item.customIcon ? " own" : RxBlockIcons.ready ? " block" : ""}" style="background-image:url('${Rx5.esc(Rx5.cover(item))}');--blk:url('${Rx5.esc(Rx5.cover(item))}')"></div>
                 <div class="rx5-tname">${Rx5.esc(item.name)}<small>${Rx5.esc([item.loader, item.version].filter(Boolean).join(" · "))}</small></div>
             </div>`).join("") + `<button type="button" class="rx5-tile add" data-rx5-act="createPack" title="${Rx5.esc(Rx5.t("home.newPack"))}"><span class="material-symbols-outlined">add</span></button>`);
         Rx5.slideRow(index);
@@ -941,6 +944,10 @@ class Rx5 {
         });
         document.addEventListener("hideModalEvent", () => setTimeout(Rx5.syncNav, 0));
         document.addEventListener("rx5BackdropChanged", Rx5.renderBgPickers);
+        document.addEventListener("rxBlockIconsReady", () => {
+            if (RxModals.isModalShown("content")) Rx5.renderHome();
+            if (RxModals.isModalShown("instances")) RxInstancesUI.render();
+        });
         document.addEventListener("rxFriendsChanged", Rx5.renderCards);
         document.addEventListener("rxAccountChanged", () => { Rx5.renderCards(); Rx5.renderBgPickers(); });
         document.addEventListener("rxFeedChanged", () => Rx5.renderNoteBadge());

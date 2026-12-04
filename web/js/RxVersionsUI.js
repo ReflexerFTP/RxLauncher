@@ -223,12 +223,13 @@ class RxVersionsUI {
 
     static iconFor = (ver) => {
         if (ver.type === "custom") return "assets/versions/3rdparty.webp";
+        if (RxBlockIcons.has(RxBlockIcons.forLoader(ver.type))) return RxBlockIcons.url(RxBlockIcons.forLoader(ver.type));
         if (ver.type === "horizon") return "assets/versions/vanilla.webp";
         if (ver.type !== "pack") return `assets/versions/${ver.type}.webp`;
         try {
             const modpackData = RxPacks.getModpackManifest(ver.id.replace("pack-", ""));
-            if (modpackData.icon === "pack") return path.join(GAME_DATA, "modpacks", modpackData.id, "icon.png");
-            if (modpackData.icon) return modpackData.icon;
+            const icon = RxBlockIcons.packIcon(modpackData, modpackData.id);
+            if (icon) return icon;
         } catch (_) {}
         return "assets/icon.png";
     };

@@ -2169,7 +2169,8 @@
       "versions": {
         "pick": "Select",
         "pack": "Instance on this version"
-      }
+      },
+      "packIcon": "Picture"
     }
   }
 }

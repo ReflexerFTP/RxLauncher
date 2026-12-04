@@ -107,6 +107,7 @@
     <script type="application/x-rx-script" src="./js/RxFeed.js"></script>
     <script type="application/x-rx-script" src="./js/RxCapes.js"></script>
     <script type="application/x-rx-script" src="./js/RxBackdrop.js"></script>
+    <script type="application/x-rx-script" src="./js/RxBlockIcons.js"></script>
     <script type="application/x-rx-script" src="./js/Rx5.js"></script>
     <script type="application/x-rx-script" src="./js/Rx5Onboarding.js"></script>
     <link href="./css/rx-dialog.css" rel="stylesheet">
@@ -293,6 +294,7 @@
         RxAssetsParsers.clearAssetsCache();
 
         loadSettingsUI();
+        RxBlockIcons.bind();
         Rx5.init();
         Rx5.Onboarding.bind();
         Rx5.Tour.bind();
