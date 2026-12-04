@@ -218,8 +218,12 @@ class Rx5 {
         } else {
             element.style.left = "auto";
             element.style.bottom = "auto";
-            element.style.top = `${Math.round(rect.bottom + 10)}px`;
             element.style.right = `${Math.max(12, Math.round(innerWidth - rect.right))}px`;
+            // Внизу окна места нет — открываем вверх от кнопки
+            const height = element.offsetHeight;
+            const below = rect.bottom + 10 + height <= innerHeight - 12;
+            element.style.top = `${Math.round(below ? rect.bottom + 10 : Math.max(12, rect.top - height - 10))}px`;
+            element.style.transformOrigin = below ? "" : "bottom right";
         }
         element.classList.add("on");
         anchor.classList.add("act");
@@ -529,7 +533,10 @@ class Rx5 {
 
         // Время в игре за неделю
         try {
-            const seconds = RxPlayStats.getDashboard({period: "7d"})?.totals?.playSeconds || 0;
+            // Сумма по дням за неделю — без полного пересчёта сессий (getDashboard занимал ~200 мс)
+            const days = RxPlayStats.data?.days || {};
+            let seconds = 0;
+            for (let i = 0; i < 7; i++) seconds += Number(days[RxPlayStats.dayKey(Date.now() - i * 864e5)]?.playSeconds) || 0;
             $("[data-rx5-card-time]").text(seconds > 0 ? Rx5.fmt(Rx5.t("cards.timeWeek"), Rx5.hours(seconds)) : Rx5.t("cards.timeNone"));
         } catch (_) {
             $("[data-rx5-card-time]").text(Rx5.t("cards.timeNone"));
@@ -934,6 +941,12 @@ class Rx5 {
         $(document).on("click", "[data-rx5-palette]", function (event) { if (event.target === this) Rx5.closeAll(); });
         $(document).on("click", "[data-rx5-plus]", function (event) { if (event.target === this) $(this).removeClass("on"); });
         window.addEventListener("keydown", Rx5.onKey, true);
+        // Корневые контейнеры окна не прокручиваются никогда: scrollIntoView в разделах сдвигал всё окно вверх
+        document.addEventListener("scroll", (event) => {
+            const target = event.target === document ? document.documentElement : event.target;
+            if (!(target === document.documentElement || target === document.body || target.matches?.(".layout, .layout > .content, .rx5-home"))) return;
+            if (target.scrollTop || target.scrollLeft) { target.scrollTop = 0; target.scrollLeft = 0; }
+        }, true);
         addEventListener("resize", Rx5.moveNavLine);
 
         // Раздел сменился — подсвечиваем вкладку; главная перерисовывается при каждом возвращении
@@ -1022,6 +1035,30 @@ class Rx5 {
         Rx5.tickClock();
         setInterval(Rx5.tickClock, 5000);
         Rx5.renderAccents();
+        // Переход между разделами: старый скрывается сразу, новый появляется короткой анимацией (было ~600 мс ожидания)
+        RxModals.switchModal = (modalName) => {
+            const transition = RxModals.transition.catch(() => {}).then(() => {
+                const $next = $(`.modal#modal-${modalName}`);
+                if (!$next.length) return false;
+                const current = RxModals.currentModalName();
+                if (current === modalName) return true;
+                RxCollector.writeLog(`Modal: Switch "${current}" -> "${modalName}"`);
+                if (current) {
+                    document.dispatchEvent(new CustomEvent("hideModalEvent", {detail: {modal: current}}));
+                    $(`.modal#modal-${current}`).hide().removeClass("rx5-enter");
+                }
+                document.dispatchEvent(new CustomEvent("showModalEvent", {detail: {modal: modalName}}));
+                $next.show();
+                $next.removeClass("rx5-enter");
+                void $next[0].offsetWidth;
+                $next.addClass("rx5-enter");
+                RxFlyout.unlockFlymenu();
+                Rx5.syncNav();
+                return true;
+            });
+            RxModals.transition = transition;
+            return transition;
+        };
         // События показа и скрытия приходят до анимации — сверяем вкладки ещё раз, когда окно действительно сменилось
         for (const name of ["showModal", "hideModal"]) {
             const original = RxModals[name];

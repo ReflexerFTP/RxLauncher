@@ -2193,7 +2193,9 @@
         }
       },
       "packs": {
-        "newSub": "Version, loader, mods"
+        "newSub": "Version, loader, mods",
+        "pick": "Select and open on Play",
+        "deleteText": "The instance “{0}” goes to the Windows Recycle Bin — you can restore it."
       },
       "mods": {
         "all": "All",
@@ -2205,6 +2207,9 @@
       "catalog": {
         "pick": "Pick of the week",
         "more": "Details"
+      },
+      "about": {
+        "logs": "Logs folder"
       }
     }
   }

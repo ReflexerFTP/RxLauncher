@@ -424,3 +424,336 @@ html body .content .modal .mods-toolbar > [hidden] { display: none !important; }
 .rx5-top .rx5-tr { margin-right: 140px !important; }
 .rx5-nav { font-size: 15px !important; gap: 20px !important; }
 .rx5-top { gap: 26px !important; }
+
+/* Смена раздела — короткое появление вместо двух анимаций по 300 мс */
+@keyframes rx5-page-in { from { opacity: 0; transform: translateY(10px); } }
+.layout .content > .modal.rx5-enter { animation: rx5-page-in .32s var(--ease) both !important; }
+html.noAnimations .layout .content > .modal.rx5-enter { animation: none !important; }
+
+/* Производительность: размытие под карточками пересчитывалось на каждом кадре живого фона — заменено плотной подложкой */
+:root { --glass: rgba(18, 18, 22, .82); }
+html body *:not(.rx5-keepblur) { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* =====================================================================
+   Раунд 3: шапка, главная, сборки, каталог, уведомления, окна поверх
+   ===================================================================== */
+
+/* ---------- шапка: значок Rx ровно в начале, ровные отступы ---------- */
+body > .layout > .title-wrapper.rx5-top { gap: 0 !important; padding-left: var(--side) !important; }
+.rx5-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: #fff;
+    color: #000;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -.05em;
+    margin-right: 40px;
+    flex: none;
+}
+.rx5-nav { gap: 24px !important; margin-right: 24px; }
+html body .title-wrapper.rx5-top .media-island { margin: 0 auto !important; flex: 0 0 200px !important; min-width: 200px !important; width: 200px !important; max-width: 200px !important; }
+html body .title-wrapper.rx5-top .media-island:hover, html body .title-wrapper.rx5-top .media-island.pinned { flex-basis: 260px !important; width: 260px !important; max-width: 260px !important; min-width: 260px !important; }
+.rx5-top .rx5-tr { margin-left: 24px !important; margin-right: 150px !important; gap: 2px !important; }
+.rx5-top .rx5-clock { margin-left: 14px; }
+.rx5-top #accountSelect .title { max-width: 120px !important; }
+
+/* ---------- главная: плитки без белых рамок и свечения; невыбранные приглушены ---------- */
+.rx5-tile, .rx5-tw:hover .rx5-tile, .rx5-tw:focus-visible .rx5-tile, .rx5-tw.on .rx5-tile { box-shadow: none !important; }
+.rx5-tw.on .rx5-tile::after { display: none !important; }
+.rx5-tw:not(.on) .rx5-tile { opacity: .55; filter: saturate(.8); }
+.rx5-tw:not(.on):hover .rx5-tile { opacity: .9; filter: none; }
+.rx5-tw.on .rx5-tile { box-shadow: 0 24px 60px rgba(0, 0, 0, .6) !important; }
+.rx5-tile.add { opacity: .7; }
+
+/* ---------- сборки: обложка, имя, «Играть» и «⋯» ---------- */
+.p5-pcard[data-instance] .p5-pcover { cursor: pointer; }
+.p5-pbody .inst-stats:empty { display: none !important; }
+.p5-plast { margin-top: 2px; }
+.p5-pfoot { align-items: center; }
+.p5-pfoot .p5-ic { width: 40px !important; height: 40px !important; }
+.p5-pacts { display: none !important; }
+
+/* ---------- каталог: «Выбор недели» компактный и прокручивается вместе со списком ---------- */
+.p5-feat { margin: 0 0 14px !important; }
+.p5-fslide { height: 168px; padding: 0 30px; gap: 26px; border-radius: 22px; }
+.p5-fbig { width: 104px; height: 104px; border-radius: 26px; font-size: 46px; }
+.p5-ftxt b { font-size: 30px; margin: 2px 0 4px; }
+.p5-ftxt p { -webkit-line-clamp: 1; margin-bottom: 12px; font-size: 13.5px; }
+.p5-frow .rx5-pill { height: 40px; padding: 0 22px !important; }
+html body #modal-catalog .mc-categories { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 60px), transparent); }
+html body #modal-catalog .mc-categories::-webkit-scrollbar { display: none; }
+html body #modal-catalog .mc-categories > * { flex: none; }
+html body #modal-catalog .mods-toolbar { margin-top: 12px !important; }
+html body #modal-catalog .cat-notice { border-radius: 14px !important; background: rgba(255, 255, 255, .05) !important; border: 0 !important; }
+
+/* ---------- выпадающие списки в тулбарах: пилюля целиком, а не только текст ---------- */
+html body .content .modal label.mods-sort {
+    height: 44px !important;
+    padding: 0 14px !important;
+    border-radius: 12px !important;
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background .2s !important;
+}
+html body .content .modal label.mods-sort:hover, html body .content .modal label.mods-sort:focus-within { background: rgba(255, 255, 255, .12) !important; }
+html body .content .modal label.mods-sort > .material-symbols-outlined { pointer-events: none; color: var(--fg2) !important; }
+html body .content .modal label.mods-sort .rx-select, html body .content .modal label.mods-sort .rx-select-trigger { background: transparent !important; box-shadow: none !important; border: 0 !important; height: 100% !important; }
+html body .content .modal label.mods-sort .rx-select-trigger:hover { background: transparent !important; }
+.rx-select-menu { background: var(--pop) !important; background-image: none !important; border: 0 !important; border-radius: 16px !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 24px 60px rgba(0, 0, 0, .6) !important; padding: 6px !important; }
+.rx-select-option { border-radius: 10px !important; padding: 9px 12px !important; color: var(--fg2) !important; font-size: 13.5px !important; font-weight: 600; }
+.rx-select-option:hover, .rx-select-option.focused { background: rgba(255, 255, 255, .08) !important; color: #fff !important; }
+.rx-select-option.selected { color: #fff !important; }
+
+/* ---------- уведомления: тёмные пилюли по центру снизу ---------- */
+#toasts-pool {
+    left: 50% !important;
+    right: auto !important;
+    bottom: 26px !important;
+    top: auto !important;
+    transform: translateX(-50%);
+    width: auto !important;
+    max-width: min(560px, calc(100vw - 40px));
+    align-items: center !important;
+    gap: 8px !important;
+    z-index: 95 !important;
+}
+#toasts-pool .toast {
+    width: auto !important;
+    min-width: 300px;
+    max-width: 560px;
+    padding: 10px 12px 10px 10px !important;
+    border-radius: 20px !important;
+    background: #17171b !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09), 0 22px 50px rgba(0, 0, 0, .55) !important;
+    align-items: center !important;
+    gap: 12px !important;
+    overflow: hidden;
+    animation: rx5-toast-in .5s var(--spring) both !important;
+}
+#toasts-pool .toast.leaving { animation: rx5-toast-out .3s var(--ease) forwards !important; }
+@keyframes rx5-toast-in { from { opacity: 0; transform: translateY(22px) scale(.92); } }
+@keyframes rx5-toast-out { to { opacity: 0; transform: translateY(12px) scale(.96); } }
+#toasts-pool .toast-icon { width: 36px !important; height: 36px !important; border-radius: 12px !important; background: color-mix(in srgb, var(--toast-accent, #fff) 16%, transparent) !important; border: 0 !important; display: grid !important; place-items: center; flex: none; }
+#toasts-pool .toast-info { --toast-accent: #fff; }
+#toasts-pool .toast-success { --toast-accent: var(--ok); }
+#toasts-pool .toast-error { --toast-accent: var(--bad); }
+#toasts-pool .toast-warning { --toast-accent: #f2c14e; }
+#toasts-pool .toast-title { color: #fff !important; font-size: 14px !important; font-weight: 700 !important; }
+#toasts-pool .toast-title * { color: inherit !important; }
+#toasts-pool .toast-description { color: var(--fg3) !important; font-size: 12.5px !important; }
+#toasts-pool .toast-close { width: 28px !important; height: 28px !important; padding: 0 !important; border-radius: 50% !important; background: transparent !important; }
+#toasts-pool .toast-close .material-symbols-outlined { font-size: 16px !important; color: var(--fg3) !important; }
+#toasts-pool .toast-close:hover { background: rgba(255, 255, 255, .08) !important; }
+#toasts-pool .toast-action { border-radius: 99px !important; background: var(--acc) !important; color: var(--acc-ink) !important; padding: 5px 12px !important; font-size: 12.5px !important; font-weight: 700 !important; }
+#toasts-pool .toast-progress { height: 2px !important; background: var(--toast-accent, #fff) !important; opacity: .5; bottom: 0 !important; }
+
+/* ---------- о лаунчере ---------- */
+html body #modal-settings .p5-rows > #aboutItem.p5-about {
+    display: grid !important;
+    grid-template-columns: 112px 1fr;
+    grid-template-rows: auto auto;
+    align-items: center !important;
+    gap: 6px 26px !important;
+    padding: 28px !important;
+    margin: 6px 0 18px !important;
+    border-radius: 26px !important;
+    border: 0 !important;
+    background: radial-gradient(120% 160% at 90% 0%, rgba(255, 255, 255, .08), transparent 60%), var(--glass) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+}
+html body #modal-settings #aboutItem.p5-about > .icon,
+html body #modal-settings #aboutItem.p5-about > img,
+html body #modal-settings #aboutItem.p5-about > :first-child:not(div.flex-grow) {
+    display: grid !important;
+    grid-row: span 2;
+    width: 112px !important;
+    height: 112px !important;
+    border-radius: 30px !important;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .55) !important;
+}
+html body #modal-settings #aboutItem.p5-about img { width: 100% !important; height: 100% !important; }
+html body #modal-settings #aboutItem.p5-about .name { font-size: 30px !important; font-weight: 800 !important; letter-spacing: -.03em; }
+html body #modal-settings #aboutItem.p5-about .chip { background: rgba(255, 255, 255, .08) !important; border-radius: 99px !important; padding: 4px 12px !important; border: 0 !important; }
+html body #modal-settings #aboutItem.p5-about .chip * { color: #fff !important; }
+html body #modal-settings #aboutItem.p5-about .description, html body #modal-settings #aboutItem.p5-about .description * { color: var(--fg2) !important; font-size: 13.5px !important; }
+.p5-about-acts { grid-column: 2; display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+html body #modal-settings .p5-about-acts .rx5-pill.sm { height: 40px !important; border-radius: 99px !important; padding: 0 18px !important; }
+html body #modal-settings .p5-about-acts .rx5-pill:not(.ghost) { background: var(--acc) !important; }
+html body #modal-settings .p5-about-acts .rx5-pill:not(.ghost) * { color: var(--acc-ink) !important; }
+html body #modal-settings .p5-about-acts .rx5-pill.ghost { background: rgba(255, 255, 255, .08) !important; }
+html body #modal-settings .about-community { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #modal-settings .about-community-head { display: none !important; }
+html body #modal-settings .about-links { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 12px !important; }
+html body #modal-settings .about-link {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 14px !important;
+    padding: 18px !important;
+    min-height: 132px;
+    border-radius: 22px !important;
+    background: var(--glass) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+    transition: transform .45s var(--spring), background .25s !important;
+    position: relative;
+}
+html body #modal-settings .about-link:hover { transform: translateY(-5px); background: rgba(44, 44, 50, .7) !important; }
+html body #modal-settings .about-link-icon { width: 44px !important; height: 44px !important; border-radius: 14px !important; }
+html body #modal-settings .about-link-copy b, html body #modal-settings .about-link-copy strong, html body #modal-settings .about-link-copy > :first-child { color: #fff !important; font-size: 15px !important; font-weight: 750 !important; }
+html body #modal-settings .about-link-copy small, html body #modal-settings .about-link-copy > :last-child { color: var(--fg3) !important; font-size: 12.5px !important; }
+html body #modal-settings .about-link-arrow { position: absolute; top: 16px; right: 16px; color: var(--fg3) !important; }
+html body #modal-settings .p5-cat[data-p5cat="about"] .settings-item.clickable { display: none !important; }
+
+/* ---------- окно входа в аккаунт RxLauncher ---------- */
+html body #modal-rxAccount.modal {
+    width: 440px !important;
+    max-width: calc(100vw - 40px);
+    height: auto !important;
+    max-height: calc(100vh - 60px) !important;
+    padding: 0 !important;
+    border-radius: 30px !important;
+    background: var(--pop) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 100px rgba(0, 0, 0, .7) !important;
+    overflow: hidden;
+    animation: rx5-sheet-in .45s var(--spring) both;
+}
+html body #modal-rxAccount .rxa-art { display: none !important; }
+html body #modal-rxAccount .rxa-panel { width: 100% !important; padding: 34px 32px 26px !important; background: transparent !important; }
+html body #modal-rxAccount .rxa-hero { text-align: center; align-items: center !important; }
+html body #modal-rxAccount .rxa-hero .material-symbols-outlined:first-child,
+html body #modal-rxAccount .rxa-badge { width: 64px !important; height: 64px !important; border-radius: 20px !important; background: #fff !important; display: grid !important; place-items: center; margin: 0 auto 6px; }
+html body #modal-rxAccount .rxa-badge *, html body #modal-rxAccount .rxa-hero .material-symbols-outlined:first-child { color: #000 !important; font-size: 30px !important; }
+html body #modal-rxAccount h2, html body #modal-rxAccount h3, html body #modal-rxAccount [data-account-title] { font-size: 28px !important; font-weight: 800 !important; letter-spacing: -.03em; color: #fff !important; text-align: center; }
+html body #modal-rxAccount .rxa-hero p, html body #modal-rxAccount .rxa-hero span:not(.material-symbols-outlined) { color: var(--fg2) !important; text-align: center; }
+html body #modal-rxAccount .rxa-label { color: var(--fg3) !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; }
+html body #modal-rxAccount .rxa-field { display: flex !important; flex-direction: column; gap: 6px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; height: auto !important; padding: 0 !important; }
+html body #modal-rxAccount .rxa-field[hidden] { display: none !important; }
+html body #modal-rxAccount .rxa-input { display: flex !important; align-items: center; gap: 10px; height: 52px !important; padding: 0 16px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--line) !important; }
+html body #modal-rxAccount .rxa-input:focus-within { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55) !important; }
+html body #modal-rxAccount .rxa-input input { flex: 1; height: 100% !important; color: #fff !important; font-size: 15px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #modal-rxAccount .rxa-input .material-symbols-outlined { color: var(--fg3) !important; font-size: 20px !important; }
+html body #modal-rxAccount .rxa-form { gap: 14px !important; }
+html body #modal-rxAccount.modal { inset: 0 !important; margin: auto !important; height: fit-content !important; }
+html body #modal-rxAccount .rxa-panel { height: auto !important; justify-content: flex-start !important; gap: 16px !important; }
+html body #modal-rxAccount .rxa-foot { margin-top: 6px !important; padding-top: 0 !important; }
+html body #modal-rxAccount .rxa-submit { height: 52px !important; border-radius: 99px !important; background: var(--acc) !important; background-image: none !important; font-size: 15px !important; font-weight: 750 !important; }
+html body #modal-rxAccount .rxa-submit * { color: var(--acc-ink) !important; }
+html body #modal-rxAccount .rxa-discord { height: 52px !important; border-radius: 99px !important; background: rgba(88, 101, 242, .18) !important; box-shadow: inset 0 0 0 1px rgba(88, 101, 242, .5) !important; }
+html body #modal-rxAccount .rxa-discord * { color: #c9cfff !important; }
+html body #modal-rxAccount .rxa-or { color: var(--fg3) !important; font-size: 12px !important; }
+html body #modal-rxAccount .rxa-foot, html body #modal-rxAccount .rxa-foot * { color: var(--fg3) !important; border: 0 !important; }
+html body #modal-rxAccount .rxa-link, html body #modal-rxAccount .rxa-link * { color: #fff !important; background: transparent !important; text-decoration: underline; text-underline-offset: 3px; }
+html body #modal-rxAccount .rxa-close { position: absolute !important; top: 16px !important; right: 16px !important; width: 36px !important; height: 36px !important; border-radius: 50% !important; background: rgba(255, 255, 255, .08) !important; }
+html body #modal-rxAccount .rxa-close * { color: #fff !important; }
+@keyframes rx5-sheet-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+
+/* ---------- аккаунты (профили игроков) — как меню профиля ---------- */
+html body #modal-accounts.modal {
+    width: 360px !important;
+    padding: 12px !important;
+    border-radius: 24px !important;
+    background: var(--pop) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 30px 80px rgba(0, 0, 0, .65) !important;
+}
+html body #modal-accounts .accounts-heading { padding: 6px 8px 10px !important; }
+html body #modal-accounts .accounts-title { font-size: 17px !important; font-weight: 800 !important; color: #fff !important; }
+html body #modal-accounts .accounts-count { background: rgba(255, 255, 255, .1) !important; color: #fff !important; border-radius: 99px !important; }
+html body #modal-accounts .acc-item { border-radius: 14px !important; padding: 8px 10px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; transition: background .2s !important; }
+html body #modal-accounts .acc-item:hover { background: rgba(255, 255, 255, .06) !important; }
+html body #modal-accounts .acc-item.active { background: rgba(255, 255, 255, .09) !important; }
+html body #modal-accounts .acc-avatar img.avatar { border-radius: 10px !important; width: 38px !important; height: 38px !important; image-rendering: pixelated; }
+html body #modal-accounts .acc-nick { color: #fff !important; font-weight: 700 !important; font-size: 14.5px !important; }
+html body #modal-accounts .acc-type { color: var(--fg3) !important; font-size: 12px !important; }
+html body #modal-accounts .acc-check { color: #fff !important; }
+html body #modal-accounts .add-local { height: 46px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--line) !important; margin-top: 8px; }
+html body #modal-accounts .add-local input { color: #fff !important; background: transparent !important; }
+html body #modal-accounts .add-local-button { width: 34px !important; height: 34px !important; border-radius: 50% !important; background: var(--acc) !important; }
+html body #modal-accounts .add-local-button * { color: var(--acc-ink) !important; }
+html body #modal-accounts .accounts-hint { color: var(--fg3) !important; font-size: 12px !important; }
+html body #modal-accounts .acc-footer button { border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; border: 0 !important; }
+
+/* ---------- «Играть вместе» ---------- */
+html body #modal-together .tg-grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 16px !important; }
+html body #modal-together .tg-card {
+    padding: 24px !important;
+    border-radius: 26px !important;
+    background: var(--glass) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    gap: 14px !important;
+    animation: p5-rise .5s var(--ease) both;
+}
+html body #modal-together .tg-card:nth-child(2) { animation-delay: .06s; }
+html body #modal-together .tg-card-head > div:first-child:not(:only-child), html body #modal-together .tg-card-head > .material-symbols-outlined:first-child { display: none !important; }
+html body #modal-together .tg-card-head h2, html body #modal-together .tg-card-head h3, html body #modal-together .tg-card-head strong, html body #modal-together .tg-card-head b { font-size: 22px !important; font-weight: 800 !important; letter-spacing: -.02em; color: #fff !important; }
+html body #modal-together .tg-card-head p, html body #modal-together .tg-card-head span:not(.material-symbols-outlined) { color: var(--fg2) !important; font-size: 13.5px !important; }
+html body #modal-together .inst-field > span { color: var(--fg3) !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; }
+html body #modal-together input, html body #modal-together textarea, html body #modal-together .tg-input, html body #modal-together .rx-select-trigger {
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .07) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    color: #fff !important;
+    min-height: 48px;
+}
+html body #modal-together textarea, html body #modal-together .tg-input { font-family: "Fira Code", monospace !important; font-size: 15px !important; letter-spacing: .04em; }
+html body #modal-together .tg-actions button { height: 46px !important; border-radius: 99px !important; padding: 0 22px !important; font-weight: 700 !important; }
+html body #modal-together .tg-result, html body #modal-together .tg-preview, html body #modal-together .tg-history { border-radius: 20px !important; background: rgba(255, 255, 255, .05) !important; border: 0 !important; }
+html body #modal-together .inst-hint { color: var(--fg3) !important; }
+
+/* ---------- все остальные окна поверх: одна карточка 5.0 ---------- */
+html body .modal.overlay.centered:not(#modal-rxAccount) {
+    border-radius: 28px !important;
+    background: var(--pop) !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 100px rgba(0, 0, 0, .7) !important;
+    animation: rx5-sheet-in .45s var(--spring) both;
+}
+html body .modal.overlay.centered h1, html body .modal.overlay.centered h2 { color: #fff !important; font-weight: 800 !important; letter-spacing: -.02em; }
+html body .modal.overlay.centered input[type="text"], html body .modal.overlay.centered input[type="password"], html body .modal.overlay.centered input:not([type]), html body .modal.overlay.centered textarea {
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .07) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    color: #fff !important;
+}
+html body .modal.overlay.centered button:not(.square):not(.p5-ic):not(.rx5-x) { border-radius: 99px !important; }
+html body .modal.overlay.centered button.square { border-radius: 50% !important; }
+html body .modal-overlay { background: rgba(0, 0, 0, .55) !important; backdrop-filter: none !important; }
+
+.rx-dialog { border-radius: 26px !important; background: var(--pop) !important; border: 0 !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 100px rgba(0, 0, 0, .7) !important; padding: 26px !important; animation: rx5-sheet-in .4s var(--spring) both; }
+.rx-dialog-backdrop { background: rgba(0, 0, 0, .55) !important; }
+.rx-dialog-icon { width: 52px !important; height: 52px !important; border-radius: 16px !important; background: rgba(255, 255, 255, .08) !important; color: #fff !important; font-size: 26px !important; display: grid !important; place-items: center; }
+.rx-dialog-copy h2, .rx-dialog-copy h3, .rx-dialog-copy strong { font-size: 20px !important; font-weight: 800 !important; color: #fff !important; }
+.rx-dialog-copy p, .rx-dialog-copy div { color: var(--fg2) !important; }
+.rx-dialog-actions button { height: 44px !important; padding: 0 22px !important; border-radius: 99px !important; font-weight: 700 !important; }
+.rx-dialog-actions button:not(.transparent) { background: var(--acc) !important; }
+.rx-dialog-actions button:not(.transparent) * { color: var(--acc-ink) !important; }
+.rx-dialog-actions button.transparent { background: rgba(255, 255, 255, .08) !important; }
+.rx-dialog-actions button.transparent * { color: #fff !important; }
+.rx-dialog-actions button.rx-dialog-danger:not(.transparent) { background: #ff5a52 !important; }
+.rx-dialog-choice { border-radius: 16px !important; background: rgba(255, 255, 255, .06) !important; border: 0 !important; }
+.rx-dialog-input { border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; border: 0 !important; color: #fff !important; }
+
+/* ---------- скриншоты и консоль ---------- */
+html body #modal-screenshots .shots-grid { gap: 14px !important; }
+html body #modal-console .console-toolbar, html body #modal-console [class*="toolbar"] { gap: 10px !important; }
+html body #modal-console button { border-radius: 99px !important; }
+
+/* Кнопки окна — в строке шапки справа, без отдельного запаса места */
+html body .title-wrapper.rx5-top .windowButtons { position: static !important; align-self: center; height: 40px; margin-left: 16px; margin-right: 14px; gap: 2px; }
+html body .title-wrapper.rx5-top .win-btn { width: 40px !important; height: 40px !important; border-radius: 50% !important; }
+html body .title-wrapper.rx5-top .rx5-tr { margin-right: 0 !important; }
+@media (max-width: 1480px) { html body .title-wrapper.rx5-top .rx5-clock { display: none; } }
+@media (max-width: 1280px) { html body .title-wrapper.rx5-top .media-island { flex-basis: 150px !important; min-width: 150px !important; width: 150px !important; } .rx5-nav { gap: 18px !important; } }

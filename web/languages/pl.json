@@ -2194,7 +2194,9 @@
         }
       },
       "packs": {
-        "newSub": "Wersja, loader, mody"
+        "newSub": "Wersja, loader, mody",
+        "pick": "Wybierz i otwórz na ekranie Graj",
+        "deleteText": "Paczka „{0}” trafi do Kosza Windows — można ją przywrócić."
       },
       "mods": {
         "all": "Wszystkie",
@@ -2206,6 +2208,9 @@
       "catalog": {
         "pick": "Wybór tygodnia",
         "more": "Szczegóły"
+      },
+      "about": {
+        "logs": "Folder logów"
       }
     }
   }

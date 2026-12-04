@@ -76,11 +76,44 @@ Rx5Pages.Settings = class {
     };
 };
 
-// ---------- Сборки: крупные обложки, действия при наведении, карточка «Новая сборка» ----------
+// ---------- Сборки: крупная обложка, «Играть» и одно меню «⋯» вместо россыпи значков ----------
 Rx5Pages.Packs = class {
+    static menuId = "";
+    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["share", "ios_share"], ["duplicate", "content_copy"], ["delete", "delete"]];
+
     static mount = () => {
         RxInstancesUI.render = Rx5Pages.Packs.render;
         RxWorldsUI.render = Rx5Pages.Worlds.render;
+        const titles = {mods: MESSAGES.instances.openMods, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings,
+            share: MESSAGES.instances.share, duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
+        $("body").append(`<div class="rx5-pop menu" id="rx5-pop-inst">${Rx5Pages.Packs.MENU.map(([action, icon]) =>
+            `${action === "delete" ? `<div class="rx5-pp-sep"></div>` : ""}<button type="button" class="rx5-pp-row${action === "delete" ? " danger" : ""}" data-p5-inst="${action}">
+                <span class="material-symbols-outlined">${icon}</span><span>${Rx5.esc(titles[action])}</span></button>`).join("")}</div>`);
+        const $modal = $("#modal-instances");
+        $modal.on("click", "[data-p5-instmenu]", function (event) {
+            event.stopPropagation();
+            Rx5Pages.Packs.menuId = $(this).closest("[data-instance]").attr("data-instance");
+            Rx5.pop("inst", this);
+        });
+        // Обложка — выбрать сборку и открыть главную, как на консоли
+        $modal.on("click", ".p5-pcard[data-instance] .p5-pcover", async function () {
+            RxVersionsManager.setActiveVersion(`pack-${$(this).closest("[data-instance]").attr("data-instance")}`);
+            await Rx5.go("content");
+        });
+        $(document).on("click", "[data-p5-inst]", async function () {
+            const id = Rx5Pages.Packs.menuId, action = this.dataset.p5Inst;
+            Rx5.closeAll();
+            if (!id) return;
+            if (action !== "delete") return RxInstancesUI.action(id, action, $(this));
+            const name = RxPacks.getModpackManifest(id)?.displayName || id;
+            const result = await RxDialog.open({icon: "delete", title: MESSAGES.instances.delete, text: Rx5.fmt(Rx5.t("packs.deleteText"), name),
+                buttons: [{id: "cancel", text: MESSAGES.dialog.cancel}, {id: "delete", text: MESSAGES.instances.delete, primary: true}]});
+            if (result.button === "delete") RxInstancesUI.action(id, "delete", $("<i>").addClass("confirm"));
+        });
+        // Ушли из «Сборок» — недоделанное окно создания не должно встречать при следующем входе
+        document.addEventListener("hideModalEvent", (event) => {
+            if (event.detail?.modal === "instances" && !$modal.find("[data-instance-dialog]").prop("hidden")) RxInstancesUI.closeDialog();
+        });
     };
 
     static render = () => {
@@ -90,41 +123,56 @@ Rx5Pages.Packs = class {
         const esc = Rx5.esc;
         $modal.find("[data-instances-count]").text(MESSAGES.instances.count.replace("{0}", instances.length));
         $modal.find("[data-instances-empty]").prop("hidden", true);
-        const act = (action, icon, title, extra = "") => `<button type="button" class="p5-ic${extra}" data-instance-action="${action}" title="${esc(title)}"><span class="material-symbols-outlined">${icon}</span></button>`;
         $modal.find("[data-instances-grid]").addClass("p5-pgrid").html(instances.map((instance, index) => {
             const isActive = active === `pack-${instance.id}`;
             let versionLabel = instance.baseVersion?.full || "—";
             try { versionLabel = RxVersionsManager.versionToDisplayName(instance.baseVersion.full); } catch (_) {}
-            const memory = instance.memory?.mode === "manual"
-                ? `${(instance.memory.mb / 1024).toFixed(1).replace(/\.0$/, "")} ${MESSAGES.units.gb}`
-                : instance.memory?.mode === "auto" ? MESSAGES.instances.memoryAutoShort : MESSAGES.instances.memoryGlobalShort;
             const own = (instance.icon === "pack" && !instance.blockIcon) || /^https:\/\//.test(instance.icon || "");
-            return `<article class="inst-card p5-pcard${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" style="animation-delay:${Math.min(index, 12) * 40}ms">
-                <div class="p5-pcover${own ? " own" : ""}">
+            return `<article class="inst-card p5-pcard${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" style="animation-delay:${Math.min(index, 12) * 35}ms">
+                <div class="p5-pcover${own ? " own" : ""}" title="${esc(Rx5.t("packs.pick"))}">
                     <div class="p5-pimg" style="background-image:url('${esc(RxInstancesUI.iconFor(instance))}')"></div>
                     ${isActive ? `<span class="p5-ptag">${esc(MESSAGES.instances.active)}</span>` : ""}
-                    <div class="p5-pacts">
-                        ${act("mods", "extension", MESSAGES.instances.openMods)}${act("folder", "folder_open", MESSAGES.instances.openFolder)}
-                        ${act("edit", "tune", MESSAGES.instances.settings)}${act("share", "ios_share", MESSAGES.instances.share)}
-                        ${act("duplicate", "content_copy", MESSAGES.instances.duplicate)}${act("delete", "delete", MESSAGES.instances.delete, " inst-delete")}
-                    </div>
                 </div>
                 <div class="p5-pbody">
                     <b title="${esc(instance.displayName)}">${esc(instance.displayName)}</b>
-                    <small>${esc(versionLabel)}</small>
-                    <div class="inst-stats">
-                        <span data-inst-mods>${esc(MESSAGES.instances.mods.replace("{0}", "…"))}</span>
-                        <span>${esc(memory)}</span>
-                        <span>${esc(RxInstancesUI.relative(instance.lastPlayed))}</span>
-                    </div>
+                    <small>${esc(versionLabel)} · <span data-inst-mods>…</span></small>
+                    <small class="p5-plast">${esc(RxInstancesUI.relative(instance.lastPlayed))}</small>
+                    <div class="inst-stats"></div>
                 </div>
-                <div class="p5-pfoot"><button type="button" class="inst-play rx5-pill sm" data-instance-action="play"><span class="material-symbols-outlined">play_arrow</span><span>${esc(MESSAGES.flyout.play)}</span></button></div>
+                <div class="p5-pfoot">
+                    <button type="button" class="inst-play rx5-pill sm" data-instance-action="play"><span class="material-symbols-outlined">play_arrow</span><span>${esc(MESSAGES.flyout.play)}</span></button>
+                    <button type="button" class="p5-ic" data-p5-instmenu title="${esc(Rx5.t("pack.menu"))}"><span class="material-symbols-outlined">more_horiz</span></button>
+                </div>
             </article>`;
-        }).join("") + `<button type="button" class="p5-pcard p5-pnew" data-instances-create style="animation-delay:${Math.min(instances.length, 12) * 40}ms">
+        }).join("") + `<button type="button" class="p5-pcard p5-pnew" data-instances-create style="animation-delay:${Math.min(instances.length, 12) * 35}ms">
             <div class="p5-pcover"><span class="material-symbols-outlined">add</span></div>
             <div class="p5-pbody"><b>${esc(Rx5.t("home.newPack"))}</b><small>${esc(Rx5.t("packs.newSub"))}</small></div></button>`);
-        RxInstancesUI.fillModCounts(instances);
+        // Число модов приходит в фоне в формате «Модов: N» — в карточке оставляем только «N модов»
+        instances.forEach(async (instance) => {
+            let count = 0;
+            try { count = (await fsPromises.readdir(path.join(RxInstancesUI.dirFor(instance.id), "mods"))).filter(name => /\.jar$/i.test(name)).length; } catch (_) {}
+            $modal.find(`.p5-pcard[data-instance="${CSS.escape(instance.id)}"] [data-inst-mods]`).text(`${count} ${Rx5.plural(count, Rx5.t("home.modsForms"))}`);
+        });
         RxInstancesUI.checkUpdates(instances);
+    };
+};
+
+// ---------- О лаунчере: крупная карточка с логотипом, версией и быстрыми действиями ----------
+Rx5Pages.About = class {
+    static mount = () => {
+        const $item = $("#aboutItem");
+        if (!$item.length) return;
+        $item.addClass("p5-about").append(`<div class="p5-about-acts">
+            <button type="button" class="rx5-pill sm" data-p5-about="diag"><span class="material-symbols-outlined">health_and_safety</span><span>{{rx5.more.diag}}</span></button>
+            <button type="button" class="rx5-pill sm ghost" data-p5-about="logs"><span class="material-symbols-outlined">description</span><span>{{rx5.about.logs}}</span></button>
+            <button type="button" class="rx5-pill sm ghost" data-p5-about="site"><span class="material-symbols-outlined">public</span><span>rxlauncher.xyz</span></button>
+        </div>`);
+        $(document).on("click", "[data-p5-about]", function () {
+            const action = this.dataset.p5About;
+            if (action === "diag") return RxDiagnostics.open();
+            if (action === "logs") return openExternal(path.join(USERDATA_PATH, "logs"));
+            if (action === "site") return openExternal(SITE_URL);
+        });
     };
 };
 
@@ -218,7 +266,7 @@ Rx5Pages.Catalog = class {
 
     static mount = () => {
         const $modal = $("#modal-catalog");
-        $modal.find(".mods-tabs").first().after(`<div class="p5-feat" data-p5-feat hidden></div>`);
+        $modal.find("[data-catalog-scroll]").prepend(`<div class="p5-feat" data-p5-feat hidden></div>`);
         RxCatalog.cardHtml = Rx5Pages.Catalog.cardHtml;
         const search = RxCatalog.search;
         RxCatalog.search = async (...args) => {
@@ -297,7 +345,7 @@ Rx5Pages.Catalog = class {
 };
 
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "Mods", "Catalog"]) {
+    for (const page of ["Settings", "Packs", "Mods", "Catalog", "About"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };
