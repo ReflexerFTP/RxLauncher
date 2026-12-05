@@ -205,6 +205,124 @@ void main(){
         || Rx5.animLevel() === "off"
         || RxStarter.isRunning();
 
+    // ---------- видео: сцена записывается один раз и крутится по кругу ----------
+    // Видео H.264 декодирует видеокарта: плавные 30 кадров в полном разрешении за ~10% одного ядра
+    // (живой холст стоил ~140%). Петля бесшовная: в первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t,
+    // поэтому последний кадр совпадает с первым
+    static VIDEO_VERSION = 1;
+    static LOOP = 16;
+    static FADE = 4;
+    static FPS = 30;
+    static video = null;
+    static recording = null;
+
+    static videoMime = () => typeof MediaRecorder === "undefined" ? "" : ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4"].find(mime => MediaRecorder.isTypeSupported(mime)) || "";
+    static videoSize = () => {
+        // Под экран, а не под окно: развернув лаунчер, картинка не мылится
+        const w = Math.min(1920, Math.max(innerWidth, Math.round(screen.width * devicePixelRatio)));
+        const h = Math.min(1200, Math.max(innerHeight, Math.round(screen.height * devicePixelRatio)));
+        return {w: w - (w % 2), h: h - (h % 2)};
+    };
+    static videoFile = (key) => {
+        const {w, h} = RxBackdrop.videoSize();
+        return path.join(USERDATA_PATH, "backdrop-video", `${key}-v${RxBackdrop.VIDEO_VERSION}-${w}x${h}.mp4`);
+    };
+
+    static playVideo = (key) => {
+        const file = RxBackdrop.videoFile(key);
+        if (!fs.existsSync(file)) return false;
+        const video = RxBackdrop.video;
+        video.classList.remove("on");
+        video.dataset.key = key;
+        video.oncanplay = () => {
+            if (video.dataset.key !== RxBackdrop.key) return;
+            video.classList.add("on");
+            document.body.classList.add("rx5-bg-video");
+            if (!RxBackdrop.still()) video.play().catch(() => {});
+        };
+        video.onerror = () => {
+            RxCollector.writeLog(`Backdrop: video failed, back to frames [file=${path.basename(file)}]`);
+            video.classList.remove("on");
+            document.body.classList.remove("rx5-bg-video");
+        };
+        video.src = pathToFileURL(file).href;
+        return true;
+    };
+
+    static stopVideo = () => {
+        const video = RxBackdrop.video;
+        if (!video) return;
+        video.pause();
+        video.classList.remove("on");
+        video.dataset.key = "";
+        document.body.classList.remove("rx5-bg-video");
+    };
+
+    // Записать петлю сцены (LOOP секунд реального времени) и сохранить; во время записи видны кадры-слои
+    static recordVideo = async (key) => {
+        const mime = RxBackdrop.videoMime();
+        if (!mime || RxBackdrop.recording || !RxBackdrop.PRESETS[key] || RxStarter.isRunning()) return false;
+        const {w, h} = RxBackdrop.videoSize();
+        const scene = document.createElement("canvas");
+        scene.width = w;
+        scene.height = h;
+        const draw = RxBackdrop.renderer(scene, false);
+        if (!draw) return false;
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext("2d");
+        const mode = RxBackdrop.PRESETS[key][0], start = 30, total = RxBackdrop.LOOP;
+        const recorder = new MediaRecorder(out.captureStream(RxBackdrop.FPS), {mimeType: mime, videoBitsPerSecond: 9e6});
+        const chunks = [];
+        recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+        RxBackdrop.recording = key;
+        RxCollector.writeLog(`Backdrop: recording video [key=${key}] [${w}x${h}]`);
+        try {
+            const ok = await new Promise((resolve) => {
+                const began = performance.now();
+                recorder.start(1000);
+                const frame = () => {
+                    // Сцену сменили или запустили игру — запись не нужна
+                    if (RxBackdrop.key !== key || RxStarter.isRunning()) return resolve(false);
+                    const t = Math.min(total, (performance.now() - began) / 1000);
+                    draw(mode, start + t + total);
+                    ctx.globalAlpha = 1;
+                    ctx.drawImage(scene, 0, 0);
+                    const a = Math.min(1, t / RxBackdrop.FADE);
+                    if (a > 0) {
+                        draw(mode, start + t);
+                        ctx.globalAlpha = a * a * (3 - 2 * a);
+                        ctx.drawImage(scene, 0, 0);
+                    }
+                    if (t < total) requestAnimationFrame(frame);
+                    else resolve(true);
+                };
+                requestAnimationFrame(frame);
+            });
+            await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
+            if (!ok || !chunks.length) return false;
+            const bytes = Buffer.from(await new Blob(chunks, {type: "video/mp4"}).arrayBuffer());
+            const file = RxBackdrop.videoFile(key);
+            await fsPromises.mkdir(path.dirname(file), {recursive: true});
+            await fsPromises.writeFile(file, bytes);
+            RxCollector.writeLog(`Backdrop: video saved [key=${key}] [${Math.round(bytes.length / 1048576)} MB]`);
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Backdrop: video recording failed [error=${error?.message || error}]`);
+            return false;
+        } finally {
+            RxBackdrop.recording = null;
+        }
+    };
+
+    // Есть видео — играем его; нет — показываем кадры и записываем видео в фоне
+    static ensureVideo = async (key) => {
+        if (RxBackdrop.trialKey === key || key.startsWith("image:") || !RxBackdrop.video) return;
+        if (RxBackdrop.playVideo(key)) return;
+        if (await RxBackdrop.recordVideo(key) && RxBackdrop.key === key) RxBackdrop.playVideo(key);
+    };
+
     // Нарисовать сцену в момент sceneTime и плавно сменить ею текущий кадр
     static paint = (instant = false) => {
         if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:") || RxBackdrop.painting) return;
@@ -236,6 +354,12 @@ void main(){
     static tick = () => {
         const still = RxBackdrop.still();
         document.body.classList.toggle("rx5-bg-still", still);
+        const video = RxBackdrop.video;
+        if (video && video.classList.contains("on")) {
+            if (still && !video.paused) video.pause();
+            else if (!still && video.paused) video.play().catch(() => {});
+            return;
+        }
         if (still || RxBackdrop.key.startsWith("image:")) return;
         if (performance.now() - RxBackdrop.lastPaint < RxBackdrop.PERIOD - 50) return;
         RxBackdrop.sceneTime += RxBackdrop.PERIOD / 1000;
@@ -248,6 +372,7 @@ void main(){
     static show = (key) => {
         RxBackdrop.key = key;
         if (key.startsWith("image:")) {
+            RxBackdrop.stopVideo();
             if (!RxThemes.changeWallpaper(key.slice(6))) return key === RxBackdrop.DEFAULT ? false : RxBackdrop.show(RxBackdrop.DEFAULT);
             document.body.classList.add("rx5-bg-image");
             return true;
@@ -255,7 +380,9 @@ void main(){
         document.body.classList.remove("rx5-bg-image");
         if (!RxBackdrop.draw) return false;
         RxBackdrop.mode = RxBackdrop.PRESETS[key][0];
+        if (RxBackdrop.video?.dataset.key !== key) RxBackdrop.stopVideo();
         RxBackdrop.paint(true);
+        RxBackdrop.ensureVideo(key);
         return true;
     };
 
@@ -321,6 +448,11 @@ void main(){
         holder.innerHTML = "<i></i><i></i>";
         RxBackdrop.canvas.after(holder);
         RxBackdrop.layers = [...holder.children];
+        RxBackdrop.video = document.createElement("video");
+        RxBackdrop.video.id = "rx5BgVideo";
+        Object.assign(RxBackdrop.video, {muted: true, loop: true, playsInline: true, preload: "auto"});
+        RxBackdrop.video.setAttribute("aria-hidden", "true");
+        holder.after(RxBackdrop.video);
         try {
             RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
             RxBackdrop.thumbCanvas = document.createElement("canvas");

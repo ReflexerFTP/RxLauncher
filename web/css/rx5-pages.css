@@ -896,3 +896,9 @@ html body #modal-elybyLogin .error { color: var(--bad) !important; }
 @keyframes rx5-drift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.07) translate3d(-1.6%, .8%, 0); } }
 body.rx5-bg-still #rx5BgLayers, html.noAnimations #rx5BgLayers { animation-play-state: paused; }
 body.rx5-bg-image #rx5BgLayers { opacity: 0; }
+
+/* Записанная петля живого фона поверх кадров-слоёв: появляется плавно, когда готова */
+#rx5BgVideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1000; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+#rx5BgVideo.on { opacity: 1; }
+body.rx5-bg-video #rx5BgLayers { animation-play-state: paused; }
+body.rx5-bg-image #rx5BgVideo { display: none; }
