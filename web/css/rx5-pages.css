@@ -879,3 +879,20 @@ html body #modal-elybyLogin input { height: 52px !important; padding: 0 16px !im
 html body #modal-elybyLogin .loginBtn { height: 52px !important; width: 100% !important; background: var(--acc) !important; }
 html body #modal-elybyLogin .loginBtn * { color: var(--acc-ink) !important; }
 html body #modal-elybyLogin .error { color: var(--bad) !important; }
+
+/* ---------- живой фон: кадры сцены раз в 7 с, плавная смена и медленный дрейф (всё на видеокарте) ---------- */
+#rx5Backdrop { display: none !important; }
+#rx5BgLayers {
+    position: fixed;
+    inset: -5%;
+    z-index: -1001;
+    background: radial-gradient(ellipse at 60% 45%, #0d1a3d 0%, #050914 55%, #000 100%);
+    animation: rx5-drift 34s ease-in-out infinite alternate;
+    will-change: transform;
+}
+#rx5BgLayers i { position: absolute; inset: 0; background: center / cover no-repeat; opacity: 0; transition: opacity 3.2s ease-in-out; }
+#rx5BgLayers i.on { opacity: 1; }
+#rx5BgLayers i.instant { transition: none; }
+@keyframes rx5-drift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.07) translate3d(-1.6%, .8%, 0); } }
+body.rx5-bg-still #rx5BgLayers, html.noAnimations #rx5BgLayers { animation-play-state: paused; }
+body.rx5-bg-image #rx5BgLayers { opacity: 0; }

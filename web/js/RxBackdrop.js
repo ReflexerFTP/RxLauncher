@@ -18,8 +18,6 @@ class RxBackdrop {
     static mode = 0;
     static key = "";
     static t0 = performance.now();
-    static raf = 0;
-    static lastDraw = 0;
     static trialTimer = 0;
     static trialKey = "";
     static thumbs = new Map();
@@ -168,17 +166,24 @@ void main(){
         };
     };
 
-    // Холст меньше окна: сцены мягкие, разницы не видно, а видеокарте легче. Упрощённые анимации — ещё меньше
-    // Холст в 3–4 раза меньше окна и растянут CSS: сцены мягкие, разницы не видно, а видеокарте в ~8 раз легче.
-    // Если кадры всё равно опаздывают (слабая видеокарта), разрешение снижается ещё — до 0.18
-    static quality = 1;
-    static scale = () => (Rx5.animLevel() === "full" ? .34 : .25) * RxBackdrop.quality;
+    // Живая перерисовка холста каждый кадр в WebView2 под Tauri стоила ~140% CPU (хост + WebView), хотя самой
+    // видеокарте сцена обходится в 0.3 мс. Поэтому сцена рисуется кадром раз в несколько секунд, кадры плавно
+    // перетекают друг в друга, а между ними слой медленно дрейфует CSS-анимацией — это делает только видеокарта
+    static PERIOD = 7000;
+    static scale = () => Rx5.animLevel() === "full" ? .6 : .45;
+    static layers = [];
+    static front = 0;
+    static urls = [null, null];
+    static sceneTime = 30;
+    static lastPaint = 0;
+    static painting = false;
 
     static resize = () => {
         if (!RxBackdrop.canvas) return;
         RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
         RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
-        RxBackdrop.frame(true);
+        clearTimeout(RxBackdrop.resizeTimer);
+        RxBackdrop.resizeTimer = setTimeout(() => RxBackdrop.paint(true), 250);
     };
 
     static isPremium = (key) => Boolean(RxBackdrop.PRESETS[key]?.[1]);
@@ -194,55 +199,50 @@ void main(){
         return saved;
     };
 
-    // Один кадр и тишина: окно свёрнуто, идёт игра, слабый ПК или анимации выключены
-    // Окно лаунчера не в фокусе (свернули, переключились на игру или браузер) — фон замирает: WebView2 не видит,
-    // что окно закрыто другими, и копил кадры видеокарте, пока интерфейс не начинал тормозить
+    // Сцена стоит на месте: окно не в фокусе или свёрнуто, идёт игра, слабый ПК или анимации выключены
     static still = () => document.hidden || !document.hasFocus()
         || RxConfig.read("lowEndMode", false) === true
         || Rx5.animLevel() === "off"
         || RxStarter.isRunning();
 
-    // Поверх что-то открыто — фон почти не виден, хватит 8 кадров
-    static busy = () => document.body.classList.contains("rx5-dim") || RxModals.shownOverlays().length > 0;
-
-    static frame = (force = false) => {
-        if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:")) return;
-        const now = performance.now();
-        const interval = 1000 / RxBackdrop.fps();
-        if (force || now - RxBackdrop.lastDraw >= interval - 2) {
-            if (!force && RxBackdrop.lastDraw) RxBackdrop.adapt(now - RxBackdrop.lastDraw, interval);
-            RxBackdrop.draw(RxBackdrop.mode, (now - RxBackdrop.t0) / 1000);
-            RxBackdrop.lastDraw = now;
-        }
+    // Нарисовать сцену в момент sceneTime и плавно сменить ею текущий кадр
+    static paint = (instant = false) => {
+        if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:") || RxBackdrop.painting) return;
+        RxBackdrop.painting = true;
+        RxBackdrop.lastPaint = performance.now();
+        RxBackdrop.draw(RxBackdrop.mode, RxBackdrop.sceneTime);
+        RxBackdrop.canvas.toBlob((blob) => {
+            RxBackdrop.painting = false;
+            if (!blob) return;
+            const next = 1 - RxBackdrop.front;
+            const url = URL.createObjectURL(blob);
+            const layer = RxBackdrop.layers[next];
+            const image = new Image();
+            image.onload = () => {
+                layer.style.backgroundImage = `url("${url}")`;
+                layer.classList.toggle("instant", instant);
+                RxBackdrop.layers[RxBackdrop.front].classList.remove("on");
+                layer.classList.add("on");
+                const old = RxBackdrop.urls[next];
+                RxBackdrop.urls[next] = url;
+                if (old) setTimeout(() => URL.revokeObjectURL(old), 100);
+                RxBackdrop.front = next;
+            };
+            image.src = url;
+        }, "image/jpeg", .92);
     };
 
-    // Главная — 30 кадров; в разделах фон приглушён и почти не виден — 12; поверх открыто окно — 6
-    static fps = () => {
-        if (RxBackdrop.busy()) return 6;
-        return document.body.dataset.section && document.body.dataset.section !== "content" ? 12 : 30;
+    // Раз в PERIOD мс — следующий кадр сцены, если окно активно
+    static tick = () => {
+        const still = RxBackdrop.still();
+        document.body.classList.toggle("rx5-bg-still", still);
+        if (still || RxBackdrop.key.startsWith("image:")) return;
+        if (performance.now() - RxBackdrop.lastPaint < RxBackdrop.PERIOD - 50) return;
+        RxBackdrop.sceneTime += RxBackdrop.PERIOD / 1000;
+        RxBackdrop.paint();
     };
 
-    static lateFrames = 0;
-    static adapt = (elapsed, interval) => {
-        // Кадр опоздал больше чем в полтора раза — видеокарта не успевает
-        RxBackdrop.lateFrames = elapsed > interval * 1.6 ? RxBackdrop.lateFrames + 1 : Math.max(0, RxBackdrop.lateFrames - 1);
-        if (RxBackdrop.lateFrames < 20 || RxBackdrop.quality <= .55) return;
-        RxBackdrop.lateFrames = 0;
-        RxBackdrop.quality = Math.max(.55, RxBackdrop.quality - .15);
-        RxCollector.writeLog(`Backdrop: GPU is late, quality ${RxBackdrop.quality.toFixed(2)}`);
-        RxBackdrop.resize();
-    };
-
-    static loop = () => {
-        RxBackdrop.raf = 0;
-        if (RxBackdrop.still() || RxBackdrop.key.startsWith("image:")) return;
-        RxBackdrop.frame();
-        RxBackdrop.raf = requestAnimationFrame(RxBackdrop.loop);
-    };
-
-    static kick = () => {
-        if (!RxBackdrop.raf && !RxBackdrop.still() && !RxBackdrop.key.startsWith("image:")) RxBackdrop.raf = requestAnimationFrame(RxBackdrop.loop);
-    };
+    static kick = () => RxBackdrop.tick();
 
     // Показать фон, не сохраняя (примерка)
     static show = (key) => {
@@ -255,8 +255,7 @@ void main(){
         document.body.classList.remove("rx5-bg-image");
         if (!RxBackdrop.draw) return false;
         RxBackdrop.mode = RxBackdrop.PRESETS[key][0];
-        RxBackdrop.frame(true);
-        RxBackdrop.kick();
+        RxBackdrop.paint(true);
         return true;
     };
 
@@ -316,6 +315,12 @@ void main(){
     static init = () => {
         RxBackdrop.canvas = document.getElementById("rx5Backdrop");
         if (!RxBackdrop.canvas) return;
+        // Холст только рисует кадры, на экране — два слоя-картинки, между которыми идёт плавная смена
+        const holder = document.createElement("div");
+        holder.id = "rx5BgLayers";
+        holder.innerHTML = "<i></i><i></i>";
+        RxBackdrop.canvas.after(holder);
+        RxBackdrop.layers = [...holder.children];
         try {
             RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
             RxBackdrop.thumbCanvas = document.createElement("canvas");
@@ -325,12 +330,13 @@ void main(){
         } catch (error) {
             RxCollector.writeLog(`Backdrop: WebGL unavailable [error=${error?.message || error}]`);
         }
-        RxBackdrop.resize();
+        RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
+        RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
         addEventListener("resize", RxBackdrop.resize);
-        document.addEventListener("visibilitychange", RxBackdrop.kick);
-        addEventListener("focus", RxBackdrop.kick);
-        // Игра закрылась — снова оживляем (дешёвая проверка раз в 1,5 с)
-        setInterval(RxBackdrop.kick, 1500);
+        document.addEventListener("visibilitychange", RxBackdrop.tick);
+        addEventListener("focus", RxBackdrop.tick);
+        addEventListener("blur", RxBackdrop.tick);
+        setInterval(RxBackdrop.tick, 1000);
         RxBackdrop.show(RxBackdrop.current());
         // Подписка «Игрок+» закончилась или аккаунт сменился — премиальный фон уступает обычному
         document.addEventListener("rxAccountChanged", () => {
