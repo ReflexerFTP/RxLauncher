@@ -624,7 +624,7 @@ html body #modal-rxAccount.modal {
     border: 0 !important;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 100px rgba(0, 0, 0, .7) !important;
     overflow: hidden;
-    animation: rx5-sheet-in .45s var(--spring) both;
+
 }
 html body #modal-rxAccount .rxa-art { display: none !important; }
 html body #modal-rxAccount .rxa-panel { width: 100% !important; padding: 34px 32px 26px !important; background: transparent !important; }
@@ -718,7 +718,7 @@ html body .modal.overlay.centered:not(#modal-rxAccount) {
     background-image: none !important;
     border: 0 !important;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 100px rgba(0, 0, 0, .7) !important;
-    animation: rx5-sheet-in .45s var(--spring) both;
+
 }
 html body .modal.overlay.centered h1, html body .modal.overlay.centered h2 { color: #fff !important; font-weight: 800 !important; letter-spacing: -.02em; }
 html body .modal.overlay.centered input[type="text"], html body .modal.overlay.centered input[type="password"], html body .modal.overlay.centered input:not([type]), html body .modal.overlay.centered textarea {
@@ -757,3 +757,125 @@ html body .title-wrapper.rx5-top .win-btn { width: 40px !important; height: 40px
 html body .title-wrapper.rx5-top .rx5-tr { margin-right: 0 !important; }
 @media (max-width: 1480px) { html body .title-wrapper.rx5-top .rx5-clock { display: none; } }
 @media (max-width: 1280px) { html body .title-wrapper.rx5-top .media-island { flex-basis: 150px !important; min-width: 150px !important; width: 150px !important; } .rx5-nav { gap: 18px !important; } }
+
+/* Живой фон рисуется в маленьком разрешении — растягиваем мягко; размытие при знакомстве без CSS-фильтра на каждом кадре */
+#rx5Backdrop { image-rendering: auto; }
+body.rx5-onboarding #rx5Backdrop { filter: none !important; transform: none !important; }
+body.rx5-onboarding .rx5-shade { background: rgba(0, 0, 0, .55) !important; }
+
+/* Шапка на узком окне: кнопки окна не сжимаются, ник прячется (он есть в меню профиля), остров уже */
+html body .title-wrapper.rx5-top .windowButtons { flex: none !important; }
+html body .title-wrapper.rx5-top .rx5-tr, html body .title-wrapper.rx5-top .rx5-logo { flex: none !important; }
+html body .title-wrapper.rx5-top .rx5-nav { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 1560px) {
+    html body .title-wrapper.rx5-top #accountSelect .title { display: none !important; }
+    html body .title-wrapper.rx5-top .media-island { flex-basis: 180px !important; min-width: 180px !important; width: 180px !important; max-width: 180px !important; }
+}
+@media (max-width: 1360px) {
+    .rx5-nav { gap: 16px !important; font-size: 14.5px !important; }
+    .rx5-logo { margin-right: 28px !important; }
+}
+html body .title-wrapper.rx5-top .rx5-nav, html body .title-wrapper.rx5-top .rx5-nav a { flex: none !important; }
+html body .title-wrapper.rx5-top .windowButtons { margin-left: 8px !important; margin-right: 8px !important; }
+@media (max-width: 1560px) { html body .title-wrapper.rx5-top .media-island { flex-basis: 168px !important; min-width: 168px !important; width: 168px !important; max-width: 168px !important; } }
+
+/* =====================================================================
+   Раунд 4: друзья, статистика, консоль, скриншоты, окна «Люди», вылет, Ely.by
+   ===================================================================== */
+
+/* ---------- друзья: гость ---------- */
+html body #modal-friends .fx-guest { max-width: 760px; margin: 40px auto 0 !important; text-align: center; animation: p5-rise .6s var(--ease) both; }
+html body #modal-friends .fx-guest-art {
+    width: 96px !important;
+    height: 96px !important;
+    border-radius: 30px !important;
+    background: #fff !important;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5) !important;
+    border: 0 !important;
+}
+html body #modal-friends .fx-guest-art .material-symbols-outlined { color: #000 !important; font-size: 44px !important; }
+html body #modal-friends .fx-guest h2, html body #modal-friends .fx-guest h3 { font-size: 34px !important; font-weight: 800 !important; letter-spacing: -.03em; color: #fff !important; }
+html body #modal-friends .fx-guest p { color: var(--fg2) !important; font-size: 15px !important; }
+html body #modal-friends .fx-guest-points { gap: 12px !important; }
+html body #modal-friends .fx-guest-points > * {
+    border-radius: 22px !important;
+    background: var(--glass) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+    padding: 18px !important;
+    transition: transform .45s var(--spring) !important;
+}
+html body #modal-friends .fx-guest-points > *:hover { transform: translateY(-4px); }
+html body #modal-friends .fx-guest-actions { gap: 12px !important; }
+html body #modal-friends .fx-btn { height: 52px !important; padding: 0 30px !important; border-radius: 99px !important; border: 0 !important; font-weight: 750 !important; font-size: 15px !important; }
+html body #modal-friends .fx-btn.primary { background: var(--acc) !important; background-image: none !important; box-shadow: none !important; }
+html body #modal-friends .fx-btn.primary * { color: var(--acc-ink) !important; }
+html body #modal-friends .fx-btn.discord { background: rgba(88, 101, 242, .18) !important; background-image: none !important; box-shadow: inset 0 0 0 1px rgba(88, 101, 242, .5) !important; }
+html body #modal-friends .fx-btn.discord * { color: #c9cfff !important; }
+
+/* ---------- друзья: с аккаунтом ---------- */
+html body #modal-friends .fx-card { border-radius: 22px !important; background: var(--glass) !important; box-shadow: inset 0 0 0 1px var(--line) !important; border: 0 !important; }
+html body #modal-friends .fx-card-title { color: var(--fg3) !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .07em; text-transform: uppercase; }
+html body #modal-friends .fx-me-head { border-radius: 14px !important; image-rendering: pixelated; }
+html body #modal-friends .fx-add { height: 48px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 0 0 1px var(--line) !important; border: 0 !important; }
+html body #modal-friends .fx-add input { color: #fff !important; background: transparent !important; }
+html body #modal-friends .fx-segment { background: rgba(255, 255, 255, .08) !important; border-radius: 12px !important; padding: 3px !important; border: 0 !important; }
+html body #modal-friends .fx-segment button { border-radius: 9px !important; background: transparent !important; }
+html body #modal-friends .fx-segment button.active { background: var(--acc) !important; }
+html body #modal-friends .fx-segment button.active * { color: var(--acc-ink) !important; }
+html body #modal-friends .fx-friend .fx-info b, html body #modal-friends .fx-friend .fx-info strong { color: #fff !important; font-size: 15px !important; }
+html body #modal-friends .fx-friend button { border-radius: 99px !important; }
+
+/* ---------- статистика: без белых рамок, акцентные столбики ---------- */
+html body #modal-statistics .st-kpi, html body #modal-statistics .st-card {
+    border-radius: 22px !important;
+    background: var(--glass) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+    animation: p5-rise .5s var(--ease) both;
+}
+html body #modal-statistics .st-kpi-main { background: radial-gradient(130% 160% at 0% 0%, rgba(255, 255, 255, .1), transparent 60%), var(--glass) !important; box-shadow: inset 0 0 0 1px var(--line) !important; }
+html body #modal-statistics .st-kpi b, html body #modal-statistics .st-kpi strong { font-size: 30px !important; font-weight: 800 !important; letter-spacing: -.03em; color: #fff !important; }
+html body #modal-statistics .st-kpi-label { color: var(--fg3) !important; }
+html body #modal-statistics .st-bar:not(.empty) { background: linear-gradient(180deg, var(--acc), color-mix(in srgb, var(--acc) 40%, transparent)) !important; border-radius: 8px !important; }
+html body #modal-statistics .st-row { border-radius: 12px !important; }
+html body #modal-statistics .st-filters { gap: 10px !important; }
+
+/* ---------- консоль ---------- */
+html body #modal-console .console-wrapper { border-radius: 22px !important; overflow: hidden; background: rgba(4, 4, 6, .82) !important; box-shadow: inset 0 0 0 1px var(--line) !important; border: 0 !important; }
+html body #modal-console .console-lines, html body #modal-console .console-lines * { font-family: "Fira Code", Consolas, monospace !important; font-size: 12.5px !important; }
+html body #modal-console .console-lines { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html body #modal-console .console-toolbar { gap: 10px !important; flex-wrap: wrap; }
+html body #modal-console .console-toolbar button, html body #modal-console .console-toolbar label { height: 42px !important; border-radius: 99px !important; padding: 0 16px !important; font-size: 13.5px !important; }
+html body #modal-console .console-toolbar button.active { background: var(--acc) !important; }
+html body #modal-console .console-toolbar button.active * { color: var(--acc-ink) !important; }
+html body #modal-console .console-search { height: 44px !important; border-radius: 12px !important; background: var(--glass) !important; box-shadow: inset 0 0 0 1px var(--line) !important; border: 0 !important; }
+html body #modal-console .console-live { border-radius: 99px !important; }
+
+/* ---------- скриншоты ---------- */
+html body #modal-screenshots [data-shots-scroll] { border: 0 !important; background: transparent !important; }
+html body #modal-screenshots .shots-empty, html body #modal-screenshots [class*="empty"] { border: 0 !important; }
+html body #modal-screenshots .shots-day, html body #modal-screenshots [class*="day-title"] { color: var(--fg3) !important; font-size: 12px !important; font-weight: 700 !important; letter-spacing: .07em; text-transform: uppercase; }
+html body #modal-screenshots .shots-viewer, html body #modal-screenshots [class*="viewer"] { background: rgba(0, 0, 0, .92) !important; }
+
+/* ---------- «Люди» и профиль игрока ---------- */
+html body #modal-profile .pp-search { height: 48px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; box-shadow: inset 0 0 0 1px var(--line) !important; border: 0 !important; }
+html body #modal-profile .pp-search input { color: #fff !important; background: transparent !important; }
+html body #modal-profile .pp-title { font-size: 24px !important; font-weight: 800 !important; color: #fff !important; }
+html body #modal-profile .pp-icon { background: #fff !important; color: #000 !important; border-radius: 14px !important; }
+html body #modal-profile .pf-banner { border-radius: 22px !important; }
+html body #modal-profile .pf-avatar { border-radius: 22px !important; box-shadow: 0 0 0 4px var(--pop) !important; }
+html body #modal-profile .pf-name { font-size: 26px !important; font-weight: 800 !important; color: #fff !important; }
+
+/* ---------- окно вылета ---------- */
+html body #modal-crash .crash-head-icon { width: 56px !important; height: 56px !important; border-radius: 18px !important; background: rgba(255, 107, 107, .15) !important; }
+html body #modal-crash .crash-head-icon * { color: var(--bad) !important; }
+html body #modal-crash .crash-exception { border-radius: 16px !important; background: rgba(0, 0, 0, .45) !important; border: 0 !important; font-family: "Fira Code", monospace !important; }
+html body #modal-crash .crash-findings > * { border-radius: 16px !important; background: rgba(255, 255, 255, .05) !important; border: 0 !important; }
+
+/* ---------- Ely.by ---------- */
+html body #modal-elybyLogin { width: 420px !important; padding: 28px !important; inset: 0 !important; margin: auto !important; height: fit-content !important; }
+html body #modal-elybyLogin input { height: 52px !important; padding: 0 16px !important; font-size: 15px !important; }
+html body #modal-elybyLogin .loginBtn { height: 52px !important; width: 100% !important; background: var(--acc) !important; }
+html body #modal-elybyLogin .loginBtn * { color: var(--acc-ink) !important; }
+html body #modal-elybyLogin .error { color: var(--bad) !important; }

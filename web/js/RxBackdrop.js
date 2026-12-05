@@ -169,7 +169,10 @@ void main(){
     };
 
     // Холст меньше окна: сцены мягкие, разницы не видно, а видеокарте легче. Упрощённые анимации — ещё меньше
-    static scale = () => Rx5.animLevel() === "full" ? .6 : .4;
+    // Холст в 3–4 раза меньше окна и растянут CSS: сцены мягкие, разницы не видно, а видеокарте в ~8 раз легче.
+    // Если кадры всё равно опаздывают (слабая видеокарта), разрешение снижается ещё — до 0.18
+    static quality = 1;
+    static scale = () => (Rx5.animLevel() === "full" ? .34 : .25) * RxBackdrop.quality;
 
     static resize = () => {
         if (!RxBackdrop.canvas) return;
@@ -192,7 +195,9 @@ void main(){
     };
 
     // Один кадр и тишина: окно свёрнуто, идёт игра, слабый ПК или анимации выключены
-    static still = () => document.hidden
+    // Окно лаунчера не в фокусе (свернули, переключились на игру или браузер) — фон замирает: WebView2 не видит,
+    // что окно закрыто другими, и копил кадры видеокарте, пока интерфейс не начинал тормозить
+    static still = () => document.hidden || !document.hasFocus()
         || RxConfig.read("lowEndMode", false) === true
         || Rx5.animLevel() === "off"
         || RxStarter.isRunning();
@@ -203,10 +208,29 @@ void main(){
     static frame = (force = false) => {
         if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:")) return;
         const now = performance.now();
-        if (force || now - RxBackdrop.lastDraw >= 1000 / 30 - 2) {
+        const interval = 1000 / RxBackdrop.fps();
+        if (force || now - RxBackdrop.lastDraw >= interval - 2) {
+            if (!force && RxBackdrop.lastDraw) RxBackdrop.adapt(now - RxBackdrop.lastDraw, interval);
             RxBackdrop.draw(RxBackdrop.mode, (now - RxBackdrop.t0) / 1000);
             RxBackdrop.lastDraw = now;
         }
+    };
+
+    // Главная — 30 кадров; в разделах фон приглушён и почти не виден — 12; поверх открыто окно — 6
+    static fps = () => {
+        if (RxBackdrop.busy()) return 6;
+        return document.body.dataset.section && document.body.dataset.section !== "content" ? 12 : 30;
+    };
+
+    static lateFrames = 0;
+    static adapt = (elapsed, interval) => {
+        // Кадр опоздал больше чем в полтора раза — видеокарта не успевает
+        RxBackdrop.lateFrames = elapsed > interval * 1.6 ? RxBackdrop.lateFrames + 1 : Math.max(0, RxBackdrop.lateFrames - 1);
+        if (RxBackdrop.lateFrames < 20 || RxBackdrop.quality <= .55) return;
+        RxBackdrop.lateFrames = 0;
+        RxBackdrop.quality = Math.max(.55, RxBackdrop.quality - .15);
+        RxCollector.writeLog(`Backdrop: GPU is late, quality ${RxBackdrop.quality.toFixed(2)}`);
+        RxBackdrop.resize();
     };
 
     static loop = () => {
@@ -304,6 +328,7 @@ void main(){
         RxBackdrop.resize();
         addEventListener("resize", RxBackdrop.resize);
         document.addEventListener("visibilitychange", RxBackdrop.kick);
+        addEventListener("focus", RxBackdrop.kick);
         // Игра закрылась — снова оживляем (дешёвая проверка раз в 1,5 с)
         setInterval(RxBackdrop.kick, 1500);
         RxBackdrop.show(RxBackdrop.current());
