@@ -513,3 +513,21 @@ Rx5.Tour = class {
         }, true);
     };
 };
+
+// Заставка при запуске: вместо логотипа 4.x — «hello» в стиле знакомства. В первый запуск её нет:
+// знакомство само начинается с «hello»
+RxUI.startLoadScreenAnimation = () => {
+    const $screen = $(".loading-screen");
+    const done = () => {
+        $screen.hide();
+        $(".hide-on-loading").removeClass("hide-on-loading");
+    };
+    if (Rx5.Onboarding.shouldRun()) return done();
+    $screen.addClass("rx5-splash");
+    requestAnimationFrame(() => $screen.find(".rx5-splash-word").addClass("write"));
+    setTimeout(() => new Howl({src: "assets/sounds/start.mp3", volume: 0.2}).play(), 250);
+    setTimeout(() => {
+        $screen.addClass("out");
+        setTimeout(done, 700);
+    }, 2400);
+};
