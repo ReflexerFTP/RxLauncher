@@ -2079,7 +2079,8 @@
       },
       "units": {
         "h": "h",
-        "min": "min"
+        "min": "min",
+        "gb": "GB"
       },
       "onb": {
         "welcome": "Welcome to RxLauncher",
@@ -2213,6 +2214,16 @@
       },
       "about": {
         "logs": "Logs folder"
+      },
+      "create": {
+        "changePic": "Change picture",
+        "picTitle": "Instance picture",
+        "picSub": "Blocks from your game. Double-click to pick and close",
+        "done": "Done",
+        "version": "Minecraft",
+        "loader": "Loader",
+        "memory": "Memory",
+        "unnamed": "New instance"
       }
     }
   }

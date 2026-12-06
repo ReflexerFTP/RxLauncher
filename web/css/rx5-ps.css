@@ -75,7 +75,7 @@ html body .rx5-badge { color: var(--acc-ink) !important; font-size: 10.5px; font
 
 /* ---------- главная ---------- */
 /* Ряд плиток: запас сверху и снизу, чтобы выбранная плитка с тенью и увеличение при наведении не обрезались */
-html body .rx5-row-wrap { box-sizing: content-box; top: 2px; height: 140px; padding: 20px 4px; margin: 0 -4px; }
+html body .rx5-row-wrap { box-sizing: content-box; top: 2px; height: 140px; padding: 20px 4px 20px 44px; margin: 0 0 0 -44px; }
 .rx5-row { gap: 12px; }
 
 .rx5-tile {
@@ -230,7 +230,7 @@ html body .rx5-accents { overflow: visible !important; padding: 8px !important; 
 html body .rx5-onb-skipall { top: 16px !important; right: 16px !important; }
 
 /* ---------- выпадающие списки с иконкой: подсветка — вся пилюля, а не только текст ---------- */
-html body label:has(> .rx-select) {
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) {
     height: 44px !important;
     padding: 0 14px !important;
     border-radius: 12px !important;
@@ -243,12 +243,12 @@ html body label:has(> .rx-select) {
     box-shadow: none !important;
     transition: background .2s !important;
 }
-html body label:has(> .rx-select):hover, html body label:has(> .rx-select.open) { background: rgba(255, 255, 255, .16) !important; }
-html body label:has(> .rx-select) > .material-symbols-outlined { pointer-events: none; color: var(--fg2) !important; font-size: 20px !important; }
-html body label:has(> .rx-select) .rx-select,
-html body label:has(> .rx-select) .rx-select-trigger,
-html body label:has(> .rx-select) .rx-select-trigger:hover { background: transparent !important; box-shadow: none !important; border: 0 !important; height: 100% !important; padding: 0 !important; }
-html body label:has(> .rx-select) .rx-select-label { font-weight: 600 !important; color: #fff !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select):hover, html body label:has(> .rx-select.open) { background: rgba(255, 255, 255, .16) !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) > .material-symbols-outlined { pointer-events: none; color: var(--fg2) !important; font-size: 20px !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select,
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select-trigger,
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select-trigger:hover { background: transparent !important; box-shadow: none !important; border: 0 !important; height: 100% !important; padding: 0 !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select-label { font-weight: 600 !important; color: #fff !important; }
 
 /* ---------- центр управления: анимации помещаются ---------- */
 html body .rx5-cc .rx5-minis button { flex: 1; min-width: 0; padding: 8px 4px !important; font-size: 12.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -446,3 +446,121 @@ html body #modal-versions .vp-badge.installed { display: none !important; }
 /* «Играть» у всех строк на одной вертикали, «+» — второй колонкой */
 html body #modal-versions .rx5-vbtns { display: grid !important; grid-template-columns: 112px 36px; gap: 8px; justify-content: end; }
 html body #modal-versions .rx5-vbtns .rx5-pill.sm { min-width: 0 !important; width: 112px; }
+
+/* ---------- Создание / настройка сборки: большое окно на весь экран ---------- */
+html body:has(#modal-instances [data-instance-dialog]:not([hidden])) .rx5-top > :not(.windowButtons) { visibility: hidden; }
+html body:has(#modal-instances [data-instance-dialog]:not([hidden])) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
+html body:has(#modal-instances [data-instance-dialog]:not([hidden])) .rx5-top .windowButtons { pointer-events: auto; }
+html body #modal-instances .inst-dialog-backdrop {
+    position: absolute !important;
+    inset: calc(var(--top) * -1) 0 0 0 !important;
+    z-index: 25 !important;
+    display: block !important;
+    background: radial-gradient(ellipse at 70% 0%, rgba(255, 255, 255, .04), transparent 60%), #08080a !important;
+    backdrop-filter: none !important;
+    border-radius: 0 !important;
+    animation: p5-rise .35s var(--ease) both;
+}
+html body #modal-instances .inst-dialog-backdrop[hidden] { display: none !important; }
+html body #modal-instances .inst-dialog.p5-create {
+    position: relative;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 56px;
+    padding: 48px 64px 36px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    overflow: hidden !important;
+}
+.p5-cclose { position: absolute !important; top: 40px; right: 64px; z-index: 3; width: 48px !important; height: 48px !important; }
+.p5-cmain { min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 18px; padding: 4px 14px 30px 2px; }
+html body #modal-instances .p5-cmain h2 { font-size: 34px !important; font-weight: 700 !important; letter-spacing: -.03em; color: #fff !important; margin: 0 0 6px !important; }
+html body #modal-instances .p5-cmain .inst-field > span { color: var(--fg3) !important; font-size: 12px !important; font-weight: 600 !important; letter-spacing: .06em; text-transform: uppercase; }
+html body #modal-instances .p5-cmain .inst-field input,
+html body #modal-instances .p5-cmain .inst-field select,
+html body #modal-instances .p5-cmain .inst-field textarea,
+html body #modal-instances .p5-cmain .inst-field .rx-select-trigger {
+    height: 50px !important;
+    border-radius: 14px !important;
+    border: 0 !important;
+    background: rgba(255, 255, 255, .07) !important;
+    box-shadow: none !important;
+    color: #fff !important;
+    font-size: 15px !important;
+    padding: 0 16px !important;
+}
+html body #modal-instances .p5-cmain .inst-field textarea { height: auto !important; padding: 12px 16px !important; }
+html body #modal-instances .p5-cmain .inst-field .rx-select { height: 50px !important; }
+html body #modal-instances .p5-cmain [data-instance-name] { height: 58px !important; font-size: 20px !important; font-weight: 600; }
+html body #modal-instances .p5-cmain .inst-field-row { gap: 14px !important; }
+html body #modal-instances .p5-cmain .inst-advanced { border-radius: 16px !important; background: rgba(255, 255, 255, .04) !important; border: 0 !important; padding: 4px 16px !important; }
+html body #modal-instances .p5-cmain .inst-advanced summary { height: 48px; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 600; cursor: pointer; }
+html body #modal-instances .p5-cmain .inst-advanced[open] { padding-bottom: 16px !important; }
+html body #modal-instances .p5-cmain .inst-advanced > * + * { margin-top: 12px; }
+
+/* Карточка справа: крупный блок, имя, сводка, действия */
+.p5-cside {
+    margin-top: 64px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 26px;
+    background: rgba(255, 255, 255, .05);
+}
+.p5-cart {
+    position: relative;
+    flex: none;
+    height: 210px !important;
+    width: 100% !important;
+    padding: 0 !important;
+    border-radius: 20px !important;
+    background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, .1), rgba(255, 255, 255, .02) 70%), #111114 !important;
+    cursor: pointer;
+    overflow: hidden;
+}
+.p5-cart i { position: absolute; inset: 22px; background: center / contain no-repeat; transition: transform .5s var(--spring); }
+.p5-cart i.own { inset: 0; background-size: cover; }
+.p5-cart:hover i { transform: scale(1.06) translateY(-3px); }
+.p5-cart-edit { position: absolute; right: 12px; bottom: 12px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(0, 0, 0, .55); opacity: 0; transition: opacity .25s; }
+.p5-cart-edit .material-symbols-outlined { font-size: 18px; color: #fff !important; }
+.p5-cart:hover .p5-cart-edit { opacity: 1; }
+.p5-cname { font-size: 26px; font-weight: 700; letter-spacing: -.025em; color: #fff; line-height: 1.15; word-break: break-word; }
+.p5-crows > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .07); font-size: 14px; }
+.p5-crows span { color: var(--fg2); }
+.p5-crows b { color: #fff; font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p5-cpics { display: flex; flex-wrap: wrap; gap: 8px; }
+html body #modal-instances .p5-cpics button { height: 36px !important; padding: 0 14px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; border: 0 !important; box-shadow: none !important; font-size: 13px !important; font-weight: 600 !important; gap: 6px; }
+html body #modal-instances .p5-cpics button, html body #modal-instances .p5-cpics button * { color: #fff !important; }
+html body #modal-instances .p5-cpics button:hover { background: rgba(255, 255, 255, .15) !important; }
+html body #modal-instances .p5-cpics button[hidden] { display: none !important; }
+html body #modal-instances .p5-cside .inst-dialog-actions { margin-top: auto !important; display: flex !important; gap: 10px !important; justify-content: stretch !important; }
+html body #modal-instances .p5-cside .inst-dialog-actions button { height: 52px !important; border-radius: 99px !important; font-size: 15px !important; font-weight: 650 !important; padding: 0 22px !important; border: 0 !important; }
+html body #modal-instances .p5-cside .inst-dialog-actions [data-instance-save] { flex: 1; background: var(--acc) !important; }
+html body #modal-instances .p5-cside .inst-dialog-actions [data-instance-save], html body #modal-instances .p5-cside .inst-dialog-actions [data-instance-save] * { color: var(--acc-ink) !important; }
+html body #modal-instances .p5-cside .inst-dialog-actions [data-instance-cancel] { background: rgba(255, 255, 255, .08) !important; color: #fff !important; }
+
+/* Выбор блока — отдельное окно с крупной сеткой */
+.p5-bpick { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 22px; padding: 48px 64px 36px; background: rgba(8, 8, 10, .97); animation: p5-rise .35s var(--ease) both; }
+.p5-bpick[hidden] { display: none !important; }
+.p5-bpick-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+.p5-bpick-head h2 { font-size: 34px; font-weight: 700; letter-spacing: -.03em; color: #fff; margin: 0 0 6px; }
+.p5-bpick-head p { color: var(--fg2); font-size: 14.5px; margin: 0; }
+html body .p5-bpick [data-block-pick] { flex: 1; min-height: 0; display: flex !important; flex-direction: column; }
+html body .p5-bpick [data-block-pick][hidden] { display: none !important; }
+html body .p5-bpick [data-block-pick] > span { display: none; }
+html body .p5-bpick .block-pick-grid { flex: 1; max-height: none !important; display: grid !important; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) !important; grid-auto-rows: max-content; gap: 14px !important; overflow: auto !important; padding: 6px 8px 20px 4px !important; }
+html body .p5-bpick .block-pick { border-radius: 20px !important; background-size: 74% !important; background-color: rgba(255, 255, 255, .05) !important; box-shadow: none !important; }
+html body .p5-bpick .block-pick:hover { transform: scale(1.06); background-color: rgba(255, 255, 255, .1) !important; }
+html body .p5-bpick .block-pick.on { background-color: rgba(255, 255, 255, .16) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85) !important; }
+/* Окно создания выходит за рамку раздела (вверх, на место шапки) */
+html body #modal-instances:has([data-instance-dialog]:not([hidden])) { overflow: visible !important; }

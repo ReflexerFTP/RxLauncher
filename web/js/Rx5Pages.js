@@ -353,8 +353,102 @@ Rx5Pages.Catalog = class {
     };
 };
 
+// ---------- Создание и настройка сборки: большое окно, слева поля, справа карточка с блоком и сводкой ----------
+Rx5Pages.CreatePack = class {
+    static mount = () => {
+        const $dialog = $("#modal-instances [data-instance-dialog]");
+        const $box = $dialog.find(".inst-dialog");
+        if (!$box.length || $box.hasClass("p5-create")) return;
+        $box.addClass("p5-create");
+        // Левая колонка — все прежние поля; справа — карточка; действия — внизу карточки
+        const $main = $(`<div class="p5-cmain"></div>`);
+        $box.children().not(".inst-dialog-actions, .inst-dialog-icon").appendTo($main);
+        const $side = $(`<aside class="p5-cside">
+            <button type="button" class="p5-cart" data-p5-cpic title="${Rx5.esc(Rx5.t("create.changePic"))}"><i data-p5-cart></i><span class="p5-cart-edit"><span class="material-symbols-outlined">edit</span></span></button>
+            <b class="p5-cname" data-p5-cname></b>
+            <div class="p5-crows">
+                <div><span>${Rx5.esc(Rx5.t("create.version"))}</span><b data-p5-cver>—</b></div>
+                <div><span>${Rx5.esc(Rx5.t("create.loader"))}</span><b data-p5-cloader>—</b></div>
+                <div><span>${Rx5.esc(Rx5.t("create.memory"))}</span><b data-p5-cmem>—</b></div>
+            </div>
+            <div class="p5-cpics">
+                <button type="button" class="rx5-pill sm ghost" data-p5-cpic><span class="material-symbols-outlined">view_in_ar</span><span>${Rx5.esc(Rx5.t("create.changePic"))}</span></button>
+            </div>
+        </aside>`);
+        const $icons = $box.find(".inst-dialog-icon");
+        $side.find(".p5-cpics").append($icons.children());
+        $icons.remove();
+        $side.append($box.find(".inst-dialog-actions"));
+        $box.append($main, $side);
+        $box.prepend(`<button type="button" class="rx5-cb p5-cclose" data-instance-cancel aria-label="${Rx5.esc(MESSAGES.instances.cancel)}"><span class="material-symbols-outlined">close</span></button>`);
+
+        // Выбор блока — отдельное большое окно поверх
+        const $pick = $dialog.find("[data-block-pick]");
+        const $picker = $(`<div class="p5-bpick" data-p5-bpick hidden>
+            <div class="p5-bpick-head">
+                <div><h2>${Rx5.esc(Rx5.t("create.picTitle"))}</h2><p>${Rx5.esc(Rx5.t("create.picSub"))}</p></div>
+                <button type="button" class="rx5-pill" data-p5-bdone><span>${Rx5.esc(Rx5.t("create.done"))}</span></button>
+            </div>
+        </div>`);
+        $picker.append($pick);
+        $dialog.append($picker);
+
+        $dialog.on("click", "[data-p5-cpic]", () => {
+            if (!RxBlockIcons.ready) return RxInstancesUI.changeIcon();
+            $picker.prop("hidden", false);
+            Rx5.sfx.open();
+        });
+        $dialog.on("click", "[data-p5-bdone]", () => $picker.prop("hidden", true));
+        // Двойной клик по блоку — выбрать и закрыть
+        $dialog.on("dblclick", "[data-block-icon]", () => $picker.prop("hidden", true));
+        $dialog.on("click", "[data-block-icon]", () => setTimeout(Rx5Pages.CreatePack.sync, 0));
+        $dialog.on("input change", "[data-instance-name], [data-instance-version], [data-instance-memory-mode], [data-instance-memory]", Rx5Pages.CreatePack.sync);
+
+        const open = RxInstancesUI.openDialog;
+        RxInstancesUI.openDialog = (...args) => {
+            const result = open(...args);
+            $picker.prop("hidden", true);
+            Rx5Pages.CreatePack.sync();
+            return result;
+        };
+        const changeIcon = RxInstancesUI.changeIcon;
+        RxInstancesUI.changeIcon = async (...args) => {
+            const result = await changeIcon(...args);
+            Rx5Pages.CreatePack.sync();
+            return result;
+        };
+    };
+
+    // Карточка справа повторяет то, что выбрано слева
+    static sync = () => {
+        const $dialog = $("#modal-instances [data-instance-dialog]");
+        const id = RxInstancesUI.editingId;
+        const instance = id ? RxPacks.getModpackManifest(id) : null;
+        let art = RxBlockIcons.pending ? RxBlockIcons.url(RxBlockIcons.pending) : "";
+        if (!art && instance) art = RxInstancesUI.iconFor({...instance, id});
+        if (!art) art = RxBlockIcons.url("grass_block") || "assets/icon.png";
+        $dialog.find("[data-p5-cart]").css("background-image", `url('${art}')`)
+            .toggleClass("own", !RxBlockIcons.pending && Boolean(instance) && !(instance.icon === "pack" && instance.blockIcon));
+        $dialog.find("[data-p5-cname]").text(String($dialog.find("[data-instance-name]").val() || "").trim() || Rx5.t("create.unnamed"));
+        const versionId = $dialog.find("[data-instance-version]").val() || "";
+        let number = "—", loader = "—";
+        try {
+            const parsed = RxVersionsManager.parseVersionID(versionId);
+            const version = RxVersionsUI.allVersions.find(ver => ver.id === versionId);
+            number = version?.version || parsed.name || "—";
+            loader = RxVersionsUI.TYPE_LABELS[parsed.type] || parsed.type || "—";
+        } catch (_) {}
+        $dialog.find("[data-p5-cver]").text(number);
+        $dialog.find("[data-p5-cloader]").text(loader);
+        const mode = $dialog.find("[data-instance-memory-mode]").val();
+        const mb = Number($dialog.find("[data-instance-memory]").val()) || 0;
+        $dialog.find("[data-p5-cmem]").text(mode === "manual" && mb ? `${(mb / 1024).toFixed(mb % 1024 ? 1 : 0)} ${Rx5.t("units.gb", "ГБ")}`
+            : $dialog.find("[data-instance-memory-mode] option:selected").text() || "—");
+    };
+};
+
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "Mods", "Catalog", "About"]) {
+    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };

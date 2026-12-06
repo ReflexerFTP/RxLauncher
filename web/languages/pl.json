@@ -2080,7 +2080,8 @@
       },
       "units": {
         "h": "godz.",
-        "min": "min"
+        "min": "min",
+        "gb": "GB"
       },
       "onb": {
         "welcome": "Witaj w RxLauncher",
@@ -2214,6 +2215,16 @@
       },
       "about": {
         "logs": "Folder logów"
+      },
+      "create": {
+        "changePic": "Zmień obrazek",
+        "picTitle": "Obrazek paczki",
+        "picSub": "Bloki z twojej gry. Podwójne kliknięcie — wybierz i zamknij",
+        "done": "Gotowe",
+        "version": "Minecraft",
+        "loader": "Loader",
+        "memory": "Pamięć",
+        "unnamed": "Nowa paczka"
       }
     }
   }
