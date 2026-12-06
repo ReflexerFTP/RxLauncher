@@ -70,7 +70,8 @@ class RxCollector {
 
     static redact = (text) => {
         let line = String(text)
-            .replace(/((?:access[_-]?token|client[_-]?token|authorization|password)["\s:=]+)([^"\s,}]+)/gi, "$1[REDACTED]")
+            .replace(/(authorization["\s:=]+(?:(?:bearer|basic)[ \t]+)?)[^"\s,}]+/gi, "$1[REDACTED]")
+            .replace(/((?:access[_-]?token|client[_-]?token|password)["\s:=]+)[^"\s,}]+/gi, "$1[REDACTED]")
             // Аргументы запуска Minecraft, в которых бывают секреты сессии
             .replace(/(--(?:accessToken|clientId|xuid|session|proxyPass)\s+)(\S+)/g, "$1[REDACTED]");
         for (const secret of RxCollector.secrets) if (line.includes(secret)) line = line.split(secret).join("[REDACTED]");

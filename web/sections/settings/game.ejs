@@ -214,9 +214,10 @@
     <div class="flex flex-grow flex-col flex-justify-center">
         <span class="name">{{settings.game.rxCapes.title}}</span>
         <div class="description">{{settings.game.rxCapes.description}}</div>
-        <button class="button pill small network-help" type="button" data-rx-onclick="openExternal(SITE_URL + '/account/#cape')">
-            <span class="material-symbols-outlined">open_in_new</span>
+        <button class="button pill small network-help p5-linkbtn" type="button" data-rx-onclick="openExternal(SITE_URL + '/account/#cape')">
+            <i class="p5-linkico cape"><span class="material-symbols-outlined">checkroom</span></i>
             <span>{{settings.game.rxCapes.site}}</span>
+            <span class="material-symbols-outlined p5-linkgo">arrow_outward</span>
         </button>
     </div>
     <label class="switch" data-setting="rxCapesInGame" data-checked>
@@ -248,9 +249,10 @@
     <div class="flex flex-grow flex-col flex-justify-center">
         <span class="name">{{settings.game.horizon.title}}</span>
         <div class="description">{{settings.game.horizon.description}}</div>
-        <button class="button pill small network-help" type="button" data-rx-onclick="openExternal(RxHorizon.REPOSITORY)">
-            <span class="material-symbols-outlined">open_in_new</span>
+        <button class="button pill small network-help p5-linkbtn" type="button" data-rx-onclick="openExternal(RxHorizon.REPOSITORY)">
+            <i class="p5-linkico gh"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.4-.5-1.6.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/></svg></i>
             <span>{{settings.game.horizon.project}}</span>
+            <span class="material-symbols-outlined p5-linkgo">arrow_outward</span>
         </button>
     </div>
     <label class="switch" data-setting="horizonEnabled">

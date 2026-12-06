@@ -117,7 +117,7 @@ class RxSelect {
         wrapper.classList.add("open");
         RxSelect.current = {select, menu, focused: select.selectedIndex};
         RxSelect.position();
-        menu.querySelector(".selected")?.scrollIntoView({block: "nearest"});
+        RxSelect.reveal(menu, menu.querySelector(".selected"));
 
         RxSelect.onOutside = (e) => { if (!menu.contains(e.target) && !trigger.contains(e.target)) RxSelect.close(); };
         RxSelect.onKey = (e) => RxSelect.handleKey(e);
@@ -125,6 +125,13 @@ class RxSelect {
         document.addEventListener("mousedown", RxSelect.onOutside, true);
         window.addEventListener("keydown", RxSelect.onKey, true);
         document.addEventListener("scroll", RxSelect.onScroll, true);
+    };
+
+    // Прокрутить только сам список: scrollIntoView двигал ещё и всё окно лаунчера (верх «обрезался»)
+    static reveal = (menu, item) => {
+        if (!menu || !item) return;
+        if (item.offsetTop < menu.scrollTop) menu.scrollTop = item.offsetTop - 5;
+        else if (item.offsetTop + item.offsetHeight > menu.scrollTop + menu.clientHeight) menu.scrollTop = item.offsetTop + item.offsetHeight - menu.clientHeight + 5;
     };
 
     static position = () => {
@@ -163,7 +170,7 @@ class RxSelect {
             position = Math.max(0, Math.min(items.length - 1, position + (e.key === "ArrowDown" ? 1 : -1)));
             state.focused = Number(items[position]?.dataset.index);
             items.forEach(item => item.classList.toggle("focused", Number(item.dataset.index) === state.focused));
-            items[position]?.scrollIntoView({block: "nearest"});
+            RxSelect.reveal(state.menu, items[position]);
         } else if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             e.stopPropagation();

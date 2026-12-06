@@ -73,19 +73,21 @@ class RxCatalog {
         const $modal = RxCatalog.$modal();
         const target = RxCatalog.target();
         RxCatalog.renderHeader();
+        if (append && (state.loading || state.failed || state.offset >= state.total)) return;
+        if (!append) {
+            state.offset = 0;
+            state.total = 0;
+            state.failed = false;
+            RxCatalog.hits.clear();
+        }
         const blocked = RxCatalog.blocker(state.type, target);
+        const generation = ++state.generation;
         if (blocked) {
+            state.loading = false;
             $modal.find("[data-catalog-list]").empty();
             $modal.find("[data-catalog-more]").prop("hidden", true);
             return RxCatalog.setStatus(blocked.icon, blocked.title, blocked.text);
         }
-        if (append && (state.loading || state.failed || state.offset >= state.total)) return;
-        if (!append) {
-            state.offset = 0;
-            state.failed = false;
-            RxCatalog.hits.clear();
-        }
-        const generation = ++state.generation;
         state.loading = true;
         // «Загружаем ещё» виден только во время догрузки: его спиннер перерисовывает окно каждый кадр
         $modal.find("[data-catalog-more]").prop("hidden", !append);
@@ -104,13 +106,14 @@ class RxCatalog {
         try {
             const [result] = await Promise.all([RxCatalog.call("GET", `/search?${query}`), RxCatalog.loadInstalled(state.type)]);
             if (generation !== state.generation) return;
-            state.total = result.total_hits || 0;
-            state.offset += (result.hits || []).length;
-            (result.hits || []).forEach(hit => RxCatalog.hits.set(hit.project_id, hit));
+            const hits = result.hits || [];
+            state.offset += hits.length;
+            state.total = hits.length ? result.total_hits || 0 : state.offset;
+            hits.forEach(hit => RxCatalog.hits.set(hit.project_id, hit));
             if (!append) await RxCatalog.prependRecommended(generation);
             if (generation !== state.generation) return;
             const shownAbove = new Set(state.type === "modpack" && !state.query && !state.category ? RxCatalog.recommendedCache.hits.map(hit => hit.project_id) : []);
-            $modal.find("[data-catalog-list]").append((result.hits || []).filter(hit => !shownAbove.has(hit.project_id)).map(RxCatalog.cardHtml).join(""));
+            $modal.find("[data-catalog-list]").append(hits.filter(hit => !shownAbove.has(hit.project_id)).map(RxCatalog.cardHtml).join(""));
             if (!append) $modal.find("[data-catalog-scroll]").scrollTop(0);
             if (state.total === 0) RxCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
             else RxCatalog.setStatus(null);
@@ -586,7 +589,7 @@ class RxCatalog {
         const type = RxCatalog.state.type;
         const target = RxCatalog.target();
         const hit = RxCatalog.hits.get(projectId) || {};
-        RxCatalog.details = {projectId};
+        const details = RxCatalog.details = {projectId};
         $panel.prop("hidden", false).find("[data-details-body]").html(`<div class="mc-status spinning"><span class="material-symbols-outlined">progress_activity</span><strong>${esc(RxCatalog.t("loading"))}</strong><span></span></div>`);
         try {
             const [project, versions] = await Promise.all([
@@ -595,8 +598,8 @@ class RxCatalog {
                     ? RxCatalog.projectVersions(projectId)
                     : RxCatalog.projectVersions(projectId, RxCatalog.versionFilter(type, target)).then(list => list.length ? list : RxCatalog.projectVersions(projectId))
             ]);
-            if (RxCatalog.details?.projectId !== projectId) return;
-            RxCatalog.details.project = project;
+            if (RxCatalog.details !== details) return;
+            details.project = project;
             const paragraphs = RxCatalog.plainText(project.body).map(text => `<p>${esc(text)}</p>`).join("") || `<p>${esc(project.description)}</p>`;
             const gallery = (project.gallery || []).slice(0, 8).map(image => `<img src="${esc(image.url)}" alt="${esc(image.title || "")}" loading="lazy"/>`).join("");
             const links = [["source_url", "code", "source"], ["issues_url", "bug_report", "issues"], ["wiki_url", "menu_book", "wiki"], ["discord_url", "forum", "discord"]]
@@ -638,6 +641,7 @@ class RxCatalog {
                 <h3 class="cat-details-subtitle">${esc(RxCatalog.t("versions"))}</h3>
                 <div class="cat-versions">${versionRows || `<p class="cat-muted">${esc(RxCatalog.t("noCompatible"))}</p>`}</div>`);
         } catch (error) {
+            if (RxCatalog.details !== details) return;
             RxCollector.writeLog(`Catalog: Details failed [project=${projectId}] [error=${error}]`);
             $panel.find("[data-details-body]").html(`<div class="mc-status"><span class="material-symbols-outlined">wifi_off</span><strong>${esc(MESSAGES.mods.catalogOffline)}</strong><span>${esc(MESSAGES.mods.catalogOfflineText)}</span></div>`);
         }

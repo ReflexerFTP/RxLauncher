@@ -348,20 +348,25 @@ class RxModsManager {
     static render = () => {
         const context = RxModsManager.getContext();
         if (!context) return false;
-        RxModsManager.pendingRows.forEach(file => RxModsManager.rows.delete(file.fileName));
-        RxModsManager.pendingRows.clear();
+        RxModsManager.flushRows();
         const query = String($("#modal-mods [data-mods-search]").val() || "").trim().toLowerCase();
         const list = document.querySelector("#modal-mods [data-mods-list]");
         if (!list) return false;
-        // Все строки — одним фрагментом, одна вставка в документ
-        const fragment = document.createDocumentFragment();
-        RxModsManager.sortFiles(RxModsManager.files, RxModsManager.getSort())
+        const nodes = RxModsManager.sortFiles(RxModsManager.files, RxModsManager.getSort())
             .filter(file => !query || `${file.title} ${file.fileName} ${file.meta?.name || ""} ${file.meta?.id || ""}`.toLowerCase().includes(query))
-            .forEach(file => {
+            .map(file => {
                 if (!RxModsManager.rows.has(file.fileName)) RxModsManager.rows.set(file.fileName, RxModsManager.buildRow(file)[0]);
-                fragment.appendChild(RxModsManager.rows.get(file.fileName));
+                return RxModsManager.rows.get(file.fileName);
             });
-        list.replaceChildren(fragment);
+        const visible = new Set(nodes);
+        for (const child of [...list.children]) {
+            if (!visible.has(child)) child.remove();
+        }
+        let next = list.firstElementChild;
+        for (const node of nodes) {
+            if (node === next) next = next.nextElementSibling;
+            else list.insertBefore(node, next);
+        }
         return true;
     };
 

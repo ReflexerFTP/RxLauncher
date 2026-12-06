@@ -174,6 +174,17 @@ class RxGameLogs {
         }
     };
 
+    static readAsync = async (id) => {
+        if (!RxGameLogs.validId(id)) return "";
+        const live = RxGameLogs.running.get(id);
+        if (live) return live.lines.join("\n");
+        try {
+            return await fs.promises.readFile(RxGameLogs.fileOf(id), "utf8");
+        } catch (_) {
+            return "";
+        }
+    };
+
     static remove = (id) => {
         if (!RxGameLogs.validId(id) || RxGameLogs.running.has(id)) return false;
         try { fs.unlinkSync(RxGameLogs.fileOf(id)); } catch (_) {}

@@ -722,6 +722,26 @@
         "sidebarLabels": {
           "title": "Podpisy w menu bocznym",
           "description": "Menu z nazwami sekcji. Wyłącz, aby zostawić tylko ikony"
+        },
+        "homeLyrics": {
+          "title": "Tekst piosenki na ekranie głównym",
+          "description": "Gdy gra muzyka z tekstem, wersy pojawiają się w wolnym miejscu ekranu głównego słowo po słowie, jak w Apple Music"
+        },
+        "homeLyricsFont": {
+          "title": "Czcionka tekstu",
+          "description": "U góry — ulubione RxLauncher, niżej — wszystkie czcionki z tego komputera z literami rosyjskimi i angielskimi"
+        },
+        "homeLyricsSize": {
+          "title": "Rozmiar wersów",
+          "description": "Jak duże są wersy na ekranie głównym"
+        },
+        "homeLyricsCurve": {
+          "title": "Wygięte i pochylone wersy",
+          "description": "Słowa idą łukiem, wers jest lekko pochylony. Wyłącz — wersy będą proste"
+        },
+        "homeLyricsKaraoke": {
+          "title": "Słowa zapalają się w rytm piosenki",
+          "description": "Jak karaoke: słowo rozjaśnia się, gdy jest śpiewane"
         }
       },
       "startup": {
@@ -1457,7 +1477,15 @@
         "artTitle": "Jedno konto — na stronie i w launcherze",
         "orNick": "lub nickiem",
         "passwordNoPassword": "To konto utworzono przez Discord. Ustaw hasło, aby logować się też nickiem.",
-        "deleteNoPassword": "Konto, znajomi i zaproszenia zostaną usunięte na zawsze. Wpisz swój nick, aby potwierdzić."
+        "deleteNoPassword": "Konto, znajomi i zaproszenia zostaną usunięte na zawsze. Wpisz swój nick, aby potwierdzić.",
+        "register": {
+          "title": "Rejestracja",
+          "hint": "Jedno konto w launcherze i na rxlauncher.xyz.",
+          "submit": "Utwórz konto"
+        },
+        "tabLogin": "Logowanie",
+        "tabRegister": "Rejestracja",
+        "repeatPassword": "Powtórz hasło"
       },
       "errors": {
         "badNick": "Nick: 3–16 liter łacińskich, cyfr lub _",
@@ -1710,7 +1738,11 @@
       "locked": "Jeszcze nie zdobyte",
       "progress": "Postęp",
       "progressText": "{0} z {1} h",
-      "byAdmin": "Przyznane przez administratora"
+      "byAdmin": "Przyznane przez administratora",
+      "gotTotal": "zdobytych trofeów",
+      "secPlay": "Czas gry",
+      "secAge": "Wiek konta",
+      "secBadges": "Nagrody"
     },
     "mediaIsland": {
       "paused": "Pauza"
@@ -1901,6 +1933,377 @@
       "ready": "Paczka zainstalowana",
       "partly": "Paczka zainstalowana, część plików pobierze się przy uruchomieniu",
       "installFailed": "Nie udało się zainstalować paczki"
+    },
+    "rx5": {
+      "nav": {
+        "play": "Graj",
+        "versions": "Wersje",
+        "catalog": "Katalog",
+        "packs": "Paczki",
+        "mods": "Mody",
+        "friends": "Znajomi",
+        "more": "Więcej"
+      },
+      "top": {
+        "search": "Szukaj (Ctrl+K)",
+        "downloads": "Pobieranie",
+        "notes": "Powiadomienia",
+        "cc": "Centrum sterowania"
+      },
+      "profile": {
+        "accounts": "Konta",
+        "add": "Dodaj konto",
+        "nick": "Zmień nick",
+        "skin": "Skin i peleryna",
+        "rxAccount": "Zaloguj się do RxLauncher",
+        "rxAccountIn": "Konto RxLauncher",
+        "stats": "Statystyki i osiągnięcia",
+        "settings": "Wszystkie ustawienia",
+        "manage": "Zarządzaj kontami",
+        "noNick": "Bez nicku",
+        "empty": "Brak kont"
+      },
+      "more": {
+        "stats": "Czas, walki, osiągnięcia",
+        "worlds": "Światy",
+        "worldsSub": "Kopie i przywracanie",
+        "shots": "Wszystkie zrzuty z gry",
+        "together": "Paczka po kodzie",
+        "skins": "Skiny i peleryny",
+        "skinsSub": "Na stronie RxLauncher",
+        "people": "Profile graczy",
+        "console": "Log gry na żywo",
+        "import": "Import",
+        "importSub": "Z TLauncher i innych",
+        "backups": "Kopie w chmurze",
+        "backupsSub": "Dla Gracz+",
+        "folder": "Otwórz w Eksploratorze",
+        "settings": "Cała reszta",
+        "diag": "Diagnostyka",
+        "diagSub": "Java, sieć, pliki i logi"
+      },
+      "downloads": {
+        "empty": "Nic się teraz nie pobiera",
+        "working": "Trwa praca"
+      },
+      "notes": {
+        "empty": "Brak nowych powiadomień",
+        "clear": "Wyczyść"
+      },
+      "pack": {
+        "settings": "Ustawienia paczki",
+        "share": "Udostępnij",
+        "folder": "Otwórz folder",
+        "duplicate": "Duplikuj",
+        "export": "Eksport",
+        "delete": "Usuń",
+        "menu": "Więcej akcji",
+        "onlyPacks": "Ta akcja jest tylko dla paczek",
+        "onlyPacksText": "Utwórz paczkę na tej wersji — będzie mieć własne mody, światy i ustawienia",
+        "deleteHint": "Naciśnij kosz na karcie dwa razy, aby usunąć"
+      },
+      "cc": {
+        "title": "Centrum sterowania",
+        "optimize": "Pod PC",
+        "optimizeSub": "pamięć sama",
+        "discordSub": "status",
+        "hide": "Ukrywaj",
+        "hideSub": "przy starcie",
+        "lowEnd": "Słaby PC",
+        "lowEndSub": "mniejsze obciążenie",
+        "sfx": "Dźwięki",
+        "sfxSub": "interfejsu",
+        "island": "Muzyka",
+        "islandSub": "wyspa u góry",
+        "ram": "Pamięć dla gry",
+        "ramAuto": "dobierana sama",
+        "ramRec": "polecamy {0}",
+        "bg": "Tło",
+        "volume": "Głośność dźwięków",
+        "anim": "Animacje",
+        "all": "Wszystkie ustawienia"
+      },
+      "anim": {
+        "full": "Pełne",
+        "lite": "Uproszczone",
+        "off": "Wył.",
+        "fullSub": "Płynnie i ładnie",
+        "liteSub": "Dla słabych PC"
+      },
+      "palette": {
+        "placeholder": "Paczki, wersje, sekcje, znajomi…",
+        "nothing": "Nic nie znaleziono",
+        "pack": "Paczka",
+        "version": "Wersja",
+        "section": "Sekcja",
+        "friend": "Znajomy",
+        "action": "Akcja",
+        "tour": "Pokaż wycieczkę po launcherze"
+      },
+      "plus": {
+        "badge": "Gracz+",
+        "title": "„{0}” — dla Gracz+",
+        "text": "Animowane tła premium odblokowuje subskrypcja na stronie RxLauncher.",
+        "perkBg": "6 teł premium",
+        "perkCape": "Własna peleryna w grze",
+        "perkBackups": "Kopie światów i paczek w chmurze",
+        "buy": "Wykup",
+        "try": "Przymierz na 30 sekund",
+        "trying": "Przymierzamy tło",
+        "tryingText": "Za 30 sekund wróci twoje"
+      },
+      "bg": {
+        "art": "Okładka paczki",
+        "waves": "Fale",
+        "particles": "Cząsteczki",
+        "nebula": "Mgławica",
+        "aurora": "Zorza",
+        "pixels": "Piksele",
+        "ocean": "Głębia",
+        "sunset": "Zachód",
+        "embers": "Żar",
+        "graphite": "Grafit",
+        "galaxy": "Galaktyka",
+        "gold": "Płynne złoto",
+        "synth": "Synthwave",
+        "holo": "Hologram",
+        "portal": "Portal Kresu",
+        "prism": "Pryzmat",
+        "custom": "Własny obraz",
+        "picture": "Obraz"
+      },
+      "accents": {
+        "white": "Biały",
+        "red": "Czerwony",
+        "orange": "Pomarańczowy",
+        "yellow": "Żółty",
+        "green": "Zielony",
+        "cyan": "Turkusowy",
+        "blue": "Niebieski",
+        "pink": "Różowy"
+      },
+      "home": {
+        "newPack": "Nowa paczka",
+        "noVersionCap": "Od czego zaczniemy?",
+        "noVersion": "Wybierz wersję",
+        "noVersionText": "Otwórz „Wersje” u góry albo utwórz paczkę",
+        "lastPlayed": "Uruchomiono {0}",
+        "neverPlayed": "Jeszcze nie uruchamiana",
+        "inGame": "w grze",
+        "modsForms": [
+          "mod",
+          "mody",
+          "modów"
+        ]
+      },
+      "cards": {
+        "friends": "Znajomi",
+        "friendsLogin": "Zaloguj się, by widzieć",
+        "friendsPlaying": "{0} gra teraz",
+        "friendsOnline": "{0} online",
+        "friendsNone": "Nikogo teraz nie ma",
+        "shot": "Ostatni zrzut",
+        "shotNone": "Brak zrzutów",
+        "time": "Czas w grze",
+        "timeWeek": "{0} w tym tygodniu",
+        "timeNone": "W tym tygodniu jeszcze nic",
+        "ram": "Pamięć dla gry",
+        "auto": "auto"
+      },
+      "units": {
+        "h": "godz.",
+        "min": "min",
+        "gb": "GB"
+      },
+      "onb": {
+        "welcome": "Witaj w RxLauncher",
+        "start": "Zaczynamy",
+        "skip": "Pomiń",
+        "skipAll": "Pomiń konfigurację",
+        "next": "Dalej",
+        "save": "Zapisz",
+        "accTitle": "Zaloguj się do RxLauncher",
+        "accText": "Znajomi, peleryny, kopie w chmurze i jeden profil na każdym PC",
+        "accNick": "Nick",
+        "accPass": "Hasło",
+        "accLogin": "Zaloguj",
+        "accDiscord": "Przez Discord",
+        "accRegister": "Nie masz konta? Rejestracja na stronie",
+        "accBad": "Podaj nick (3–16 znaków) i hasło",
+        "accWait": "Logujemy…",
+        "accDiscordWait": "Potwierdź logowanie w przeglądarce…",
+        "accDone": "Zalogowano jako {0}",
+        "bgTitle": "Wybierz tło",
+        "bgText": "Żyje za interfejsem. Zmienisz je w centrum sterowania",
+        "themeTitle": "Kolor i animacje",
+        "themeText": "Motyw jest czarny. Wybierz kolor akcentu i ile ma się ruszać",
+        "accent": "Akcent",
+        "nickTitle": "Jak masz na imię w grze?",
+        "nickText": "Nick zobaczą inni gracze",
+        "nickOffline": "Nick offline",
+        "nickPh": "Nick",
+        "nickRule": "3–16 znaków: litery łacińskie, cyfry i _",
+        "nickOk": "Świetny nick",
+        "nickBad": "Tylko litery łacińskie, cyfry i _, od 3 do 16 znaków",
+        "nickElyby": "Zaloguj się przez Ely.by — nick i skin dociągną się same",
+        "nickElybyBtn": "Zaloguj przez Ely.by",
+        "optTitle": "Zoptymalizować Minecraft pod twój PC?",
+        "optText": "Dobierzemy pamięć i Javę do twojego sprzętu. Nic nie pobiera się bez pytania",
+        "optYes": "Tak, optymalizuj",
+        "optNo": "Nie",
+        "threads": "{0} wątków",
+        "ram": "RAM",
+        "optStep1": "Sprawdzamy parametry PC…",
+        "optStep2": "Pamięć: do {0}, dobierana dla każdej paczki",
+        "optStep3": "Java: właściwa wersja pobierze się sama",
+        "optStep4": "Gotowe — gra będzie działać szybciej",
+        "optStep4weak": "Włączono tryb słabego PC — mniejsze obciążenie",
+        "tourTitle": "Pokazać, co gdzie jest?",
+        "tourText": "Krótka wycieczka po launcherze — 5 podpowiedzi",
+        "tourYes": "Z instrukcją",
+        "tourYesSub": "Najważniejsze w minutę",
+        "tourNo": "Bez instrukcji",
+        "tourNoSub": "Od razu do gry",
+        "accRepeat": "Powtórz hasło",
+        "accCreate": "Utwórz konto",
+        "accTabLogin": "Logowanie",
+        "accTabRegister": "Rejestracja",
+        "accDiffer": "Hasła się nie zgadzają",
+        "accShort": "Hasło — co najmniej 6 znaków",
+        "langTitle": "Wybierz język",
+        "langText": "Możesz go zmienić w każdej chwili w ustawieniach",
+        "nickMore": "Kolejny nick",
+        "nickMoreHint": "Możesz dodać kilka nicków naraz — przełączaj się między nimi w „Kto gra?”",
+        "nickN": "Nick nr {0}",
+        "nickMain": "główny",
+        "nickMakeMain": "Ustaw jako główny",
+        "nickRemove": "Usuń",
+        "nickTaken": "Ten nick jest już dodany"
+      },
+      "tour": {
+        "of": "{0} z {1}",
+        "done": "Rozumiem",
+        "bye": "Gotowe! Miłej gry",
+        "row": {
+          "t": "Twoje paczki i wersje",
+          "p": "Przewijaj strzałkami ← → lub kliknij. Każda paczka ma własne mody, światy i ustawienia."
+        },
+        "play": {
+          "t": "Graj",
+          "p": "Jeden przycisk: dociągnie brakujące pliki i uruchomi. Postęp widać na nim."
+        },
+        "nav": {
+          "t": "Sekcje",
+          "p": "Wersje, katalog modów, paczki, mody i znajomi. Reszta jest w „Więcej”."
+        },
+        "profile": {
+          "t": "Konta i nick",
+          "p": "Przełączaj konta, zmieniaj nick i skin — wszystko tutaj."
+        },
+        "cc": {
+          "t": "Centrum sterowania",
+          "p": "Pamięć, tło, Discord, dźwięki — jednym kliknięciem. Szukaj wszystkiego: Ctrl+K."
+        }
+      },
+      "settings": {
+        "accentTitle": "Akcent",
+        "accentText": "Kolor głównych przycisków i wyróżnień. Motyw jest zawsze czarny",
+        "bgTitle": "Żywe tło",
+        "bgText": "Animowane sceny za interfejsem. Podczas gry zamierają i nie zużywają zasobów",
+        "picturesTitle": "Obrazy",
+        "picturesText": "Tapety z poprzednich wersji launchera",
+        "animText": "Uproszczone — mniejsze obciążenie słabych PC, wył. — bez ruchu",
+        "sfxTitle": "Dźwięki interfejsu",
+        "sfxText": "Ciche kliknięcia, przejścia i powiadomienia. Suwak ustawia głośność"
+      },
+      "versions": {
+        "pick": "Wybierz",
+        "pack": "Paczka na tej wersji",
+        "installedGroup": "Zainstalowane",
+        "availableGroup": "Dostępne"
+      },
+      "packIcon": "Obrazek",
+      "set": {
+        "game": "Gra",
+        "gameSub": "Jak Minecraft uruchamia się na tym PC",
+        "java": "Java",
+        "javaSub": "Launcher sam pobiera odpowiednią Javę",
+        "look": "Personalizacja",
+        "lookSub": "Kolor, tło, dźwięki, animacje i język",
+        "downloads": "Pobieranie",
+        "downloadsSub": "Skąd i jak pobierane są pliki",
+        "security": "Bezpieczeństwo",
+        "securitySub": "Ochrona kont, modów i historii komend",
+        "import": "Import",
+        "importSub": "Przenieś z TLaunchera i innych launcherów — oryginałów nie ruszamy",
+        "about": "O launcherze",
+        "aboutSub": "Wersja, społeczność i linki",
+        "h": {
+          "mods": "Mody i światy",
+          "discord": "Discord",
+          "ingame": "W grze"
+        },
+        "music": "Muzyka",
+        "musicSub": "Tekst piosenki na ekranie głównym: czcionka, rozmiar i animacja"
+      },
+      "packs": {
+        "newSub": "Wersja, loader, mody",
+        "pick": "Wybierz i otwórz na ekranie Graj",
+        "deleteText": "Paczka „{0}” trafi do Kosza Windows — można ją przywrócić."
+      },
+      "mods": {
+        "all": "Wszystkie",
+        "on": "Włączone",
+        "off": "Wyłączone",
+        "dropTitle": "Upuść pliki .jar tutaj",
+        "dropText": "albo kliknij, aby wybrać pliki. Każdy mod jest sprawdzany przed instalacją"
+      },
+      "catalog": {
+        "pick": "Wybór tygodnia",
+        "more": "Szczegóły"
+      },
+      "about": {
+        "logs": "Folder logów"
+      },
+      "create": {
+        "changePic": "Zmień obrazek",
+        "picTitle": "Obrazek paczki",
+        "picSub": "Bloki z twojej gry. Podwójne kliknięcie — wybierz i zamknij",
+        "done": "Gotowe",
+        "version": "Minecraft",
+        "loader": "Loader",
+        "memory": "Pamięć",
+        "unnamed": "Nowa paczka"
+      },
+      "console": {
+        "game": "Gra",
+        "launcher": "Launcher",
+        "history": "Poprzednie uruchomienia",
+        "all": "Wszystko",
+        "gameOnly": "Gra",
+        "warn": "Ostrzeżenia",
+        "error": "Błędy",
+        "share": "Udostępnij log"
+      },
+      "who": {
+        "title": "Kto gra?",
+        "sub": "Wybierz profil gracza lub dodaj nowy nick"
+      },
+      "lyricsFont": {
+        "unbounded": "Wyrazisty",
+        "script": "Odręczny",
+        "calli": "Kaligrafia",
+        "serif": "Klasyczny",
+        "top": "Top RxLauncher",
+        "all": "Wszystkie czcionki z rosyjskim i angielskim",
+        "search": "Znajdź czcionkę",
+        "empty": "Brak takich czcionek"
+      },
+      "lyricsSize": {
+        "s": "Mniejszy",
+        "m": "Zwykły",
+        "l": "Większy"
+      }
     }
   }
 }

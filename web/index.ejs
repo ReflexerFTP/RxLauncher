@@ -106,14 +106,25 @@
     <script type="application/x-rx-script" src="./js/RxBackups.js"></script>
     <script type="application/x-rx-script" src="./js/RxFeed.js"></script>
     <script type="application/x-rx-script" src="./js/RxCapes.js"></script>
+    <script type="application/x-rx-script" src="./js/RxMp4.js"></script>
+    <script type="application/x-rx-script" src="./js/RxBackdrop.js"></script>
+    <script type="application/x-rx-script" src="./js/RxBlockIcons.js"></script>
+    <script type="application/x-rx-script" src="./js/Rx5.js"></script>
+    <script type="application/x-rx-script" src="./js/Rx5Onboarding.js"></script>
+    <script type="application/x-rx-script" src="./js/Rx5Pages.js"></script>
     <link href="./css/rx-dialog.css" rel="stylesheet">
+    <link href="./css/rx5.css" rel="stylesheet">
+    <link href="./css/rx5-pages.css" rel="stylesheet">
+    <link href="./css/rx5-ps.css" rel="stylesheet">
 
     <title>RxLauncher</title>
 </head>
 
 <body class="global-wrapper">
-<!-- Фон -->
+<!-- Фон: живая сцена 5.0 (RxBackdrop) или картинка -->
+<canvas id="rx5Backdrop"></canvas>
 <div class="background img"></div>
+<div class="rx5-shade"></div>
 
 <!-- Анимация запуска -->
 <%- include('views/startAnimation'); %>
@@ -122,9 +133,6 @@
 <div class="layout hide-on-loading">
     <!-- Заголовок окна -->
     <%- include('views/titleWrapped'); %>
-
-    <!-- Flymenu (sidebar) -->
-    <%- include('views/flymenu'); %>
 
     <!-- Основной контент лаунчера -->
     <div class="content">
@@ -162,6 +170,9 @@
 <%- include('modals/selectWorld'); %>
 <%- include('modals/packManager'); %>
 <%- include('modals/createPack'); %>
+
+<!-- Оболочка 5.0: меню, центр управления, поиск, первый запуск, тур -->
+<%- include('views/rx5'); %>
 </body>
 </html>
 <script type="application/x-rx-script">
@@ -287,12 +298,18 @@
         RxAssetsParsers.clearAssetsCache();
 
         loadSettingsUI();
+        RxBlockIcons.bind();
+        Rx5.init();
+        Rx5.Onboarding.bind();
+        Rx5.Tour.bind();
         RxTray.init();
         RxHotkeys.init();
         RxMicrosoft.init();
 
-        // Первый запуск: соглашение, затем предложение перенести всё из TLauncher / TL Legacy
-        if (!IS_APP_IN_TEST) setTimeout(async () => {
+        // Первый запуск 5.0: знакомство (hello → аккаунт → фон → ник → оптимизация → тур), соглашение — в конце.
+        // Кто уже прошёл знакомство: соглашение, затем предложение перенести всё из TLauncher / TL Legacy
+        if (Rx5.Onboarding.shouldRun()) Rx5.Onboarding.start(0);
+        else if (!IS_APP_IN_TEST) setTimeout(async () => {
             if (!(await RxEula.ensure())) return;
             RxImportUI.offerFirstRun().catch(error => RxCollector.writeLog(`Import: first-run offer failed [error=${error?.message || error}]`));
         }, 1500);

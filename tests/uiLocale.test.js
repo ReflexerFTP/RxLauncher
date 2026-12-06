@@ -38,17 +38,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Сборки как у профи");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxLauncher 5.0 — переделан с нуля");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Pro-level instances");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxLauncher 5.0 — rebuilt from scratch");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Instancje jak u profesjonalistów");
-assert.strictEqual(context.RxPatchNotes.getAll()[4].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxLauncher 5.0 — zbudowany od nowa");
+assert.strictEqual(context.RxPatchNotes.getAll()[5].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Pro-level instances");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxLauncher 5.0 — rebuilt from scratch");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

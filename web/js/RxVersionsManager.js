@@ -306,7 +306,7 @@ class RxVersionsManager {
         try {
             // Запускаем все асинхронные операции параллельно
             const results = await Promise.allSettled([
-                RxUtils.promiseWithTimeout(RxVersionsManager.getVanillaVersionsAvailable(vanillaVersionsType)),
+                RxUtils.promiseWithTimeout(RxVersionsManager.getVanillaVersionsAvailable(vanillaVersionsType), 12000),
                 RxUtils.promiseWithTimeout(RxVersionsManager.getFabricVersionsAvailable()),
                 RxUtils.promiseWithTimeout(RxVersionsManager.getForgeVersionsAvailable()),
                 RxUtils.promiseWithTimeout(RxVersionsManager.getNeoForgeVersionsAvailable()),
@@ -371,9 +371,9 @@ class RxVersionsManager {
     static installFolderFor = (type, version) => type === "forgeOptiFine" ? `forge-${version}` : `${type}-${version}`;
 
     // Установленные версии в формате списка UI (работает без интернета)
-    static getInstalledVersionEntries = () => {
+    static getInstalledVersionEntries = (installedFolders = RxVersionsManager.getInstalledVersionsList()) => {
         const entries = [];
-        RxVersionsManager.getInstalledVersionsList().forEach(name => {
+        installedFolders.forEach(name => {
             const dash = name.indexOf("-");
             const prefix = dash > 0 ? name.slice(0, dash) : "";
             const isLoader = RxVersionsManager.LOADER_TYPES.includes(prefix) && /^\d/.test(name.slice(dash + 1));
@@ -471,7 +471,8 @@ class RxVersionsManager {
         fullListPerformance1 = performance.now();
         RxCollector.writeLog(`VersionManager: Preparing full versions list`);
         let resultList = [];
-        let installedVersions = RxVersionsManager.getInstalledVersionsList();
+        const installedFolders = RxVersionsManager.getInstalledVersionsList();
+        const installedVersions = new Set(installedFolders);
 
         let vanillaVersionsType = RxVersionsUI.getVersionsTypeSelected();
 
@@ -479,6 +480,7 @@ class RxVersionsManager {
         if (modpacksList.length > 0) {
             modpacksList.forEach((pack) => {
                 let packData = RxPacks.getModpackManifest(pack);
+                if (!packData?.id) return;
                 resultList.push({
                     id: "pack-" + packData.id,
                     version: packData.baseVersion,
@@ -491,6 +493,8 @@ class RxVersionsManager {
 
         const merged = RxVersionsManager.mergeWithVersionsCache(await RxVersionsManager.getAllVersionsAvailable(vanillaVersionsType));
         const result = merged.versions;
+        const loaderVersions = Object.entries(result).filter(([type]) => type !== "vanilla")
+            .map(([type, versions]) => [type, new Set(versions)]);
         RxVersionsManager.lastListOffline = merged.offline;
         // Обработка каждого из видов
         result.vanilla.forEach((item) => {
@@ -501,19 +505,19 @@ class RxVersionsManager {
                 version: item,
                 type: "vanilla",
                 displayName: RxVersionsManager.versionToDisplayName(vanillaId),
-                installed: installedVersions.includes(item)
+                installed: installedVersions.has(item)
             })
 
             // Ищем все остальные совпадающие версии и добавляем в список
-            Object.keys(result).forEach(key => {
-                if (result[key].includes(item) && key !== "vanilla") {
+            loaderVersions.forEach(([key, versions]) => {
+                if (versions.has(item)) {
                     let verId = `${key}-${item}`;
                     resultList.push({
                         id: verId,
                         version: item,
                         type: key,
                         displayName: RxVersionsManager.versionToDisplayName(verId),
-                        installed: installedVersions.includes(RxVersionsManager.installFolderFor(key, item))
+                        installed: installedVersions.has(RxVersionsManager.installFolderFor(key, item))
                     })
                 }
             });
@@ -524,7 +528,7 @@ class RxVersionsManager {
 
         // Установленные версии показываем всегда, даже если сервер их не вернул
         const listedIds = new Set(resultList.map(item => item.id));
-        RxVersionsManager.getInstalledVersionEntries().forEach(entry => {
+        RxVersionsManager.getInstalledVersionEntries(installedFolders).forEach(entry => {
             if (!listedIds.has(entry.id)) resultList.push(entry);
         });
 

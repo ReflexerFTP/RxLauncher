@@ -1,0 +1,1714 @@
+/* =====================================================================
+   RxLauncher 5.0 — чёрная тема, крупные элементы, плавность (немного iOS и PS5).
+   Последний слой стилей: оболочка 5.0 + приведение старых разделов к новому виду.
+   ===================================================================== */
+
+:root {
+    --acc: #ffffff;
+    --acc-ink: #050505;
+    --acc-soft: rgba(255, 255, 255, .18);
+    --fg: #ffffff;
+    --fg2: rgba(255, 255, 255, .66);
+    --fg3: rgba(255, 255, 255, .42);
+    --line: rgba(255, 255, 255, .1);
+    --glass: rgba(20, 20, 24, .62);
+    --glass2: rgba(255, 255, 255, .08);
+    --pop: #141417;
+    --surface: rgba(16, 16, 19, .78);
+    --ok: #5be08a;
+    --bad: #ff6b6b;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --spring: cubic-bezier(.34, 1.56, .64, 1);
+    --top: 84px;
+    --side: 64px;
+}
+
+@font-face {
+    font-family: "Segoe Script Rx";
+    src: local("Segoe Script Bold"), local("SegoeScript-Bold"), local("Segoe Script");
+}
+
+/* ---------- окно и фон ---------- */
+html {
+    border-radius: 0 !important;
+    background: #000 !important;
+}
+
+/* Тело прозрачное: иначе его фон закроет холст с живым фоном (z-index ниже нуля) */
+body.global-wrapper {
+    border-radius: 0 !important;
+    background: transparent !important;
+}
+
+body.global-wrapper {
+    border: 0 !important;
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+}
+
+#rx5Backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1001;
+    background: radial-gradient(ellipse at 60% 45%, #0d1a3d 0%, #050914 55%, #000 100%);
+    transition: filter 1.2s var(--ease), transform 1.2s var(--ease), opacity .6s;
+}
+
+.background.img { display: none; }
+body.rx5-bg-image .background.img { display: block; }
+body.rx5-bg-image #rx5Backdrop { opacity: 0; }
+
+/* Затемнение слева и снизу, чтобы текст читался на любом фоне */
+.rx5-shade {
+    position: fixed;
+    inset: 0;
+    z-index: -999;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .1) 55%, rgba(0, 0, 0, 0) 80%),
+                linear-gradient(0deg, rgba(0, 0, 0, .75) 0%, rgba(0, 0, 0, 0) 42%);
+    transition: background .6s var(--ease);
+}
+
+/* В разделах (не на главной) фон приглушается сильнее */
+body:not([data-section="content"]) .rx5-shade {
+    background: rgba(0, 0, 0, .55);
+}
+
+body.rx5-onboarding #rx5Backdrop, body.rx5-onboarding .background.img {
+    filter: blur(18px) brightness(.55);
+    transform: scale(1.06);
+}
+
+/* ---------- раскладка: верхняя панель вместо бокового меню ---------- */
+body > .layout {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    transition: filter .5s var(--ease), transform .6s var(--ease), opacity .8s var(--ease);
+}
+
+body.rx5-onboarding > .layout {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
+}
+
+body > .layout .flymenu { display: none !important; }
+
+body > .layout > .title-wrapper.rx5-top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--top);
+    display: flex;
+    align-items: center;
+    gap: 34px;
+    padding: 0 0 0 var(--side) !important;
+    background: transparent !important;
+    z-index: 30;
+    -webkit-app-region: drag;
+}
+
+body > .layout .content {
+    position: absolute;
+    inset: var(--top) 0 0 0;
+    height: auto !important;
+}
+
+.rx5-logo {
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -.04em;
+    color: #fff;
+    flex: none;
+}
+
+.rx5-nav {
+    position: relative;
+    display: flex;
+    gap: 26px;
+    font-size: 15.5px;
+    font-weight: 650;
+    -webkit-app-region: no-drag;
+    flex: none;
+}
+
+.rx5-nav a {
+    position: relative;
+    color: var(--fg2) !important;
+    text-decoration: none !important;
+    cursor: pointer;
+    padding: 6px 0;
+    transition: color .25s;
+    outline: 0;
+    white-space: nowrap;
+}
+
+.rx5-nav a:hover, .rx5-nav a.on, .rx5-nav a.act, .rx5-nav a:focus-visible { color: #fff !important; }
+.rx5-nav a span { color: inherit !important; }
+
+.rx5-navline {
+    position: absolute;
+    bottom: -2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--acc);
+    transition: left .5s var(--spring), width .5s var(--spring);
+    pointer-events: none;
+}
+
+.rx5-dot-badge {
+    position: absolute;
+    top: 2px;
+    right: -9px;
+    width: 7px;
+    height: 7px;
+    border-radius: 9px;
+    background: var(--acc);
+}
+
+.rx5-nav a.has-chat::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: -9px;
+    width: 7px;
+    height: 7px;
+    border-radius: 9px;
+    background: var(--ok);
+}
+
+.rx5-tr {
+    margin-left: auto;
+    margin-right: 150px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--fg2);
+    -webkit-app-region: no-drag;
+}
+
+.rx5-ib {
+    position: relative;
+    width: 42px !important;
+    height: 42px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: grid !important;
+    place-items: center;
+    background: transparent !important;
+    color: var(--fg2) !important;
+    transition: background .25s, color .25s, transform .3s var(--spring) !important;
+}
+
+.rx5-ib .material-symbols-outlined { font-size: 22px; color: inherit !important; }
+.rx5-ib:hover, .rx5-ib.act { background: var(--glass2) !important; color: #fff !important; }
+.rx5-ib:active { transform: scale(.92); }
+
+.rx5-badge {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--acc);
+    color: var(--acc-ink);
+    font-size: 10px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    transform: scale(0);
+    transition: transform .4s var(--spring);
+    pointer-events: none;
+}
+
+.rx5-badge.on { transform: scale(1); }
+
+/* Профиль в шапке: аватар + ник (содержимое ставит RxAccountsUI) */
+.rx5-top .account-chip {
+    display: flex !important;
+    align-items: center;
+    gap: 2px;
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 8px 0 6px !important;
+    margin-left: 8px;
+    border-radius: 99px !important;
+    background: transparent !important;
+    cursor: pointer;
+    transition: background .25s !important;
+    outline: 0;
+}
+
+.rx5-top .account-chip:hover, .rx5-top .account-chip.act { background: var(--glass2) !important; }
+
+.rx5-top #accountSelect {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    height: auto !important;
+    box-shadow: none !important;
+}
+
+.rx5-top #accountSelect::after { display: none !important; }
+.rx5-top #accountSelect .icon { width: 30px !important; height: 30px !important; border-radius: 8px !important; overflow: hidden; background: none !important; padding: 0 !important; }
+.rx5-top #accountSelect .icon img { width: 100%; height: 100%; image-rendering: pixelated; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
+.rx5-top #accountSelect .title { font-size: 14px !important; font-weight: 650 !important; color: #fff !important; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.rx5-top #accountSelect .chip-add { font-size: 22px; color: #fff; }
+.rx5-top #accountSelectPlaceholder { width: 120px; height: 30px; border-radius: 8px; }
+.rx5-chev { font-size: 18px !important; color: var(--fg3); }
+
+.rx5-clock {
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    color: #fff;
+    font-weight: 650;
+    margin-left: 12px;
+    min-width: 44px;
+}
+
+.rx5-top .windowButtons {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    height: 34px;
+    -webkit-app-region: no-drag;
+    z-index: 2;
+}
+
+.rx5-top .win-btn {
+    width: 46px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    display: grid !important;
+    place-items: center;
+}
+
+.rx5-top .win-btn .material-symbols-outlined { font-size: 16px !important; color: var(--fg3) !important; }
+.rx5-top .win-btn:hover { background: rgba(255, 255, 255, .08) !important; }
+.rx5-top .win-btn:hover .material-symbols-outlined { color: #fff !important; }
+.rx5-top .win-close:hover { background: #e81123 !important; }
+
+/* Остров с музыкой — пилюля в шапке */
+.rx5-top .media-island {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    margin: 0 0 0 4px;
+    -webkit-app-region: no-drag;
+    max-width: 210px;
+    min-width: 0;
+    flex: 0 1 auto;
+}
+
+/* ---------- общие элементы 5.0 ---------- */
+.rx5-pill {
+    position: relative;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 54px;
+    padding: 0 32px !important;
+    border-radius: 99px !important;
+    background: var(--acc) !important;
+    color: var(--acc-ink) !important;
+    font-weight: 650;
+    font-size: 15px !important;
+    white-space: nowrap;
+    width: auto;
+    transition: transform .35s var(--spring), box-shadow .3s, background .3s, opacity .3s !important;
+}
+
+.rx5-pill * { color: inherit !important; }
+.rx5-pill:hover { transform: scale(1.04); box-shadow: 0 10px 40px rgba(255, 255, 255, .18); }
+.rx5-pill:active { transform: scale(.97); }
+.rx5-pill:disabled { opacity: .5; pointer-events: none; }
+.rx5-pill.ghost { background: var(--glass2) !important; color: #fff !important; box-shadow: inset 0 0 0 1px var(--line); }
+.rx5-pill.ghost:hover { background: rgba(255, 255, 255, .14) !important; box-shadow: inset 0 0 0 1px var(--line); }
+.rx5-pill.big { height: 60px; padding: 0 38px !important; font-size: 16px !important; }
+.rx5-pill.sm { height: 38px; padding: 0 18px !important; font-size: 13px !important; }
+.rx5-pill.wide { width: 100%; }
+.rx5-pill .material-symbols-outlined { font-size: 20px; }
+
+.rx5-cb {
+    width: 54px !important;
+    height: 54px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: var(--glass) !important;
+    backdrop-filter: blur(24px);
+    display: grid !important;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: transform .35s var(--spring), background .25s !important;
+    flex: none;
+}
+
+.rx5-cb .material-symbols-outlined { font-size: 22px; color: #fff !important; }
+.rx5-cb:hover { transform: scale(1.08); background: rgba(255, 255, 255, .14) !important; }
+.rx5-cb.sm { width: 36px !important; height: 36px !important; }
+.rx5-cb.sm .material-symbols-outlined { font-size: 18px; }
+
+.rx5-empty { color: var(--fg3); font-size: 14px; padding: 14px 10px 16px; }
+
+.rx5-link {
+    background: transparent !important;
+    padding: 0 !important;
+    color: var(--fg2) !important;
+    font-size: 13px !important;
+    font-weight: 650;
+    width: auto;
+}
+
+.rx5-link:hover { color: #fff !important; background: transparent !important; }
+.rx5-link.center { align-self: center; }
+
+.rx5-skip {
+    background: transparent !important;
+    color: var(--fg3) !important;
+    font-weight: 650;
+    font-size: 14px !important;
+    padding: 8px 14px !important;
+    border-radius: 99px !important;
+    transition: color .25s, background .25s !important;
+}
+
+.rx5-skip:hover { color: #fff !important; background: var(--glass2) !important; }
+
+.rx5-face { width: 30px; height: 30px; border-radius: 8px; image-rendering: pixelated; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); object-fit: cover; flex: none; }
+.rx5-face.big { width: 52px; height: 52px; border-radius: 12px; }
+.rx5-face.xl { width: 86px; height: 86px; border-radius: 18px; }
+
+.rx5-minis {
+    display: flex;
+    background: rgba(255, 255, 255, .08);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.rx5-minis button {
+    padding: 8px 10px !important;
+    border-radius: 9px !important;
+    font-size: 13px !important;
+    font-weight: 650;
+    background: transparent !important;
+    color: var(--fg2) !important;
+    transition: background .25s, color .25s !important;
+}
+
+.rx5-minis button.on { background: var(--acc) !important; color: var(--acc-ink) !important; }
+.rx5-minis.fullw { width: 100%; }
+.rx5-minis.fullw button { flex: 1; }
+
+input[type=range].rx5-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px !important;
+    border-radius: 9px;
+    background: linear-gradient(90deg, var(--acc) var(--v, 28%), rgba(255, 255, 255, .14) 0) !important;
+    outline: 0;
+    padding: 0 !important;
+    margin: 6px 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+}
+
+input[type=range].rx5-range::-webkit-slider-runnable-track { background: transparent !important; height: 6px; border: 0; box-shadow: none; }
+
+input[type=range].rx5-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px !important;
+    height: 22px !important;
+    margin-top: -8px;
+    border: 0 !important;
+    border-radius: 50%;
+    background: #fff !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .5) !important;
+    cursor: pointer;
+    transition: transform .3s var(--spring);
+}
+
+input[type=range].rx5-range::-webkit-slider-thumb:active { transform: scale(1.2); }
+
+@keyframes rx5-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes rx5-swapin { from { opacity: 0; transform: translateY(18px); filter: blur(8px); } }
+@keyframes rx5-pop { from { opacity: 0; transform: scale(.9) translateY(-10px); } }
+@keyframes rx5-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@keyframes rx5-fadeup { to { opacity: 1; transform: none; } }
+@keyframes rx5-breathe { 50% { opacity: .3; } }
+@keyframes rx5-spin { to { transform: rotate(360deg); } }
+
+/* ---------- главная ---------- */
+#modal-content.rx5-home {
+    position: absolute !important;
+    inset: 0;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible;
+}
+
+.rx5-row-wrap {
+    position: absolute;
+    top: 26px;
+    left: var(--side);
+    right: 0;
+    height: 150px;
+    overflow: hidden;
+    padding: 4px;
+    margin: -4px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 90px), transparent 100%);
+}
+
+.rx5-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 100%;
+    padding-left: 4px;
+    transition: transform .65s var(--ease);
+}
+
+.rx5-tw { display: flex; align-items: center; cursor: pointer; outline: 0; flex: none; }
+
+.rx5-tile {
+    width: 96px;
+    height: 96px;
+    border-radius: 20px !important;
+    background: #15151a center / cover no-repeat;
+    flex: none;
+    position: relative;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
+    transition: width .6s var(--ease), height .6s var(--ease), box-shadow .35s, transform .35s var(--spring) !important;
+    image-rendering: pixelated;
+    padding: 0 !important;
+}
+
+.rx5-tile.own, .rx5-tile.block { image-rendering: auto !important; }
+.rx5-tw:hover .rx5-tile, .rx5-tw:focus-visible .rx5-tile { box-shadow: 0 0 0 1px rgba(255, 255, 255, .28); transform: translateY(-2px); }
+.rx5-tw.on .rx5-tile { width: 142px; height: 142px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16), 0 24px 60px rgba(0, 0, 0, .65); transform: translateY(-2px); }
+
+.rx5-tw.on .rx5-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 20px;
+    box-shadow: 0 0 46px rgba(255, 255, 255, .12);
+    animation: rx5-breathe 3s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.rx5-tname {
+    max-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 0;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -.02em;
+    color: #fff;
+    transition: max-width .65s var(--ease), opacity .45s var(--ease), margin .65s var(--ease);
+}
+
+.rx5-tname small { display: block; font-size: 13px; color: var(--fg2); font-weight: 650; letter-spacing: 0; margin-top: 4px; }
+.rx5-tw.on .rx5-tname { max-width: 320px; opacity: 1; margin: 0 16px 0 22px; text-overflow: ellipsis; }
+
+.rx5-tile.add {
+    display: grid !important;
+    place-items: center;
+    background: var(--glass) !important;
+    backdrop-filter: blur(20px);
+    color: var(--fg2) !important;
+    cursor: pointer;
+}
+
+.rx5-tile.add .material-symbols-outlined { font-size: 28px; color: inherit !important; font-weight: 300; }
+.rx5-tile.add:hover { color: #fff !important; transform: scale(1.05); }
+
+.rx5-hero {
+    position: absolute;
+    left: var(--side);
+    right: var(--side);
+    bottom: 166px;
+    z-index: 3;
+}
+
+.rx5-hero-top { position: absolute; left: 0; bottom: calc(100% + 18px); }
+.rx5-hero-txt { max-width: 900px; }
+.rx5-hero-txt.swap { animation: rx5-swapin .7s var(--ease); }
+
+.rx5-cap {
+    color: var(--fg2);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.rx5-hero h1 {
+    font-size: 82px;
+    line-height: 1.02;
+    font-weight: 700;
+    letter-spacing: -.04em;
+    margin: 12px 0 14px !important;
+    color: #fff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.rx5-meta { color: var(--fg2); font-size: 15px; display: flex; gap: 16px; flex-wrap: wrap; }
+.rx5-meta b { color: #fff; font-weight: 600; }
+
+.rx5-acts { display: flex; gap: 12px; margin-top: 30px; align-items: center; }
+
+/* Панель запуска (RxFlyout) стала строкой кнопок под названием */
+.rx5-acts .flyout {
+    position: static !important;
+    display: flex !important;
+    align-items: center;
+    gap: 12px;
+    width: auto !important;
+    padding: 0 !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+
+.rx5-acts .flyout > div, .rx5-acts .flyout button { margin: 0 !important; }
+
+.rx5-acts .flyout #playButton {
+    order: 1;
+    min-width: 230px;
+    height: 54px !important;
+    padding: 0 32px !important;
+    border-radius: 99px !important;
+    background: var(--acc) !important;
+    color: var(--acc-ink) !important;
+    font-weight: 650 !important;
+    font-size: 15px !important;
+    gap: 10px;
+    box-shadow: none !important;
+    transition: transform .35s var(--spring), box-shadow .3s !important;
+}
+
+.rx5-acts .flyout #playButton * { color: var(--acc-ink) !important; }
+.rx5-acts .flyout #playButton .material-symbols-outlined { font-size: 24px !important; font-variation-settings: "FILL" 1; }
+.rx5-acts .flyout #playButton:hover { transform: scale(1.04); box-shadow: 0 10px 40px color-mix(in srgb, var(--acc) 25%, transparent) !important; }
+.rx5-acts .flyout #playButton:active { transform: scale(.97); }
+
+/* Во время загрузки «Играть» превращается в полосу прогресса */
+.rx5-acts .flyout.start-mode #playButton { display: none !important; }
+
+.rx5-acts .flyout #versionSelect,
+.rx5-acts .flyout #versionSelectPlaceholder {
+    order: 2;
+    height: 54px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 330px;
+    padding: 0 18px 0 12px !important;
+    border-radius: 99px !important;
+    background: var(--glass) !important;
+    backdrop-filter: blur(24px);
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 !important;
+    cursor: pointer;
+    transition: background .25s, transform .35s var(--spring) !important;
+}
+
+.rx5-acts .flyout #versionSelect:hover { background: rgba(255, 255, 255, .14) !important; transform: scale(1.03); }
+.rx5-acts .flyout #versionSelect .icon, .rx5-acts .flyout #versionSelect img.icon { width: 30px !important; height: 30px !important; border-radius: 8px !important; }
+.rx5-acts .flyout #versionSelect .title { font-size: 14px !important; font-weight: 600 !important; color: #fff !important; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx5-acts .flyout #versionSelect .description { display: none !important; }
+.rx5-acts .flyout #versionSelect .button { background: transparent !important; width: 20px !important; height: 20px !important; padding: 0 !important; }
+.rx5-acts .flyout #versionSelect .button .material-symbols-outlined { font-size: 20px !important; color: var(--fg2) !important; }
+.rx5-acts .flyout.start-mode #versionSelect { display: none !important; }
+
+.rx5-acts .flyout #mainProgress,
+.rx5-acts .flyout #spinnerWrapper_flyout {
+    order: 1;
+    position: relative;
+    width: 420px !important;
+    height: 54px !important;
+    border-radius: 99px !important;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .12) !important;
+    backdrop-filter: blur(20px);
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+    display: flex;
+    align-items: center;
+    padding: 0 26px !important;
+    gap: 12px;
+}
+
+.rx5-acts .flyout .flyout-mode.hidden { display: none !important; }
+
+.rx5-acts .flyout #mainProgress .inner {
+    position: absolute !important;
+    inset: 0 auto 0 0 !important;
+    height: 100% !important;
+    border-radius: 0 !important;
+    background: var(--acc) !important;
+    transition: width .3s linear !important;
+}
+
+.rx5-acts .flyout #mainProgress .wrapper {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    mix-blend-mode: difference;
+}
+
+.rx5-acts .flyout #mainProgress .title,
+.rx5-acts .flyout #spinnerWrapper_flyout .title { font-size: 14px !important; font-weight: 650 !important; color: #fff !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx5-acts .flyout #mainProgress .description { font-size: 12px !important; color: rgba(255, 255, 255, .75) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx5-acts .flyout #mainProgress .percent { position: relative; z-index: 1; font-weight: 700; font-size: 15px !important; color: #fff !important; mix-blend-mode: difference; }
+.rx5-acts .flyout #spinnerWrapper_flyout .spinner { width: 22px !important; height: 22px !important; border-width: 3px !important; }
+
+.rx5-acts .flyout #cancelLaunchButton,
+.rx5-acts .flyout #stopGameButton {
+    order: 3;
+    height: 54px !important;
+    padding: 0 22px !important;
+    border-radius: 99px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    gap: 8px;
+    background: var(--glass) !important;
+    backdrop-filter: blur(24px);
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    color: #fff !important;
+}
+
+.rx5-acts .flyout #cancelLaunchButton *, .rx5-acts .flyout #stopGameButton * { color: #fff !important; }
+.rx5-acts .flyout #stopGameButton { background: rgba(91, 224, 138, .16) !important; box-shadow: inset 0 0 0 1px rgba(91, 224, 138, .45) !important; }
+.rx5-acts .flyout #stopGameButton * { color: var(--ok) !important; }
+.rx5-acts .flyout #stopGameButton:hover { background: rgba(255, 107, 107, .18) !important; box-shadow: inset 0 0 0 1px rgba(255, 107, 107, .5) !important; }
+.rx5-acts .flyout #stopGameButton:hover * { color: var(--bad) !important; }
+
+/* Карточка ника на главной — когда аккаунта ещё нет */
+.rx5-nickcard {
+    position: static !important;
+    margin-top: 22px;
+    max-width: 560px;
+}
+
+.rx5-cards {
+    position: absolute;
+    left: var(--side);
+    right: var(--side);
+    bottom: 40px;
+    display: flex;
+    gap: 14px;
+    z-index: 3;
+}
+
+.rx5-card {
+    flex: 1;
+    min-width: 0;
+    height: 96px !important;
+    border-radius: 20px !important;
+    background: var(--glass) !important;
+    backdrop-filter: blur(30px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 14px !important;
+    padding: 0 20px !important;
+    text-align: left;
+    transition: transform .45s var(--spring), background .3s !important;
+    cursor: pointer;
+}
+
+.rx5-card:hover { transform: translateY(-5px); background: rgba(44, 44, 50, .6) !important; }
+.rx5-card > div:last-child { min-width: 0; }
+.rx5-card small { display: block; color: var(--fg3) !important; font-size: 12px; font-weight: 650; margin-bottom: 4px; }
+.rx5-card b { display: block; font-size: 15px; color: #fff !important; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.rx5-faces { display: flex; min-width: 46px; }
+.rx5-faces img { width: 32px; height: 32px; border-radius: 9px; margin-left: -9px; image-rendering: pixelated; box-shadow: 0 0 0 2px #17171b; }
+.rx5-faces img:first-child { margin-left: 0; }
+
+.rx5-faces > .material-symbols-outlined,
+.rx5-thumb > .material-symbols-outlined {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, .07);
+    color: #fff !important;
+    font-size: 22px;
+}
+
+.rx5-thumb { width: 56px; height: 56px; border-radius: 12px; background: center / cover; flex: none; display: grid; place-items: center; }
+.rx5-thumb.icon { width: 46px; height: 46px; }
+
+.rx5-ring {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    flex: none;
+    background: conic-gradient(var(--acc) var(--p, 37%), rgba(255, 255, 255, .14) 0);
+    -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px);
+}
+
+/* ---------- всплывающие меню ---------- */
+.rx5-scrim { position: fixed; inset: 0; z-index: 35; display: none; }
+.rx5-scrim.on { display: block; }
+
+.rx5-pop {
+    position: fixed;
+    z-index: 40;
+    width: 320px;
+    max-height: calc(100vh - 120px);
+    overflow: auto;
+    padding: 10px;
+    border-radius: 22px;
+    background: var(--pop);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 30px 80px rgba(0, 0, 0, .6);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px) scale(.97);
+    transform-origin: top right;
+    transition: opacity .3s var(--ease), transform .4s var(--spring), visibility 0s .3s;
+}
+
+.rx5-pop.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s var(--ease), transform .4s var(--spring); }
+.rx5-pop.menu { width: 250px; }
+.rx5-pop.wide { width: 560px; }
+
+.rx5-pp-head { display: flex; align-items: center; gap: 14px; padding: 10px 10px 14px; }
+.rx5-pp-head b { display: block; font-size: 17px; color: #fff; }
+.rx5-pp-head small { color: var(--fg3); font-size: 12px; }
+.rx5-pp-lab { color: var(--fg3); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 8px 10px 6px; }
+.rx5-pp-lab-row { display: flex; justify-content: space-between; align-items: center; }
+
+.rx5-acc { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 12px; cursor: pointer; transition: background .2s; outline: 0; }
+.rx5-acc:hover, .rx5-acc:focus-visible { background: rgba(255, 255, 255, .06); }
+.rx5-acc > div { flex: 1; min-width: 0; }
+.rx5-acc b { display: block; font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; }
+.rx5-acc small { color: var(--fg3); font-size: 12px; }
+.rx5-acc .ok { font-size: 20px; color: #fff; opacity: 0; transform: scale(.5); transition: .35s var(--spring); }
+.rx5-acc.on .ok { opacity: 1; transform: none; }
+
+.rx5-pp-row {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: 10px !important;
+    border-radius: 12px !important;
+    font-size: 14px !important;
+    font-weight: 600;
+    background: transparent !important;
+    color: var(--fg2) !important;
+    transition: background .2s, color .2s !important;
+    text-align: left;
+}
+
+.rx5-pp-row .material-symbols-outlined { font-size: 20px; color: inherit !important; }
+.rx5-pp-row:hover { background: rgba(255, 255, 255, .07) !important; color: #fff !important; }
+.rx5-pp-row.danger:hover { color: var(--bad) !important; }
+.rx5-pp-sep { height: 1px; background: var(--line); margin: 6px 8px; }
+
+.rx5-moregrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 4px; }
+
+.rx5-moregrid button {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 14px !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, .04) !important;
+    text-align: left;
+    transition: background .2s, transform .35s var(--spring) !important;
+}
+
+.rx5-moregrid button .material-symbols-outlined { font-size: 22px; color: #fff !important; margin-bottom: 10px; }
+.rx5-moregrid button b { font-size: 14px; color: #fff !important; font-weight: 600; }
+.rx5-moregrid button small { font-size: 12px; color: var(--fg3) !important; line-height: 1.35; }
+.rx5-moregrid button:hover { background: rgba(255, 255, 255, .1) !important; transform: translateY(-2px); }
+
+.rx5-dl { padding: 10px; }
+.rx5-dl b { font-size: 14px; display: flex; justify-content: space-between; gap: 10px; color: #fff; }
+.rx5-dl b span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx5-dl b span:last-child { color: var(--fg3); font-weight: 600; font-size: 12px; flex: none; }
+.rx5-dl small { display: block; color: var(--fg3); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx5-dl.done { opacity: .6; }
+.rx5-dl.done b .material-symbols-outlined { font-size: 18px; color: var(--ok); }
+.rx5-dl .rx5-link { margin-top: 8px; }
+
+.rx5-bar { height: 5px; border-radius: 9px; background: rgba(255, 255, 255, .12); margin-top: 9px; overflow: hidden; }
+.rx5-bar i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 9px; transition: width .2s linear; }
+.rx5-bar.ind i { width: 30% !important; animation: rx5-ind 1.2s var(--ease) infinite; }
+@keyframes rx5-ind { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+.rx5-note { display: flex; gap: 12px; padding: 10px; border-radius: 12px; align-items: flex-start; }
+.rx5-note:hover { background: rgba(255, 255, 255, .05); }
+.rx5-note > .material-symbols-outlined { font-size: 20px; color: var(--fg2); margin-top: 1px; }
+.rx5-note.error > .material-symbols-outlined { color: var(--bad); }
+.rx5-note.success > .material-symbols-outlined { color: var(--ok); }
+.rx5-note.warning > .material-symbols-outlined { color: #f2c14e; }
+.rx5-note.feed > .material-symbols-outlined { color: var(--acc); }
+.rx5-note > div { flex: 1; min-width: 0; }
+.rx5-note b { display: block; font-size: 14px; color: #fff; }
+.rx5-note b em { font-style: normal; color: var(--fg3); font-weight: 600; }
+.rx5-note small { color: var(--fg3); font-size: 12px; display: block; margin-top: 2px; }
+.rx5-x { background: transparent !important; padding: 2px !important; width: auto; border-radius: 8px !important; }
+.rx5-x .material-symbols-outlined { font-size: 16px; color: var(--fg3) !important; }
+.rx5-x:hover .material-symbols-outlined { color: #fff !important; }
+
+/* ---------- центр управления ---------- */
+.rx5-cc {
+    position: fixed;
+    z-index: 45;
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: 380px;
+    border-radius: 28px;
+    background: var(--pop);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 30px 90px rgba(0, 0, 0, .7);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transform: translateX(110%);
+    transition: transform .6s var(--ease);
+    overflow: auto;
+}
+
+.rx5-cc.on { transform: none; }
+.rx5-cc > * { flex-shrink: 0; }
+.rx5-cc::-webkit-scrollbar { width: 0; }
+.rx5-cc-h { display: flex; align-items: center; justify-content: space-between; font-size: 18px; color: #fff; }
+.rx5-cc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+.rx5-tile2 {
+    border-radius: 18px !important;
+    padding: 14px 12px !important;
+    text-align: left;
+    background: rgba(255, 255, 255, .07) !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    width: 100% !important;
+    height: auto !important;
+    transition: background .3s, color .3s, transform .35s var(--spring) !important;
+    min-width: 0;
+}
+
+.rx5-tile2, .rx5-tile2 * { color: #fff !important; }
+.rx5-tile2 .material-symbols-outlined { margin-bottom: 10px; font-size: 22px; }
+.rx5-tile2 b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rx5-tile2 small { font-size: 11.5px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rx5-tile2:active { transform: scale(.96); }
+.rx5-tile2:hover { background: rgba(255, 255, 255, .12) !important; }
+.rx5-tile2.on { background: var(--acc) !important; }
+.rx5-tile2.on, .rx5-tile2.on * { color: var(--acc-ink) !important; }
+
+.rx5-cc-box { border-radius: 18px; background: rgba(255, 255, 255, .06); padding: 14px 16px; }
+.rx5-cc-l { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 14px; margin-bottom: 12px; color: #fff; }
+.rx5-cc-l .material-symbols-outlined { font-size: 20px; }
+.rx5-cc-l b { margin-left: auto; font-size: 16px; }
+.rx5-cc-sub { display: flex; justify-content: space-between; color: var(--fg3); font-size: 12px; font-weight: 600; margin-top: 8px; }
+
+.rx5-bgmini { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+
+.rx5-bgmini button {
+    aspect-ratio: 1;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    background-color: #15151a !important;
+    background-position: center !important;
+    background-size: cover !important;
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: box-shadow .3s, transform .35s var(--spring) !important;
+    position: relative;
+}
+
+.rx5-bgmini button:hover { transform: scale(1.08); }
+.rx5-bgmini button.on { box-shadow: 0 0 0 2px var(--acc); }
+.rx5-bgmini button.own { display: grid !important; place-items: center; background-color: rgba(255, 255, 255, .06) !important; }
+.rx5-bgmini button.own .material-symbols-outlined { font-size: 16px; color: var(--fg2) !important; }
+
+/* Замочек «Игрок+» — того же размера, что и у обычных фонов: значок поверх миниатюры, сама миниатюра не меняется */
+.rx5-bgmini button.plus::after,
+.rx5-bgc.plus::after {
+    content: "+";
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #ffb347, #ff6a3d);
+    color: #1a0a00;
+    font: 700 11px/14px Manrope, sans-serif;
+    text-align: center;
+}
+
+.rx5-cc-all {
+    margin-top: auto;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 16px !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, .06) !important;
+    font-weight: 650;
+    font-size: 15px !important;
+    color: #fff !important;
+    transition: background .25s !important;
+}
+
+.rx5-cc-all * { color: #fff !important; }
+.rx5-cc-all:hover { background: rgba(255, 255, 255, .12) !important; }
+
+/* ---------- поиск ---------- */
+.rx5-palette {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    justify-content: center;
+    padding-top: 120px;
+    background: rgba(0, 0, 0, .45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s, visibility 0s .3s;
+}
+
+.rx5-palette.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+
+.rx5-pal {
+    width: 640px;
+    height: max-content;
+    border-radius: 24px;
+    background: var(--pop);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 40px 100px rgba(0, 0, 0, .7);
+    overflow: hidden;
+    transform: translateY(-14px) scale(.98);
+    transition: transform .45s var(--spring);
+}
+
+.rx5-palette.on .rx5-pal { transform: none; }
+.rx5-pal-in { display: flex; align-items: center; gap: 12px; padding: 20px 22px; border-bottom: 1px solid var(--line); color: var(--fg3); }
+.rx5-pal-in input { flex: 1; font-size: 18px !important; color: #fff !important; background: transparent !important; border: 0 !important; outline: 0; padding: 0 !important; box-shadow: none !important; -webkit-user-select: text; user-select: text; }
+.rx5-pal-in input::placeholder { color: var(--fg3); }
+.rx5-pal kbd { font: 600 11px Manrope, sans-serif; padding: 4px 7px; border-radius: 7px; background: rgba(255, 255, 255, .1); color: var(--fg2); }
+.rx5-pal-res { padding: 8px; max-height: 400px; overflow: auto; }
+.rx5-pr { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; cursor: pointer; color: var(--fg2); }
+.rx5-pr .material-symbols-outlined { font-size: 20px; }
+.rx5-pr b { color: #fff; font-weight: 650; }
+.rx5-pr small { margin-left: auto; color: var(--fg3); font-size: 12px; }
+.rx5-pr.sel, .rx5-pr:hover { background: rgba(255, 255, 255, .08); }
+
+/* ---------- «Игрок+» ---------- */
+.rx5-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    display: grid;
+    place-items: center;
+    background: rgba(0, 0, 0, .55);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .3s, visibility 0s .3s;
+}
+
+.rx5-modal.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+
+.rx5-plus {
+    width: 760px;
+    display: flex;
+    border-radius: 28px;
+    overflow: hidden;
+    background: var(--pop);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 40px 100px rgba(0, 0, 0, .7);
+    transform: scale(.96);
+    transition: transform .45s var(--spring);
+}
+
+.rx5-modal.on .rx5-plus { transform: none; }
+.rx5-plus-art { width: 300px; flex: none; background: center / cover #111; position: relative; }
+
+.rx5-plus-badge {
+    position: absolute;
+    left: 18px;
+    top: 18px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #ffb347, #ff6a3d);
+    color: #1a0a00;
+    font-weight: 700;
+    font-size: 12px;
+}
+
+.rx5-plus-body { flex: 1; padding: 30px; display: flex; flex-direction: column; gap: 14px; }
+.rx5-plus-body h3 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+.rx5-plus-body p { color: var(--fg2); font-size: 14px; line-height: 1.5; margin: 0; }
+.rx5-plus-perks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.rx5-plus-perks li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #fff; }
+.rx5-plus-perks .material-symbols-outlined { font-size: 20px; color: #ffb347; }
+.rx5-plus .rx5-skip { align-self: flex-start; }
+.rx5-two { display: flex; gap: 12px; }
+
+/* ---------- первый запуск ---------- */
+.rx5-onb {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .8s var(--ease), visibility 0s .8s;
+    -webkit-app-region: drag;
+}
+
+.rx5-onb.on { opacity: 1; visibility: visible; transition: opacity .8s var(--ease); }
+.rx5-onb:not(.on) { pointer-events: none; }
+.rx5-onb:not(.on) .rx5-ob { visibility: hidden !important; }
+.rx5-onb button, .rx5-onb input, .rx5-onb .rx5-bgc, .rx5-onb form { -webkit-app-region: no-drag; }
+
+.rx5-dots { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); display: flex; gap: 7px; transition: opacity .5s; }
+.rx5-dots i { width: 7px; height: 7px; border-radius: 9px; background: rgba(255, 255, 255, .22); transition: width .5s var(--ease), background .5s; }
+.rx5-dots i.on { width: 24px; background: var(--acc); }
+.rx5-dots i.done { background: rgba(255, 255, 255, .6); }
+.rx5-onb.single .rx5-dots, .rx5-onb.single .rx5-onb-skipall { display: none; }
+.rx5-onb-skipall { position: absolute !important; top: 20px; right: 150px; }
+
+.rx5-ob {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(60px);
+    transition: opacity .6s var(--ease), transform .8s var(--ease), visibility 0s .8s;
+}
+
+.rx5-ob.on { opacity: 1; visibility: visible; transform: none; transition: opacity .6s var(--ease) .15s, transform .8s var(--ease) .15s; }
+.rx5-ob.gone { transform: translateX(-60px); }
+.rx5-obx { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+.rx5-ob h1 { font-size: 46px; font-weight: 700; letter-spacing: -.035em; line-height: 1.08; color: #fff; margin: 0; max-width: 900px; }
+.rx5-sub { color: var(--fg2); font-size: 15px; margin: -8px 0 8px; }
+.rx5-lab { color: var(--fg3); font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; margin-bottom: -10px; }
+
+.rx5-hello {
+    font-family: "Segoe Script", "Segoe Print", cursive;
+    font-weight: 600;
+    font-size: 190px;
+    line-height: 1.25;
+    padding: 0 40px;
+    background: linear-gradient(100deg, #fff 0%, #fff 35%, #c9d4ff 48%, #fff 60%, #fff 100%);
+    background-size: 220% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 45%, transparent 55%, transparent 100%);
+    -webkit-mask-size: 240% 100%;
+    -webkit-mask-position: 100% 0;
+}
+
+.rx5-ob.on .rx5-hello { animation: rx5-hfill 2.8s cubic-bezier(.6, 0, .25, 1) .3s forwards, rx5-hshine 3.5s linear 3.1s infinite; }
+@keyframes rx5-hfill { 0% { -webkit-mask-position: 100% 0; transform: translateY(12px); } 100% { -webkit-mask-position: 0 0; transform: none; } }
+@keyframes rx5-hshine { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.rx5-hsub { font-size: 20px; color: var(--fg2); font-weight: 600; opacity: 0; transform: translateY(10px); margin: -6px 0 34px; }
+.rx5-ob.on .rx5-hsub { animation: rx5-fadeup 1s var(--ease) 2.4s forwards; }
+.rx5-ob[data-ob="0"] .rx5-pill { opacity: 0; transform: translateY(10px); }
+.rx5-ob.on[data-ob="0"] .rx5-pill { animation: rx5-fadeup 1s var(--ease) 2.9s forwards; }
+
+.rx5-authbox {
+    width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px;
+    border-radius: 26px;
+    background: var(--pop);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+}
+
+.rx5-done { display: flex; align-items: center; gap: 12px; padding: 18px 24px; border-radius: 20px; background: rgba(91, 224, 138, .12); color: #fff; font-size: 16px; }
+.rx5-done .material-symbols-outlined { color: var(--ok); font-size: 28px; }
+
+.rx5-inp {
+    height: 52px;
+    border-radius: 14px !important;
+    padding: 0 18px !important;
+    background: rgba(255, 255, 255, .07) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+    font-size: 16px !important;
+    font-weight: 600;
+    color: #fff !important;
+    outline: 0;
+    transition: box-shadow .3s, background .3s;
+    -webkit-user-select: text;
+    user-select: text;
+    width: 100%;
+}
+
+.rx5-inp:focus { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 70%, transparent) !important; background: rgba(255, 255, 255, .1) !important; }
+.rx5-inp::placeholder { color: var(--fg3); }
+.rx5-inp.big { height: 70px; font-size: 28px !important; font-weight: 700; text-align: center; letter-spacing: -.02em; }
+.rx5-inp.bad { box-shadow: inset 0 0 0 2px var(--bad) !important; animation: rx5-shake .4s; }
+
+.rx5-seg2 { position: relative; display: flex; background: rgba(255, 255, 255, .08); border-radius: 14px; padding: 4px; width: 330px; }
+.rx5-seg2 i { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 11px; background: var(--acc); transition: transform .5s var(--spring); }
+.rx5-seg2 button { flex: 1; position: relative; z-index: 1; height: 40px; font-weight: 600; font-size: 14px !important; color: var(--fg2) !important; background: transparent !important; transition: color .3s !important; }
+.rx5-seg2 button.on { color: var(--acc-ink) !important; }
+.rx5-seg2.r i { transform: translateX(100%); }
+
+.rx5-nickbox { display: flex; align-items: center; gap: 18px; }
+.rx5-nickbox .rx5-inp { width: 340px; }
+.rx5-nhint { color: var(--fg3); font-size: 14px; margin-top: -8px; transition: color .3s; min-height: 20px; }
+.rx5-nhint.bad { color: var(--bad); }
+.rx5-nhint.ok { color: var(--ok); }
+.rx5-ideas { display: flex; gap: 8px; margin-top: -8px; }
+.rx5-ideas button { height: 32px; padding: 0 14px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .07) !important; color: var(--fg2) !important; font-size: 13px !important; font-weight: 650; }
+.rx5-ideas button:hover { color: #fff !important; background: rgba(255, 255, 255, .12) !important; }
+
+.rx5-bgs { display: grid; grid-template-columns: repeat(6, 168px); gap: 14px; }
+
+.rx5-bgc {
+    width: 168px;
+    height: 104px;
+    border-radius: 18px;
+    background: center / cover #15151a;
+    position: relative;
+    outline: 2.5px solid transparent;
+    outline-offset: 5px;
+    transition: transform .45s var(--spring), outline-color .3s;
+    animation: rx5-rise .6s var(--ease) both;
+    cursor: pointer;
+    display: block;
+}
+
+.rx5-bgc:hover { transform: translateY(-6px); }
+.rx5-bgc.on { outline-color: var(--acc); }
+.rx5-bgc .name { position: absolute; left: 12px; bottom: 10px; font-weight: 600; font-size: 13px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
+.rx5-bgc .chk { position: absolute; right: 10px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); display: grid; place-items: center; transform: scale(0); transition: transform .4s var(--spring); }
+.rx5-bgc .chk .material-symbols-outlined { font-size: 16px; color: var(--acc-ink); font-weight: 600; }
+.rx5-bgc.on .chk { transform: scale(1); }
+.rx5-bgc.own { display: grid; place-items: center; background-color: rgba(255, 255, 255, .06); }
+.rx5-bgc.own .big { font-size: 28px; color: var(--fg2); }
+.rx5-bgc.plus::after { right: auto; left: 10px; top: 10px; width: 18px; height: 18px; border-radius: 6px; font-size: 13px; line-height: 18px; }
+
+.rx5-accents { display: flex; gap: 12px; }
+
+.rx5-accents button {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: var(--c) !important;
+    box-shadow: 0 0 0 2px transparent, inset 0 0 0 1px rgba(0, 0, 0, .2);
+    transition: transform .35s var(--spring), box-shadow .3s !important;
+}
+
+.rx5-accents button:hover { transform: scale(1.12); }
+.rx5-accents button.on { box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--c); }
+
+.rx5-optico { width: 84px; height: 84px; border-radius: 26px; background: var(--acc); display: grid; place-items: center; animation: rx5-spin 8s linear infinite; }
+.rx5-optico .material-symbols-outlined { font-size: 42px; color: var(--acc-ink); }
+.rx5-specs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+.rx5-specs > span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 99px;
+    background: var(--glass);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font-weight: 650;
+    font-size: 14px;
+    color: #fff;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: rx5-fadeup .7s var(--ease) forwards;
+}
+
+.rx5-specs > span .material-symbols-outlined { font-size: 18px; color: var(--fg2); }
+.rx5-ob.on .rx5-specs > span:nth-child(1) { animation-delay: .5s; }
+.rx5-ob.on .rx5-specs > span:nth-child(2) { animation-delay: .7s; }
+.rx5-ob.on .rx5-specs > span:nth-child(3) { animation-delay: .9s; }
+
+.rx5-optprog { width: 460px; height: 0; overflow: hidden; transition: height .4s var(--ease); position: relative; }
+.rx5-optprog.on { height: 44px; }
+.rx5-optprog i { position: absolute; left: 0; top: 0; height: 6px; width: 0; border-radius: 9px; background: var(--acc); transition: width .3s linear; }
+.rx5-optprog::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 9px; background: rgba(255, 255, 255, .14); }
+.rx5-optprog span { position: absolute; top: 18px; left: 0; right: 0; font-weight: 650; color: var(--fg2); font-size: 14px; }
+
+.rx5-choice { display: flex; gap: 18px; }
+
+.rx5-choice button {
+    width: 280px !important;
+    height: 200px !important;
+    border-radius: 26px !important;
+    background: var(--pop) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1);
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    justify-content: flex-end !important;
+    padding: 24px !important;
+    text-align: left;
+    gap: 4px !important;
+    transition: transform .45s var(--spring), background .3s, color .3s !important;
+}
+
+.rx5-choice button, .rx5-choice button * { color: #fff !important; }
+.rx5-choice button .material-symbols-outlined { font-size: 30px; margin-bottom: auto; }
+.rx5-choice button b { font-size: 20px; }
+.rx5-choice button small { color: var(--fg3) !important; font-size: 14px; }
+.rx5-choice button:hover, .rx5-choice button.on { transform: translateY(-6px) scale(1.02); background: var(--acc) !important; }
+.rx5-choice button:hover *, .rx5-choice button.on * { color: var(--acc-ink) !important; }
+.rx5-choice button:hover small, .rx5-choice button.on small { opacity: .6; }
+.rx5-choice.small button { width: 240px !important; height: 150px !important; }
+
+/* ---------- тур ---------- */
+.rx5-tour { position: fixed; inset: 0; z-index: 80; display: none; }
+.rx5-tour.on { display: block; }
+.rx5-spot { position: absolute; border-radius: 24px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .72), 0 0 0 2px rgba(255, 255, 255, .9); transition: all .6s var(--ease); pointer-events: none; }
+.rx5-tip { position: absolute; width: 330px; padding: 20px; border-radius: 22px; background: var(--acc); color: var(--acc-ink); transition: all .6s var(--ease); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+.rx5-tip b { font-size: 18px; color: var(--acc-ink); }
+.rx5-tip p { color: color-mix(in srgb, var(--acc-ink) 65%, transparent); font-size: 14px; margin: 6px 0 16px; line-height: 1.45; }
+.rx5-tip > div { display: flex; align-items: center; justify-content: space-between; }
+.rx5-tip span { color: color-mix(in srgb, var(--acc-ink) 45%, transparent); font-weight: 600; font-size: 13px; }
+.rx5-tip .rx5-pill { background: var(--acc-ink) !important; color: var(--acc) !important; }
+
+/* ---------- упрощённые анимации ---------- */
+html.rx5-lite .rx5-tw.on .rx5-tile::after,
+html.rx5-lite .rx5-optico { animation: none !important; }
+html.rx5-lite .rx5-card, html.rx5-lite .rx5-cb, html.rx5-lite .rx5-tile, html.rx5-lite .rx5-acts .flyout > * { backdrop-filter: none !important; }
+
+.rx5-flash { animation: rx5-flash 1.6s var(--ease); }
+@keyframes rx5-flash { 0%, 60% { box-shadow: 0 0 0 3px var(--acc); } }
+
+/* hidden у элементов 5.0 сильнее их display */
+[class*="rx5-"][hidden], .rx5-onb [hidden] { display: none !important; }
+
+/* Подписи внутри кнопок 5.0 берут цвет кнопки (старые слои красят «button *» отдельно) */
+.rx5-seg2 button *, .rx5-minis button *, .rx5-ideas button *, .rx5-pp-row *, .rx5-pill *, .rx5-skip *, .rx5-link *, .rx5-moregrid button * { color: inherit !important; }
+.rx5-moregrid button b, .rx5-moregrid button .material-symbols-outlined { color: #fff !important; }
+.rx5-moregrid button small { color: var(--fg3) !important; }
+
+.rx5-top #accountSelect { flex: none; }
+/* Кнопка версии: свои значок и подпись (номер игры), подпись RxVersionsUI спрятана */
+.rx5-acts .flyout #versionSelect .rx5-vicon { font-size: 22px !important; color: #fff !important; }
+.rx5-acts .flyout #versionSelect > img.icon, .rx5-acts .flyout #versionSelect > .title { display: none !important; }
+.rx5-acts .flyout #versionSelect .rx5-vtext { font-size: 14px; font-weight: 600; color: #fff; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* =====================================================================
+   Разделы (старые окна-модалки) в стиле 5.0: без «коробки», крупный заголовок,
+   сегменты как у iOS, белые главные кнопки, прозрачные — светлым текстом
+   ===================================================================== */
+body > .layout .content > .modal:not(.overlay):not(#modal-content) {
+    position: absolute !important;
+    inset: 0;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 6px var(--side) 0 !important;
+    backdrop-filter: none !important;
+}
+
+.content .modal .inst-heading-icon,
+.content .modal .mods-heading-icon,
+.content .modal .shots-heading-icon,
+.content .modal .console-header-icon { display: none !important; }
+
+.content .modal .inst-heading-copy h1,
+.content .modal .mods-heading-copy h1,
+.content .modal .shots-heading-copy h1,
+.content .modal .console-header-copy h1,
+.content .modal .mods-header h1,
+.content .modal .inst-header h1 {
+    font-size: 34px !important;
+    font-weight: 700 !important;
+    letter-spacing: -.03em !important;
+    color: #fff !important;
+    line-height: 1.1 !important;
+}
+
+.content .modal .inst-heading-copy > span,
+.content .modal .mods-heading-copy > span,
+.content .modal .shots-heading-copy > span,
+.content .modal .console-header-copy > span { color: var(--fg3) !important; font-size: 14px !important; }
+
+/* Сегменты (вкладки внутри разделов) */
+.mods-tabs {
+    display: inline-flex !important;
+    gap: 2px !important;
+    padding: 3px !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .08) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    width: max-content !important;
+}
+
+.mods-tabs .mods-tab {
+    height: 38px !important;
+    padding: 0 16px !important;
+    border-radius: 11px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-size: 13.5px !important;
+    font-weight: 650 !important;
+    gap: 8px !important;
+    transition: background .25s, color .25s !important;
+}
+
+.mods-tabs .mods-tab, .mods-tabs .mods-tab * { color: var(--fg2) !important; }
+.mods-tabs .mods-tab:hover, .mods-tabs .mods-tab:hover * { color: #fff !important; }
+.mods-tabs .mods-tab.active { background: var(--acc) !important; }
+.mods-tabs .mods-tab.active, .mods-tabs .mods-tab.active * { color: var(--acc-ink) !important; }
+.mods-tabs .mods-tab .material-symbols-outlined { font-size: 18px !important; }
+
+/* Прозрачные и вторичные кнопки — светлый текст; главные — акцент с тёмным текстом */
+button.transparent, button.transparent *,
+button.sub, button.sub * { color: #fff !important; }
+button.transparent:disabled, button.transparent:disabled * { color: var(--fg3) !important; }
+
+.content .modal header button.transparent,
+.content .modal .inst-header button.transparent {
+    background: var(--glass2) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border: 0 !important;
+}
+
+.content .modal header button,
+.content .modal .inst-header button {
+    height: 44px !important;
+    padding: 0 18px !important;
+    border-radius: 99px !important;
+    font-size: 14px !important;
+    font-weight: 650 !important;
+}
+
+/* Чипы-фильтры */
+.content .modal .chip, .content .modal .mc-chip, .content .modal [class*="chips"] > button {
+    border-radius: 99px !important;
+}
+
+.content .modal .chip.active, .content .modal .mc-chip.active {
+    background: var(--acc) !important;
+    border-color: transparent !important;
+}
+
+.content .modal .chip.active *, .content .modal .mc-chip.active, .content .modal .mc-chip.active * { color: var(--acc-ink) !important; }
+
+/* Поля ввода и выпадающие списки */
+.content .modal input[type="text"], .content .modal input[type="search"], .content .modal input:not([type]), .content .modal select, .content .modal textarea {
+    color: #fff !important;
+}
+
+.rx-select, .rx-select * { color: #fff; }
+
+/* Карточки разделов — стеклянные поверхности прототипа */
+.inst-card, .mc-card, .mod-row, .fx-card, .shot-card, .world-card, .st-card {
+    background: var(--glass) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border-radius: 20px !important;
+}
+
+.inst-card.active { box-shadow: inset 0 0 0 2px var(--acc) !important; }
+
+/* ---------- настройки ---------- */
+#modal-settings > .flex:first-child > .material-symbols-outlined,
+#modal-settings > .flex:first-child .microdot,
+#modal-settings #settings_currentSection { display: none !important; }
+#modal-settings > .flex:first-child h1 { font-size: 34px !important; font-weight: 700 !important; letter-spacing: -.03em; color: #fff !important; }
+#modal-settings > .content { padding-top: 18px !important; }
+
+#modal-settings .tabs.vertical {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 4px !important;
+}
+
+#modal-settings .tabs.vertical .tab {
+    padding: 12px 14px !important;
+    border-radius: 14px !important;
+    background: transparent !important;
+    gap: 12px !important;
+    font-weight: 650 !important;
+    font-size: 15px !important;
+    transition: background .25s, color .25s !important;
+}
+
+#modal-settings .tabs.vertical .tab, #modal-settings .tabs.vertical .tab * { color: var(--fg2) !important; }
+#modal-settings .tabs.vertical .tab .icon { background: transparent !important; width: auto !important; height: auto !important; padding: 0 !important; }
+#modal-settings .tabs.vertical .tab:hover { background: rgba(255, 255, 255, .06) !important; }
+#modal-settings .tabs.vertical .tab:hover * { color: #fff !important; }
+#modal-settings .tabs.vertical .tab.active { background: var(--acc) !important; }
+#modal-settings .tabs.vertical .tab.active * { color: var(--acc-ink) !important; }
+
+#modal-settings .settings-item {
+    background: var(--glass) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    border-radius: 18px !important;
+    padding: 16px 18px !important;
+    animation: rx5-rise .45s var(--ease) both;
+}
+
+#modal-settings .settings-item .icon { background: rgba(255, 255, 255, .07) !important; border-radius: 12px !important; }
+#modal-settings .settings-item .icon .material-symbols-outlined { color: #fff !important; }
+#modal-settings .settings-item .name { font-size: 15px !important; font-weight: 600 !important; color: #fff !important; }
+#modal-settings .settings-item .description { color: var(--fg3) !important; font-size: 13px !important; }
+
+.rx5-bgs.rx5-bgs-set { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); width: 100%; padding: 8px 6px 6px; }
+.rx5-bgs.rx5-bgs-set .rx5-bgc { width: 100%; height: 92px; }
+.rx5-bgs.rx5-bgs-set.small .rx5-bgc { height: 74px; }
+.rx5-set-range { width: 160px !important; margin-right: 14px !important; }
+
+/* Переключатели — как в iOS: белые на чёрном */
+.switch .inner { background: rgba(255, 255, 255, .16) !important; background-image: none !important; }
+.switch input:checked + .inner { background: var(--acc) !important; }
+.switch .inner:before { background: #fff !important; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.switch input:checked + .inner:before { background: var(--acc-ink) !important; }
+#modal-settings > .content { left: var(--side) !important; right: var(--side) !important; bottom: 0 !important; }
+.rx5-accents button.on { box-shadow: 0 0 0 3px rgba(0, 0, 0, .9), 0 0 0 5px rgba(255, 255, 255, .9) !important; }
+
+/* ---------- страница «Версии» (окно RxVersionsUI во весь экран) ---------- */
+body[data-section="versions"] > .layout .content { opacity: 0; pointer-events: none; transition: opacity .3s; }
+body[data-section="versions"] > .modal-overlay { display: none !important; }
+
+html body #modal-versions.modal.overlay {
+    position: fixed !important;
+    left: var(--side) !important;
+    right: var(--side) !important;
+    top: var(--top) !important;
+    bottom: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 6px 0 0 !important;
+    gap: 14px;
+    background: transparent !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    z-index: 20 !important;
+}
+
+html body #modal-versions .rx5-page-title { font-size: 34px; font-weight: 700; letter-spacing: -.03em; color: #fff; margin: 0 0 4px !important; }
+html body #modal-versions .vp-toolbar { order: 1; gap: 10px; }
+html body #modal-versions .vp-close { display: none !important; }
+html body #modal-versions .vp-search, html body #modal-versions .vp-sort { height: 46px !important; border-radius: 14px !important; background: var(--glass) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--line) !important; }
+html body #modal-versions .vp-search input { font-size: 15px !important; color: #fff !important; }
+html body #modal-versions .vp-sort select { color: #fff !important; font-size: 13.5px !important; }
+html body #modal-versions .vp-add-button { height: 46px !important; border-radius: 99px !important; padding: 0 20px !important; }
+
+html body #modal-versions .vp-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px !important;
+    border: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+
+html body #modal-versions .vp-tab {
+    height: 76px !important;
+    padding: 14px 16px !important;
+    border-radius: 18px !important;
+    border: 0 !important;
+    background: var(--glass) !important;
+    box-shadow: inset 0 0 0 1px var(--line) !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    text-align: left;
+    transition: background .25s, transform .4s var(--spring) !important;
+}
+
+html body #modal-versions .vp-tab span { font-size: 16px !important; font-weight: 700 !important; color: #fff !important; }
+html body #modal-versions .vp-tab small { background: transparent !important; padding: 0 !important; color: var(--fg3) !important; font-size: 12px !important; font-weight: 650 !important; }
+html body #modal-versions .vp-tab:hover { transform: translateY(-3px); background: rgba(44, 44, 50, .6) !important; }
+html body #modal-versions .vp-tab.active { background: var(--acc) !important; }
+html body #modal-versions .vp-tab.active span, html body #modal-versions .vp-tab.active small { color: var(--acc-ink) !important; }
+
+html body #modal-versions .ver-list-wrapper { background: transparent !important; border: 0 !important; padding: 0 !important; }
+html body #modal-versions .versions-list { gap: 8px !important; padding-right: 6px; }
+
+html body #modal-versions .versions-list .item {
+    min-height: 68px !important;
+    padding: 10px 14px 10px 16px !important;
+    gap: 16px !important;
+    border-radius: 18px !important;
+    background: var(--glass) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px var(--line);
+    contain-intrinsic-size: auto 68px;
+    transition: background .25s;
+}
+
+html body #modal-versions .versions-list .item:hover { background: rgba(40, 40, 46, .7) !important; }
+html body #modal-versions .versions-list .item.active { box-shadow: inset 0 0 0 2px var(--acc); background: rgba(40, 40, 46, .7) !important; }
+html body #modal-versions .versions-list .item .icon { width: 40px !important; height: 40px !important; }
+html body #modal-versions .vp-item-copy .title { font-size: 20px !important; font-weight: 700 !important; letter-spacing: -.02em; color: #fff !important; }
+html body #modal-versions .vp-item-sub { font-size: 12.5px !important; color: var(--fg3) !important; font-weight: 600; }
+html body #modal-versions .vp-check { display: none !important; }
+html body #modal-versions .rx5-vbtns { display: flex; gap: 8px; align-items: center; flex: none; }
+html body #modal-versions .rx5-vbtns .rx5-pill.sm { height: 40px; min-width: 110px; }
+html body #modal-versions .vp-footer { color: var(--fg3) !important; padding-bottom: 14px; }
+html body #modal-versions .vp-chips .chip { height: 34px !important; padding: 0 14px !important; background: var(--glass2) !important; border: 0 !important; color: var(--fg2) !important; }
+html body #modal-versions .vp-chips .chip * { color: inherit !important; }
+html body #modal-versions .vp-chips .chip.active { background: var(--acc) !important; color: var(--acc-ink) !important; }
+html body #modal-versions .rx5-page-title { order: -3; flex: none; line-height: 1.15; }
+html body #modal-versions .vp-toolbar { order: -2 !important; flex: none; }
+html body #modal-versions .vp-tabs { order: -1; height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; }
+html body #modal-versions .vp-chips { flex: none; }
+html body #modal-versions .ver-list-wrapper { flex: 1 1 auto; min-height: 0; }
+html body #modal-versions .vp-tab { width: 100% !important; }
+.rx5-cards .rx5-card small { color: var(--fg3) !important; }
+.rx5-cards .rx5-card b { color: #fff !important; }
+
+/* Полоса прогресса на месте «Играть»: подписи в строку, без старых сдвигов top/left */
+html body .rx5-acts .flyout #mainProgress { width: 420px !important; min-width: 420px; }
+html body .rx5-acts .flyout #mainProgress .wrapper,
+html body .rx5-acts .flyout #mainProgress .percent { position: relative !important; top: auto !important; left: auto !important; right: auto !important; height: auto !important; }
+html body .rx5-acts .flyout #mainProgress .wrapper { align-items: flex-start; justify-content: center; }
+html body .rx5-acts .flyout #mainProgress .title,
+html body .rx5-acts .flyout #mainProgress .percent { color: #fff !important; }
+html body .rx5-acts .flyout #mainProgress .inner.indeterminate { width: 100% !important; opacity: .35; }
+
+/* Подписи внутри кнопок 5.0 наследуют цвет (переводчик кладёт текст в span, а старые слои красят «button *») */
+button[class*="rx5-"] span:not(.material-symbols-outlined),
+[class*="rx5-"] button span:not(.material-symbols-outlined),
+.rx5-card small span, .rx5-card b span { color: inherit !important; }
+
+/* Диалоги и окна поверх: скругления 5.0, кнопки-пилюли */
+.rx-dialog, .rx-dialog-box, dialog.modal, .modal.overlay .inst-dialog, [data-instance-dialog] > div {
+    border-radius: 26px !important;
+}
+.rx-dialog button, [data-instance-dialog] button, #modal-accounts button:not(.edit):not(.delete), #modal-elybyLogin button, #modal-rxAccount button { border-radius: 99px !important; }
+
+/* Уведомления — тёмные карточки 5.0 */
+#toasts-pool .toast {
+    background: var(--pop) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 20px 50px rgba(0, 0, 0, .5) !important;
+    border-radius: 18px !important;
+}
+
+/* Иконки-блоки: блок на тёмной плитке с мягким светом сверху */
+.rx5-tile.block {
+    background-color: #121216 !important;
+    background-size: 78%, cover !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-image: var(--blk), radial-gradient(circle at 50% 30%, rgba(255, 255, 255, .09), transparent 70%) !important;
+}
+
+/* Выбор картинки сборки */
+.block-pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; max-height: 158px; overflow: auto; padding: 4px 4px 4px 2px; }
+
+.block-pick {
+    aspect-ratio: 1;
+    width: 100% !important;
+    height: auto !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    background-color: rgba(255, 255, 255, .05) !important;
+    background-size: 82% !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    image-rendering: pixelated;
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition: transform .3s var(--spring), box-shadow .2s, background-color .2s !important;
+}
+
+.block-pick:hover { transform: scale(1.08); background-color: rgba(255, 255, 255, .1) !important; }
+.block-pick.on { box-shadow: 0 0 0 2px var(--acc); background-color: rgba(255, 255, 255, .12) !important; }
+
+[data-instance-dialog] .block-pick { border-radius: 12px !important; }
+
+/* Без белых рамок у выбранного: мягкая подсветка фона и галочка */
+.inst-card.active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important; background: rgba(40, 40, 46, .72) !important; }
+html body #modal-versions .versions-list .item.active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22) !important; }
+.rx5-bgc.on { outline-color: transparent; }
+.rx5-bgmini button.on { box-shadow: 0 0 0 2px rgba(255, 255, 255, .55); }
+.block-pick.on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5) !important; background-color: rgba(255, 255, 255, .16) !important; }
+.block-pick { image-rendering: auto !important; }
+
+/* Остров с музыкой: всегда целиком, по центру между вкладками и кнопками */
+.rx5-top .media-island { position: relative !important; left: auto !important; top: auto !important; transform: none !important; flex: 0 0 auto; width: 230px; max-width: 230px !important; margin: 0 auto; }
+.rx5-top .media-island.visible { transform: none !important; }
+.rx5-top .media-island:hover, .rx5-top .media-island.pinned { width: 300px; max-width: 300px !important; }
+.rx5-top .rx5-tr { margin-left: 0 !important; }
+.rx5-nav { gap: 22px !important; }
+
+/* Подписи сегментов «FTB / Technic / CurseForge» и ссылки в «Друзьях» */
+.plat-providers button.active, .plat-providers button.active * { color: var(--acc-ink) !important; }
+.fx-link, .fx-link * { color: var(--fg2) !important; background: transparent !important; }
+.fx-link:hover, .fx-link:hover * { color: #fff !important; }

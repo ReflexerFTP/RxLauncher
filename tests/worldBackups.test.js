@@ -73,6 +73,14 @@ const makeWorld = (name, content) => {
         const first = await RxWorldBackups.backup(world, "manual");
         const second = await RxWorldBackups.backup(world, "manual");
         assert.ok(first !== second && fs.existsSync(first) && fs.existsSync(second), "backups made in the same second must not overwrite each other");
+        const concurrent = await Promise.all(Array.from({length: 4}, () => RxWorldBackups.backup(world, "manual")));
+        assert.strictEqual(new Set(concurrent).size, 4);
+        for (const [index, archive] of concurrent.entries()) {
+            const dest = path.join(tempRoot, "extract-" + index);
+            await compressing.zip.uncompress(archive, dest);
+            const saved = fs.existsSync(path.join(dest, "level.dat")) ? dest : path.join(dest, path.basename(world));
+            assert.strictEqual(fs.readFileSync(path.join(saved, "region", "r.0.0.mca"), "utf8"), "first");
+        }
         assert.ok(list.some(item => item.reason === "manual"), "manual backups are never pruned");
 
         // После игры копируются только миры, в которые заходили

@@ -2,6 +2,12 @@
 
 <!-- Экран загрузки -->
 <div class="loading-screen">
+    <!-- 5.0: при каждом запуске — рукописное «hello» со свечением (старый логотип скрыт стилями) -->
+    <div class="rx5-hello-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="rx5-hello-dust" aria-hidden="true"><i></i><i></i></div>
+    <div class="rx5-hello rx5-splash-word">hello</div>
+    <p class="rx5-hsub rx5-splash-sub"><span>{{rx5.onb.welcome}}</span></p>
+    <button type="button" class="rx5-pill big rx5-splash-next" data-rx5-splash-next><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
     <img src="./assets/icon.png" data-launcher-avatar alt="RxLauncher Logo"/>
     <span class="caption">RxLauncher</span>
     <span class="description">{{commons.starting}}</span>

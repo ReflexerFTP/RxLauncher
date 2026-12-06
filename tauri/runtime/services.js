@@ -2,10 +2,13 @@
 // статус в Discord, миниатюры скриншотов. Сеть — через ядро (без CORS)
 const bridge = require("./bridge");
 const {Buffer} = require("buffer");
+// Свой номер у каждого запроса: с общим 0 параллельные запросы отменяли друг друга в ядре.
+// Диапазон отдельный, чтобы не пересечься с RxHttp.nextId и соседним модулем
+let nextRequestId = 2e12;
 
 const USER_AGENT = () => `MaxRx/RxLauncher/${typeof LAUNCHER_VERSION === "string" ? LAUNCHER_VERSION : "3"} (https://rxlauncher.xyz)`;
 const request = async (url, {timeout = 7500, accept = "application/json", maxBytes = 2 * 1024 * 1024} = {}) => {
-    const {value, payload} = await bridge.call("http.request", {url, method: "GET", timeout, maxBytes, compress: true, headers: {"Accept": accept, "User-Agent": USER_AGENT()}});
+    const {value, payload} = await bridge.call("http.request", {id: nextRequestId++, url, method: "GET", timeout, maxBytes, compress: true, headers: {"Accept": accept, "User-Agent": USER_AGENT()}});
     return {status: value.status, headers: value.headers || {}, body: Buffer.from(payload)};
 };
 const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("Request timed out")), ms))]);
@@ -33,8 +36,11 @@ const networkCompatibilityCheck = async (timeoutMs = 3200) => {
 
 // ---------- Discord Rich Presence (транспорт — discord.rs в ядре) ----------
 const RPC = {
-    largeImage: "https://rxlauncher.xyz/assets/rpc/rxlauncher-rpc-3d-v4.gif",
-    // Адрес картинки можно сменить на сайте, без выпуска лаунчера: {"largeImage": "https://rxlauncher.xyz/…"}
+    largeImage: "https://rxlauncher.xyz/assets/rpc/rxlauncher-rpc-3d-v5.gif",
+    // Пока картинки 5.0 нет на сайте (404), Discord рисует серый кубик с «?» — тогда показываем аватарку 4.x
+    fallbackImage: "https://rxlauncher.xyz/assets/rpc/rxlauncher-rpc-3d-v4.gif",
+    // Адрес картинки можно сменить на сайте, без выпуска лаунчера: {"largeImage5": "https://rxlauncher.xyz/…"}.
+    // У 5.0 свой ключ: «largeImage» читают версии 4.x, их аватарка не меняется вместе с этой
     configUrl: "https://rxlauncher.xyz/rpc.json",
     configRefresh: 6 * 60 * 60e3,
     telegram: "https://t.me/rxlauncher",
@@ -71,7 +77,7 @@ const rpcServer = value => {
 };
 const LOADER_NAMES = {forge: "Forge", forgeOptiFine: "Forge + OptiFine", neoforge: "NeoForge", fabric: "Fabric", quilt: "Quilt", horizon: "Horizon (Rust)", custom: "Custom", vanilla: "Vanilla"};
 // Картинка статуса с сайта: только https и только rxlauncher.xyz; последняя удачная запоминается до следующего запуска
-const RPC_IMAGE_KEY = "rxRpcLargeImage";
+const RPC_IMAGE_KEY = "rxRpcLargeImage5";
 const rpcImageAllowed = value => {
     try {
         const url = new URL(String(value));
@@ -84,19 +90,38 @@ try {
     const saved = localStorage.getItem(RPC_IMAGE_KEY);
     if (saved && rpcImageAllowed(saved)) RPC.largeImage = saved;
 } catch (_) {}
+// Какую картинку хотим показать (с сайта или по умолчанию); RPC.largeImage — что показываем сейчас
+RPC.wantedImage = RPC.largeImage;
+// Есть ли картинка на сайте: запрос с лимитом в 4 КБ — у настоящего GIF ответ «слишком большой», у пропавшего — 404
+const rpcImageExists = async (url) => {
+    try {
+        const response = await request(url, {timeout: 8000, accept: "image/*", maxBytes: 4096});
+        return response.status < 400;
+    } catch (error) {
+        return /too large/i.test(String(error?.message || error)) ? true : null;
+    }
+};
+const rpcCheckImage = async () => {
+    const exists = await rpcImageExists(RPC.wantedImage);
+    if (exists === null) return;
+    const image = exists ? RPC.wantedImage : RPC.fallbackImage;
+    if (image === RPC.largeImage) return;
+    RPC.largeImage = image;
+    rpcUpdate(true);
+};
 let rpcConfigTimer = null;
 const rpcLoadConfig = async () => {
     clearTimeout(rpcConfigTimer);
     rpcConfigTimer = setTimeout(rpcLoadConfig, RPC.configRefresh);
     try {
         const response = await request(RPC.configUrl, {timeout: 8000, maxBytes: 16 * 1024});
-        if (response.status !== 200) return;
-        const image = JSON.parse(response.body.toString("utf8"))?.largeImage;
-        if (!rpcImageAllowed(image) || image === RPC.largeImage) return;
-        RPC.largeImage = image;
-        try { localStorage.setItem(RPC_IMAGE_KEY, image); } catch (_) {}
-        rpcUpdate(true);
+        const image = response.status === 200 ? JSON.parse(response.body.toString("utf8"))?.largeImage5 : "";
+        if (rpcImageAllowed(image) && image !== RPC.wantedImage) {
+            RPC.wantedImage = image;
+            try { localStorage.setItem(RPC_IMAGE_KEY, image); } catch (_) {}
+        }
     } catch (_) {}
+    await rpcCheckImage();
 };
 // Две строки и значок роли:
 //   в лаунчере — «В лаунчере» / «Ник · Developer»;

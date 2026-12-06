@@ -101,21 +101,14 @@ class RxUtils {
     }
 
     // Парсинг пути массива, например (test.inner.child)
+    // Значение по пути «a.b.c»; нет промежуточного раздела — false (раньше падало и обрывало перевод всего экрана)
     static parseNestedObjectPath(path, obj) {
-        let pathSplit = path.split(".");
         let currentInner = obj;
-        let arrayResult = false;
-        pathSplit.forEach((currentPath, i) => {
-            if (typeof currentInner[currentPath] === "undefined") {
-                arrayResult = false;
-            }
-
+        for (const currentPath of path.split(".")) {
+            if (currentInner === null || typeof currentInner !== "object" || typeof currentInner[currentPath] === "undefined") return false;
             currentInner = currentInner[currentPath];
-            if (i === (pathSplit.length - 1)) {
-                arrayResult = currentInner;
-            }
-        });
-        return arrayResult;
+        }
+        return currentInner;
     }
 
     // Найти самый глубокий элемент в DOM

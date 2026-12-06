@@ -1,8 +1,11 @@
 class RxVersionsUI {
     static offlineNoticeShown = false;
+    static offlineRetried = false;
     static allVersions = [];
     static loaderTab = "all";
     static sortMode = "newest";
+    static searchTimer = 0;
+    static loadGeneration = 0;
 
     static LOADER_TABS = [
         {id: "all", label: () => MESSAGES.versions.all},
@@ -32,8 +35,13 @@ class RxVersionsUI {
             RxVersionsUI.render();
         });
 
-        $modal.find("input.search").on("input", () => RxVersionsUI.render()).on("keydown", (e) => {
-            if (e.key === "Enter") $modal.find(".versions-list .item").first().trigger("click");
+        $modal.find("input.search").on("input", () => {
+            clearTimeout(RxVersionsUI.searchTimer);
+            RxVersionsUI.searchTimer = setTimeout(RxVersionsUI.render, 100);
+        }).on("keydown", (e) => {
+            if (e.key !== "Enter") return;
+            if (RxVersionsUI.searchTimer) RxVersionsUI.render();
+            $modal.find(".versions-list .item").first().trigger("click");
         });
 
         // Типы vanilla меняют загружаемый список, избранные/установленные — только фильтр
@@ -192,6 +200,7 @@ class RxVersionsUI {
 
     // Загрузить список версий в UI
     static loadVersions = async () => {
+        const generation = ++RxVersionsUI.loadGeneration;
         $(".flyout #versionSelectPlaceholder").show();
         $(".flyout #versionSelect, .flyout #playButton").hide();
         $("#modal-versions .preloader").show();
@@ -199,13 +208,23 @@ class RxVersionsUI {
         $("#modal-versions .vp-empty").prop("hidden", true);
 
         try {
-            RxVersionsUI.allVersions = await RxVersionsManager.getPreparedVersions();
+            const versions = await RxVersionsManager.getPreparedVersions();
+            if (generation !== RxVersionsUI.loadGeneration) return false;
+            RxVersionsUI.allVersions = versions;
             RxVersionsUI.render();
 
-            // Без сети — один раз за запуск объясняем, почему в списке только установленные
+            // Список не пришёл: при запуске лаунчер занят и запрос мог просто не успеть — сначала тихо пробуем ещё раз,
+            // и только если и повтор без ответа, один раз за запуск объясняем, почему в списке только установленные
             if (RxVersionsManager.lastListOffline && !RxVersionsUI.offlineNoticeShown) {
-                RxVersionsUI.offlineNoticeShown = true;
-                RxToasts.create(MESSAGES.versions.offlineTitle, "wifi_off", MESSAGES.versions.offlineText, "warning");
+                if (!RxVersionsUI.offlineRetried) {
+                    RxVersionsUI.offlineRetried = true;
+                    setTimeout(() => {
+                        if (generation === RxVersionsUI.loadGeneration) RxVersionsUI.loadVersions();
+                    }, 5000);
+                } else {
+                    RxVersionsUI.offlineNoticeShown = true;
+                    RxToasts.create(MESSAGES.versions.offlineTitle, "wifi_off", MESSAGES.versions.offlineText, "warning");
+                }
             }
 
             $("#modal-versions .preloader").hide();
@@ -213,6 +232,10 @@ class RxVersionsUI {
             if (typeof RxVersionArtwork !== "undefined") RxVersionArtwork.update(RxVersionsManager.getActiveVersion());
             return true;
         } catch (error) {
+            if (generation !== RxVersionsUI.loadGeneration) return false;
+            $("#modal-versions .preloader").hide();
+            RxVersionsUI.render();
+            RxVersionsUI.reloadButtonUI();
             console.error("Error loading versions:", error);
             RxAlerts.create("Ошибка!", "Не удалось загрузить список версий", "Понятно", "error");
             return false;
@@ -223,12 +246,20 @@ class RxVersionsUI {
 
     static iconFor = (ver) => {
         if (ver.type === "custom") return "assets/versions/3rdparty.webp";
+        // У сборки — её собственная картинка (блок), а не блок загрузчика
+        if (ver.type === "pack") {
+            try {
+                const id = ver.id.replace("pack-", "");
+                return RxInstancesUI.iconFor({...RxPacks.getModpackManifest(id), id});
+            } catch (_) {}
+        }
+        if (RxBlockIcons.has(RxBlockIcons.forLoader(ver.type))) return RxBlockIcons.url(RxBlockIcons.forLoader(ver.type));
         if (ver.type === "horizon") return "assets/versions/vanilla.webp";
         if (ver.type !== "pack") return `assets/versions/${ver.type}.webp`;
         try {
             const modpackData = RxPacks.getModpackManifest(ver.id.replace("pack-", ""));
-            if (modpackData.icon === "pack") return path.join(GAME_DATA, "modpacks", modpackData.id, "icon.png");
-            if (modpackData.icon) return modpackData.icon;
+            const icon = RxBlockIcons.packIcon(modpackData, modpackData.id);
+            if (icon) return icon;
         } catch (_) {}
         return "assets/icon.png";
     };
@@ -242,29 +273,33 @@ class RxVersionsUI {
             oldest: (a, b) => -byNewest(a, b),
             name: (a, b) => a.displayName.localeCompare(b.displayName, undefined, {numeric: true, sensitivity: "base"}),
             installed: (a, b) => (b.installed - a.installed) || byNewest(a, b),
-            favorites: (a, b) => (favorites.includes(b.id) - favorites.includes(a.id)) || byNewest(a, b)
+            favorites: (a, b) => (favorites.has(b.id) - favorites.has(a.id)) || byNewest(a, b)
         };
         return list.sort(sorters[RxVersionsUI.sortMode] || byNewest);
     };
 
     // Нарисовать список с учётом поиска, вкладки, фильтров и сортировки
     static render = () => {
+        clearTimeout(RxVersionsUI.searchTimer);
+        RxVersionsUI.searchTimer = 0;
         const $modal = $("#modal-versions");
         const $list = $modal.find(".versions-list");
         const activeVersion = RxVersionsManager.getActiveVersion();
-        const favorites = RxVersionsManager.getFavoriteVersions();
+        const favorites = new Set(RxVersionsManager.getFavoriteVersions());
         const query = String($modal.find("input.search").val() || "").trim().toLowerCase();
         const onlyFavorites = RxVersionsUI.isChipActive("favorite");
         const onlyInstalled = RxVersionsUI.isChipActive("installed");
 
-        const filtered = RxVersionsUI.allVersions
-            .map((ver, order) => ({...ver, order}))
-            .filter(ver => (!onlyFavorites || favorites.includes(ver.id))
-                && (!onlyInstalled || ver.installed)
-                && (!query || `${ver.displayName} ${ver.version}`.toLowerCase().includes(query)));
+        const filtered = [];
+        const counts = Object.create(null);
+        RxVersionsUI.allVersions.forEach((ver, order) => {
+            if (onlyFavorites && !favorites.has(ver.id) || onlyInstalled && !ver.installed) return;
+            if (query && !`${ver.displayName} ${ver.version}`.toLowerCase().includes(query)) return;
+            filtered.push({...ver, order});
+            counts[ver.type] = (counts[ver.type] || 0) + 1;
+        });
 
         // Вкладки загрузчиков с количеством; пустые прячем, кроме «Все» и активной
-        const counts = filtered.reduce((acc, ver) => ({...acc, [ver.type]: (acc[ver.type] || 0) + 1}), {});
         if (RxVersionsUI.loaderTab !== "all" && !counts[RxVersionsUI.loaderTab] && !query && !onlyFavorites && !onlyInstalled) {
             RxVersionsUI.loaderTab = "all";
         }
@@ -279,7 +314,13 @@ class RxVersionsUI {
             favorites
         );
 
-        $list.html(visible.map(ver => {
+        const rx5 = typeof Rx5 !== "undefined";
+        const escape = RxVersionsUI.escape;
+        const play = rx5 ? escape(MESSAGES.flyout.play) : "";
+        const pick = rx5 ? escape(Rx5.t("versions.pick")) : "";
+        const pack = rx5 ? escape(Rx5.t("versions.pack")) : "";
+        const installedRows = [], availableRows = [];
+        for (const ver of visible) {
             const isCustom = ver.type === "custom";
             const title = isCustom || ver.type === "pack" ? ver.displayName : ver.version;
             const subtitle = isCustom
@@ -289,7 +330,13 @@ class RxVersionsUI {
                 ver.installed ? `<span class="vp-badge installed"><span class="material-symbols-outlined">download_done</span>${RxVersionsUI.escape(MESSAGES.versions.installedBadge)}</span>` : "",
                 isCustom ? `<span class="vp-badge custom">${RxVersionsUI.escape(MESSAGES.versions.customBadge)}</span>` : ""
             ].join("");
-            return `<div class="item${ver.id === activeVersion ? " active" : ""}" data-version="${RxVersionsUI.escape(ver.id)}"
+            const actions = rx5 ? `<div class="rx5-vbtns">
+                ${ver.installed ? `<button type="button" class="rx5-pill sm" data-rx5-vact="play"><span class="material-symbols-outlined">play_arrow</span><span>${play}</span></button>`
+                    : `<button type="button" class="rx5-pill sm ghost" data-rx5-vact="pick"><span>${pick}</span></button>`}
+                ${ver.type === "pack" ? "" : `<button type="button" class="rx5-cb sm" data-rx5-vact="pack" title="${pack}"><span class="material-symbols-outlined">add</span></button>`}
+            </div>` : "";
+            const rows = rx5 && ver.installed ? installedRows : availableRows;
+            rows.push(`<div class="item${ver.id === activeVersion ? " active" : ""}" data-version="${RxVersionsUI.escape(ver.id)}"
                     data-display="${RxVersionsUI.escape(ver.displayName)}" data-installed="${ver.installed}">
                 <img class="icon" src="${RxVersionsUI.escape(RxVersionsUI.iconFor(ver))}" loading="lazy" alt=""/>
                 <div class="vp-item-copy">
@@ -298,10 +345,14 @@ class RxVersionsUI {
                 </div>
                 <div class="vp-badges">${badges}</div>
                 ${isCustom ? `<span class="vp-delete material-symbols-outlined" title="${RxVersionsUI.escape(MESSAGES.versions.delete)}">delete</span>` : ""}
-                <span class="favorite material-symbols-outlined${favorites.includes(ver.id) ? " active" : ""}">star</span>
+                <span class="favorite material-symbols-outlined${favorites.has(ver.id) ? " active" : ""}">star</span>
                 <span class="vp-check material-symbols-outlined">check_circle</span>
-            </div>`;
-        }).join(""));
+                ${actions}
+            </div>`);
+        }
+        const installed = installedRows.join(""), available = availableRows.join("");
+        const heading = key => `<div class="rx5-vgroup">${escape(Rx5.t(`versions.${key}`))}</div>`;
+        $list.html(installed && available ? heading("installedGroup") + installed + heading("availableGroup") + available : installed + available);
 
         $list.toggle(visible.length > 0);
         $modal.find(".vp-empty").prop("hidden", visible.length > 0);

@@ -163,7 +163,8 @@ class RxScreenshotsUI {
         document.querySelectorAll("#modal-screenshots .shots-tile img").forEach(img => RxScreenshotsUI.observer.observe(img));
     };
 
-    static fileUrl = (file) => "file:///" + file.replace(/\\/g, "/").split("/").map(encodeURIComponent).join("/").replace(/^([A-Za-z])%3A/, "$1:");
+    // В Tauri file:// не открывается: локальные файлы идут через asset-протокол (pathToFileURL из рантайма)
+    static fileUrl = (file) => pathToFileURL(file).href;
 
     static openViewer = (index) => {
         const item = RxScreenshotsUI.visible[index];

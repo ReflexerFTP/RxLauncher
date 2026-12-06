@@ -1,14 +1,19 @@
 <link rel="stylesheet" href="views/titleWrapped.css"/>
 
-<div class="title-wrapper animate__animated animate__fadeIn animate__faster">
-    <!-- Лого и заголовок (бренд) -->
-    <div class="title brand flex flex-gap-8 flex-align-center">
-        <img src="assets/icon.png" data-launcher-avatar alt="RxLauncher" width="34" height="34">
-        <span>RxLauncher</span>
-        <span class="material-symbols-outlined brand-caret">expand_more</span>
-    </div>
+<!-- Верхняя панель 5.0: разделы, остров с музыкой, быстрые кнопки, профиль, часы -->
+<div class="title-wrapper rx5-top">
+    <nav class="rx5-nav" data-rx5-nav>
+        <a data-nav="content" tabindex="0"><span>{{rx5.nav.play}}</span></a>
+        <a data-nav="versions" tabindex="0"><span>{{rx5.nav.versions}}</span></a>
+        <a data-nav="catalog" tabindex="0"><span>{{rx5.nav.catalog}}</span></a>
+        <a data-nav="instances" tabindex="0"><span>{{rx5.nav.packs}}</span></a>
+        <a data-nav="mods" tabindex="0"><span>{{rx5.nav.mods}}</span></a>
+        <a data-nav="friends" tabindex="0"><span>{{rx5.nav.friends}}</span><b class="rx5-dot-badge" data-friends-badge hidden></b></a>
+        <a data-nav="more" tabindex="0"><span>{{rx5.nav.more}}</span></a>
+        <i class="rx5-navline"></i>
+    </nav>
 
-    <!-- «Остров» с музыкой (Spotify, SoundCloud, YouTube Music, Яндекс Музыка): строка текста песни по центру шапки (RxMediaIsland) -->
+    <!-- «Остров» с музыкой (Spotify, SoundCloud, YouTube Music, Яндекс Музыка): строка текста песни (RxMediaIsland) -->
     <div class="media-island" data-media-island>
         <span class="mi-source" data-mi-source aria-hidden="true"></span>
         <span class="mi-bars" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -19,53 +24,38 @@
         <span class="mi-progress"><i data-mi-progress></i></span>
     </div>
 
-    <!-- Правый кластер -->
-    <div class="topbar-right flex flex-align-center flex-gap-8">
-        <!-- Люди в RxLauncher: поиск и профили -->
-        <button type="button" class="topbar-people" data-rx-onclick="RxProfiles.openPeople()" aria-label="{{profiles.peopleTitle}}" title="{{profiles.peopleTitle}}">
-            <span class="material-symbols-outlined">person_search</span>
+    <div class="rx5-tr">
+        <button type="button" class="rx5-ib" data-rx5-act="search" title="{{rx5.top.search}}" aria-label="{{rx5.top.search}}">
+            <span class="material-symbols-outlined">search</span>
+        </button>
+        <button type="button" class="rx5-ib" data-rx5-act="downloads" title="{{rx5.top.downloads}}" aria-label="{{rx5.top.downloads}}">
+            <span class="material-symbols-outlined">download</span><b class="rx5-badge" data-rx5-dl-badge></b>
+        </button>
+        <button type="button" class="rx5-ib" data-rx5-act="notes" title="{{rx5.top.notes}}" aria-label="{{rx5.top.notes}}">
+            <span class="material-symbols-outlined">notifications</span><b class="rx5-badge" data-rx5-note-badge></b>
+        </button>
+        <button type="button" class="rx5-ib" data-rx5-act="cc" title="{{rx5.top.cc}}" aria-label="{{rx5.top.cc}}">
+            <span class="material-symbols-outlined">tune</span>
         </button>
 
-        <!-- Аккаунт-чип -->
-        <div class="account-chip" data-rx-onclick="RxAccountsUI.open()">
+        <!-- Профиль: аккаунты, ник, скин, аккаунт RxLauncher (RxAccountsUI заполняет #accountSelect) -->
+        <div class="account-chip" data-rx5-act="profile" tabindex="0">
             <div class="line-spinner custom-select" id="accountSelectPlaceholder"></div>
-            <div class="custom-select icon-and-description" id="accountSelect" style="display: none">
-                <img class="icon" style="display: none"/>
-                <span class="title">{{commons.notSelected}}</span>
-                <span class="description">{{flyout.account}}</span>
-                <div class="button">
-                    <span class="material-symbols-outlined">chevron_right</span>
-                </div>
-            </div>
+            <div class="custom-select icon-and-description" id="accountSelect" style="display: none"></div>
+            <span class="material-symbols-outlined rx5-chev">chevron_right</span>
         </div>
+        <div class="rx5-clock" data-rx5-clock></div>
+    </div>
 
-        <!-- Переключатель языка -->
-        <div class="lang-toggle">
-            <div class="lang-opt" data-lang="en" data-rx-onclick="RxTranslator.setCurrentLanguage('en')">EN</div>
-            <div class="lang-opt" data-lang="ru" data-rx-onclick="RxTranslator.setCurrentLanguage('ru')">RU</div>
-            <div class="lang-opt" data-lang="pl" data-rx-onclick="RxTranslator.setCurrentLanguage('pl')">PL</div>
-        </div>
-
-        <!-- Кнопки сворачивания и закрытия окна -->
-        <div class="windowButtons flex flex-gap-4">
-            <button class="square small transparent win-btn" data-rx-onclick="RxUI.minimizeMainWindow()">
-                <span class="material-symbols-outlined">minimize</span>
-            </button>
-            <button class="square small transparent win-btn win-close" data-rx-onclick="RxUI.closeMainWindow()">
-                <span class="material-symbols-outlined">close</span>
-            </button>
-        </div>
+    <div class="windowButtons">
+        <button class="win-btn" data-rx-onclick="RxUI.minimizeMainWindow()" aria-label="minimize">
+            <span class="material-symbols-outlined">remove</span>
+        </button>
+        <button class="win-btn" data-rx-onclick="RxUI.maximizeMainWindow()" aria-label="maximize">
+            <span class="material-symbols-outlined">crop_square</span>
+        </button>
+        <button class="win-btn win-close" data-rx-onclick="RxUI.closeMainWindow()" aria-label="close">
+            <span class="material-symbols-outlined">close</span>
+        </button>
     </div>
 </div>
-
-<script type="application/x-rx-script">
-    $(function () {
-        // Подсветка активного языка
-        try {
-            let curLang = RxTranslator.getCurrentLanguage();
-            $(".lang-toggle .lang-opt").removeClass("active");
-            $(`.lang-toggle .lang-opt[data-lang="${curLang}"]`).addClass("active");
-        } catch (e) {
-        }
-    });
-</script>

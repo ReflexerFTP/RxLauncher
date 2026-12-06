@@ -118,6 +118,12 @@
                 <input type="text" maxlength="48" data-instance-name placeholder="{{instances.namePlaceholder}}"/>
             </label>
 
+            <!-- Картинка сборки: блоки Minecraft из установленного клиента (RxBlockIcons) -->
+            <div class="inst-field block-pick-field" data-block-pick hidden>
+                <span>{{rx5.packIcon}}</span>
+                <div class="block-pick-grid" data-block-grid></div>
+            </div>
+
             <label class="inst-field">
                 <span>{{instances.version}}</span>
                 <select data-instance-version></select>

@@ -127,16 +127,18 @@ namespace RxSetup
     internal sealed class SetupForm : Form
     {
         // ---------- палитра ----------
-        private static readonly Color Bg = Color.FromArgb(10, 10, 11);
-        private static readonly Color Panel = Color.FromArgb(21, 21, 24);
-        private static readonly Color Stroke = Color.FromArgb(36, 36, 41);
-        private static readonly Color StrokeHover = Color.FromArgb(60, 60, 68);
-        private static readonly Color TextMain = Color.FromArgb(242, 242, 244);
-        private static readonly Color TextSub = Color.FromArgb(138, 138, 148);
-        private static readonly Color TextBody = Color.FromArgb(178, 178, 186);
-        private static readonly Color Accent = Color.FromArgb(229, 57, 53);
-        private static readonly Color AccentHover = Color.FromArgb(240, 78, 74);
-        private static readonly Color AccentPressed = Color.FromArgb(205, 45, 42);
+        // Палитра 5.0 — как у аватарки: тёмно-синий фон, голубой свет, белые главные кнопки
+        private static readonly Color Bg = Color.FromArgb(6, 9, 26);
+        private static readonly Color Panel = Color.FromArgb(150, 20, 26, 58);
+        private static readonly Color Stroke = Color.FromArgb(34, 44, 88);
+        private static readonly Color StrokeHover = Color.FromArgb(70, 92, 170);
+        private static readonly Color TextMain = Color.FromArgb(244, 246, 252);
+        private static readonly Color TextSub = Color.FromArgb(138, 150, 190);
+        private static readonly Color TextBody = Color.FromArgb(184, 192, 220);
+        private static readonly Color Accent = Color.FromArgb(96, 146, 255);
+        private static readonly Color AccentHover = Color.FromArgb(126, 168, 255);
+        private static readonly Color AccentPressed = Color.FromArgb(70, 120, 235);
+        private static readonly Color Danger = Color.FromArgb(232, 64, 64);
 
         private const int W = 780, H = 480, ArtW = 300;
         private const float X0 = 344, CW = 392; // колонка контента
@@ -165,7 +167,7 @@ namespace RxSetup
         private readonly System.Windows.Forms.Timer frame = new System.Windows.Forms.Timer();
         private float fade;
 
-        private Font fEyebrow, fTitle, fSub, fBody, fSmall, fButton, fBrand, fIcon, fIconSmall;
+        private Font fEyebrow, fTitle, fSub, fBody, fSmall, fButton, fBrand, fBrandBig, fIcon, fIconSmall;
 
         // ---------- режим и временная копия деинсталлятора ----------
         public static bool IsUninstallMode()
@@ -242,7 +244,7 @@ namespace RxSetup
             if (preview == "uninstalling") { screen = Screen.Uninstalling; status = T.URemoving; progressTarget = progressShown = 0.4f; }
             if (preview == "udone") screen = Screen.UDone;
 
-            frame.Interval = 15;
+            frame.Interval = 16;
             frame.Tick += delegate
             {
                 bool dirty = false;
@@ -252,7 +254,8 @@ namespace RxSetup
                     progressShown += (progressTarget - progressShown) * 0.12f;
                     dirty = true;
                 }
-                if (screen == Screen.Installing || screen == Screen.Uninstalling) dirty = true;
+                // Живой фон (волны света, искры, парящая аватарка) — перерисовка каждый кадр
+                dirty = true;
                 if (dirty) Invalidate();
             };
             frame.Start();
@@ -287,6 +290,7 @@ namespace RxSetup
             fSmall = new Font(family, 9f, FontStyle.Regular);
             fButton = new Font(semibold, 10.5f, FontStyle.Regular);
             fBrand = new Font(semibold, 10.5f, FontStyle.Regular);
+            fBrandBig = new Font(family, 17f, FontStyle.Bold);
             fIcon = new Font("Segoe MDL2 Assets", 9f, FontStyle.Regular);
             fIconSmall = new Font("Segoe MDL2 Assets", 7f, FontStyle.Regular);
         }
@@ -482,14 +486,83 @@ namespace RxSetup
             }
         }
 
+        // Фон 5.0: тёмно-синий градиент, мягкие пятна света, плывущие голубые волны (как на аватарке) и искры;
+        // слева — крупная аватарка, которая медленно парит в собственном свечении
         private void DrawArt(Graphics g)
         {
-            RectangleF panel = new RectangleF(0, 0, ArtW, H);
-            if (art != null) g.DrawImage(art, panel);
-            using (LinearGradientBrush blend = new LinearGradientBrush(new RectangleF(ArtW - 70, 0, 71, H), Color.FromArgb(0, Bg), Bg, LinearGradientMode.Horizontal))
-                g.FillRectangle(blend, ArtW - 70, 0, 71, H);
-            if (logo != null) g.DrawImage(logo, new RectangleF(24, 22, 26, 26));
-            DrawText(g, "RxLauncher", fBrand, TextMain, 58, 25);
+            float t = Environment.TickCount / 1000f;
+            using (LinearGradientBrush back = new LinearGradientBrush(new RectangleF(0, 0, W, H), Color.FromArgb(12, 17, 48), Color.FromArgb(4, 6, 20), 70f))
+                g.FillRectangle(back, 0, 0, W, H);
+            Glow(g, 150 + (float)Math.Sin(t * .4) * 20, 230, 300, Color.FromArgb(46, 90, 220), 90);
+            Glow(g, 620 + (float)Math.Cos(t * .33) * 30, 420, 260, Color.FromArgb(70, 60, 200), 60);
+            Glow(g, 560, 40, 200, Color.FromArgb(40, 110, 230), 40);
+
+            // Волны света: три изгиба, каждый — несколько слоёв от широкого мягкого к тонкому яркому
+            float[] widths = { 26f, 12f, 5f, 2f, 1f };
+            int[] alphas = { 8, 18, 40, 110, 200 };
+            for (int k = 0; k < 3; k++)
+            {
+                float ph = t * (.32f + .1f * k) + k * 1.9f;
+                float y0 = H * .72f + k * 30 + (float)Math.Sin(ph) * 12;
+                PointF p1 = new PointF(-60, y0 + 70);
+                PointF c1 = new PointF(W * .3f, y0 + (float)Math.Sin(ph + 1) * 36);
+                PointF c2 = new PointF(W * .62f, y0 - 70 + (float)Math.Cos(ph) * 34);
+                PointF p2 = new PointF(W + 60, y0 - 170 + (float)Math.Sin(ph * .7) * 24);
+                for (int i = 0; i < widths.Length; i++)
+                {
+                    int alpha = (int)(alphas[i] * (k == 0 ? 1f : k == 1 ? .55f : .3f));
+                    using (Pen pen = new Pen(Color.FromArgb(alpha, 120, 176, 255), widths[i]))
+                    {
+                        pen.StartCap = LineCap.Round;
+                        pen.EndCap = LineCap.Round;
+                        g.DrawBezier(pen, p1, c1, c2, p2);
+                    }
+                }
+            }
+
+            // Искры медленно поднимаются и мерцают
+            for (int i = 0; i < 46; i++)
+            {
+                float speed = 8 + (i % 4) * 5;
+                float x = (i * 173 % W) + (float)Math.Sin(t * .6 + i) * 6;
+                float y = H - ((t * speed + i * 61) % (H + 20));
+                int a = (int)(60 + 90 * (.5 + .5 * Math.Sin(t * 2 + i * 1.3)));
+                float r = i % 7 == 0 ? 2.2f : 1.3f;
+                using (SolidBrush dot = new SolidBrush(Color.FromArgb(a, 200, 220, 255))) g.FillEllipse(dot, x, y, r, r);
+            }
+
+            // Аватарка: свечение, лёгкая тень снизу и плавное парение
+            float bob = (float)Math.Sin(t * 1.3) * 7;
+            float size = 168;
+            RectangleF avatar = new RectangleF((ArtW - size) / 2, 112 + bob, size, size);
+            Glow(g, avatar.X + size / 2, avatar.Y + size / 2, size * .95f, Color.FromArgb(60, 110, 255), 70);
+            using (GraphicsPath shadow = new GraphicsPath())
+            {
+                RectangleF foot = new RectangleF(avatar.X + 30, 112 + size + 20, size - 60, 16);
+                shadow.AddEllipse(foot);
+                using (PathGradientBrush brush = new PathGradientBrush(shadow) { CenterColor = Color.FromArgb((int)(90 - bob * 4), 0, 0, 0), SurroundColors = new[] { Color.FromArgb(0, 0, 0, 0) } })
+                    g.FillPath(brush, shadow);
+            }
+            if (logo != null) g.DrawImage(logo, avatar);
+            SizeF brand = g.MeasureString("RxLauncher", fBrandBig);
+            DrawText(g, "RxLauncher", fBrandBig, TextMain, (ArtW - brand.Width) / 2, 318);
+            SizeF ver = g.MeasureString(version, fSmall);
+            DrawText(g, version, fSmall, TextSub, (ArtW - ver.Width) / 2, 352);
+        }
+
+        // Мягкое пятно света: радиальный градиент от цвета к прозрачному
+        private static void Glow(Graphics g, float cx, float cy, float radius, Color color, int alpha)
+        {
+            using (GraphicsPath path = new GraphicsPath())
+            {
+                path.AddEllipse(cx - radius, cy - radius, radius * 2, radius * 2);
+                using (PathGradientBrush brush = new PathGradientBrush(path))
+                {
+                    brush.CenterColor = Color.FromArgb(alpha, color);
+                    brush.SurroundColors = new[] { Color.FromArgb(0, color) };
+                    g.FillPath(brush, path);
+                }
+            }
         }
 
         private bool Busy { get { return screen == Screen.Installing || screen == Screen.Uninstalling; } }
@@ -500,7 +573,7 @@ namespace RxSetup
             RectangleF close = new RectangleF(W - 46, 12, 34, 30);
             Hit("min", min);
             if (!Busy) Hit("x", close);
-            if (hover == "min") FillRound(g, min, 8, Color.FromArgb(26, 26, 30));
+            if (hover == "min") FillRound(g, min, 8, Color.FromArgb(40, 120, 150, 255));
             if (hover == "x") FillRound(g, close, 8, Color.FromArgb(70, 229, 57, 53));
             DrawCentered(g, "", fIcon, TextSub, min);
             DrawCentered(g, "", fIcon, Busy ? Color.FromArgb(60, 60, 66) : (hover == "x" ? TextMain : TextSub), close);
@@ -509,8 +582,9 @@ namespace RxSetup
         private void DrawPrimary(Graphics g, string id, string text, RectangleF rect)
         {
             Hit(id, rect);
-            FillRound(g, rect, 13, pressed == id ? AccentPressed : (hover == id ? AccentHover : Accent));
-            DrawCentered(g, text, fButton, Color.White, rect);
+            if (hover == id) Glow(g, rect.X + rect.Width / 2, rect.Y + rect.Height / 2, rect.Width * .6f, Color.FromArgb(150, 190, 255), 40);
+            FillRound(g, rect, rect.Height / 2, pressed == id ? Color.FromArgb(214, 222, 242) : (hover == id ? Color.White : Color.FromArgb(236, 240, 250)));
+            DrawCentered(g, text, fButton, Color.FromArgb(8, 11, 28), rect);
         }
 
         private void DrawCheckbox(Graphics g, string id, bool value, string text, float y)
@@ -554,7 +628,7 @@ namespace RxSetup
             // Вкладки меню: краткий список + «Настроить»
             RectangleF tabsRow = new RectangleF(X0, 336, CW, 40);
             Hit("tabs", tabsRow);
-            FillRound(g, tabsRow, 11, hover == "tabs" ? Color.FromArgb(26, 26, 30) : Panel);
+            FillRound(g, tabsRow, 11, hover == "tabs" ? Color.FromArgb(170, 28, 36, 78) : Panel);
             DrawCentered(g, "", fIcon, TextSub, new RectangleF(tabsRow.X + 8, tabsRow.Y, 30, tabsRow.Height));
             SizeF customize = g.MeasureString(T.TabsCustomize, fSmall);
             DrawEllipsis(g, string.Format(T.TabsLabel, tabs.Count, AllTabs.Length), fBody, TextBody, new RectangleF(tabsRow.X + 38, tabsRow.Y, tabsRow.Width - 58 - customize.Width, tabsRow.Height));
@@ -580,15 +654,15 @@ namespace RxSetup
                 RectangleF tile = new RectangleF(X0 + (i % 3) * (tileW + gap), 206 + (i / 3) * (tileH + gap), tileW, tileH);
                 string id = "tab:" + tab;
                 if (!locked) Hit(id, tile);
-                Color fill = on ? Color.FromArgb(locked ? 22 : 34, 229, 57, 53) : Panel;
+                Color fill = on ? Color.FromArgb(locked ? 26 : 44, 96, 146, 255) : Panel;
                 FillRound(g, tile, 11, fill);
-                StrokeRound(g, tile, 11, on ? Color.FromArgb(locked ? 70 : 150, 229, 57, 53) : (hover == id ? StrokeHover : Stroke));
+                StrokeRound(g, tile, 11, on ? Color.FromArgb(locked ? 80 : 170, 96, 146, 255) : (hover == id ? StrokeHover : Stroke));
                 DrawText(g, T.TabNames[tab], fBody, on ? TextMain : TextSub, tile.X + 12, tile.Y + (locked ? 6 : 12));
                 if (locked) DrawText(g, T.Always, fSmall, TextSub, tile.X + 12, tile.Y + 23);
                 RectangleF mark = new RectangleF(tile.Right - 28, tile.Y + 12, 18, 18);
                 if (on)
                 {
-                    using (SolidBrush brush = new SolidBrush(locked ? Color.FromArgb(110, 229, 57, 53) : Accent)) g.FillEllipse(brush, mark);
+                    using (SolidBrush brush = new SolidBrush(locked ? Color.FromArgb(120, 96, 146, 255) : Accent)) g.FillEllipse(brush, mark);
                     DrawCentered(g, locked ? "" : "", fIconSmall, Color.White, mark);
                 }
                 else
@@ -653,7 +727,7 @@ namespace RxSetup
 
         private void DrawMessage(Graphics g, string title, string text, string kind, string primaryId, string primary, string secondaryId, string secondary)
         {
-            Color tone = kind == "ok" ? Color.FromArgb(46, 204, 113) : (kind == "error" ? Accent : Color.FromArgb(245, 166, 35));
+            Color tone = kind == "ok" ? Color.FromArgb(46, 204, 113) : (kind == "error" ? Danger : Color.FromArgb(245, 166, 35));
             RectangleF badge = new RectangleF(X0, 84, 52, 52);
             using (SolidBrush halo = new SolidBrush(Color.FromArgb(36, tone))) g.FillEllipse(halo, badge);
             string glyph = kind == "ok" ? "" : (kind == "error" ? "" : "");

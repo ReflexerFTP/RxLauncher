@@ -8,7 +8,8 @@ class RxFriendsUI {
     static avatar = (person, size = 32) => person?.avatar
         ? (/^https?:/.test(person.avatar) ? person.avatar : `${SITE_URL}${person.avatar}`)
         : RxFriendsUI.head(person?.nick, size);
-    static head = (nick, size = 32) => RxPrivacy.remoteAvatar(`https://minotar.net/helm/${encodeURIComponent(nick || "Steve")}/${size}`);
+    // Лицо скина — 8×8 пикселей: просим размер, кратный 8, и вдвое больше показанного — иначе квадраты выходят разной ширины
+    static head = (nick, size = 32) => RxPrivacy.remoteAvatar(`https://minotar.net/helm/${encodeURIComponent(nick || "Steve")}/${Math.ceil(size * 2 / 8) * 8}`);
 
     static LOADERS = {vanilla: "Vanilla", fabric: "Fabric", quilt: "Quilt", forge: "Forge", forgeOptiFine: "OptiFine", neoforge: "NeoForge"};
 
@@ -442,7 +443,7 @@ class RxFriendsUI {
         }
     };
 
-    static openRegister = () => openExternal(`${SITE_URL}/account/#register`);
+    static openRegister = () => RxFriendsUI.openAccount("register");
 
     // ---------- вход через Discord ----------
     static loginDiscord = async () => {
@@ -474,6 +475,7 @@ class RxFriendsUI {
     // ---------- окно аккаунта: вход, пароль, удаление ----------
     static MODES = {
         login: {icon: "login", submitIcon: "arrow_forward"},
+        register: {icon: "person_add", submitIcon: "arrow_forward"},
         password: {icon: "key", submitIcon: "check"},
         delete: {icon: "delete_forever", submitIcon: "delete_forever"}
     };
@@ -489,7 +491,13 @@ class RxFriendsUI {
         $modal.find("[data-account-submit]").text(texts.submit);
         $modal.find("[data-account-icon]").text(RxFriendsUI.MODES[mode].icon);
         $modal.find("[data-account-submit-icon]").text(RxFriendsUI.MODES[mode].submitIcon).removeClass("spin");
-        $modal.find("[data-account-foot], [data-account-discord-wrap]").prop("hidden", mode !== "login");
+        $modal.find("[data-account-discord-wrap]").prop("hidden", mode !== "login");
+        $modal.find("[data-account-foot]").prop("hidden", true);
+        // Вход и регистрация — две вкладки одного окна
+        $modal.find("[data-account-tabs]").prop("hidden", mode !== "login" && mode !== "register")
+            .find("button").each(function () { this.classList.toggle("on", this.dataset.accountTab === mode); });
+        $modal.find('[data-field="repeat"]').attr("placeholder", mode === "register" ? RxFriendsUI.t("account").repeatPassword : RxFriendsUI.t("account").repeat)
+            .closest(".rxa-field").find(".rxa-label").text(mode === "register" ? RxFriendsUI.t("account").repeatPassword : RxFriendsUI.t("account").repeat);
         $modal.find("[data-modes]").each(function () {
             const current = this.querySelector('[data-field="password"]') && noPassword && mode === "password";
             this.hidden = !this.dataset.modes.split(" ").includes(mode) || Boolean(current);
@@ -528,7 +536,9 @@ class RxFriendsUI {
         const fresh = field("newPassword");
         const noPassword = mode === "password" && RxAccount.user?.hasPassword === false;
 
-        if (mode === "login" && !RxAccount.NICK_REGEX.test(nick)) return RxFriendsUI.accountError(errors.badNick);
+        if ((mode === "login" || mode === "register") && !RxAccount.NICK_REGEX.test(nick)) return RxFriendsUI.accountError(errors.badNick);
+        if (mode === "register" && (password.length < 6 || password.length > 128)) return RxFriendsUI.accountError(errors.badPassword);
+        if (mode === "register" && password !== field("repeat")) return RxFriendsUI.accountError(errors.passwordsDiffer);
         if (!password && !noPassword) return RxFriendsUI.accountError(errors.badPassword);
         if (mode === "password" && (fresh.length < 6 || fresh.length > 128)) return RxFriendsUI.accountError(errors.badPassword);
         if (mode === "password" && fresh !== field("repeat")) return RxFriendsUI.accountError(errors.passwordsDiffer);
@@ -540,6 +550,9 @@ class RxFriendsUI {
             if (mode === "login") {
                 const user = await RxAccount.login(nick, password);
                 RxToasts.create(RxFriendsUI.t("loggedIn"), "login", user.nick, "success");
+            } else if (mode === "register") {
+                const user = await RxAccount.register(nick, password);
+                RxToasts.create(RxFriendsUI.t("registered"), "person_add", user.nick, "success");
             } else if (mode === "password") {
                 await RxAccount.changePassword(password, fresh);
                 RxAccount.setUser({...RxAccount.user, hasPassword: true});
@@ -600,6 +613,11 @@ class RxFriendsUI {
 
         $account.on("submit", "[data-account-form]", (event) => { event.preventDefault(); RxFriendsUI.submitAccount(); });
         $account.on("click", "[data-account-register]", () => RxFriendsUI.openRegister());
+        $account.on("click", "[data-account-tab]", function () {
+            const nick = RxFriendsUI.$account().find('[data-field="nick"]').val();
+            RxFriendsUI.setMode(this.dataset.accountTab);
+            RxFriendsUI.$account().find('[data-field="nick"]').val(nick).trigger("focus");
+        });
         $account.on("click", "[data-account-discord]", () => RxFriendsUI.loginDiscord());
         $(document).on("hideModalEvent", (event) => {
             if (event.originalEvent?.detail?.modal !== "rxAccount") return;

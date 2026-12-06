@@ -141,6 +141,9 @@ class RxStatisticsUI {
     // Понятное имя версии: «Fabric 1.21.4», у сборки — её название
     static versionName = (versionId) => {
         try {
+            // Сборку уже удалили — манифеста нет, а в статистике она осталась: показываем её id, а не «undefined»
+            const parsed = RxVersionsManager.parseVersionID(versionId);
+            if (parsed.type === "pack" && !RxPacks.getModpackManifest(parsed.name)) return `${MESSAGES.versions.pack} ${parsed.name}`;
             return RxVersionsManager.versionToDisplayName(versionId) || versionId;
         } catch (_) {
             return versionId;
