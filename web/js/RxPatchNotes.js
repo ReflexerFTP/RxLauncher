@@ -1,6 +1,66 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.0.0-redesign",
+            version: "5.0.0",
+            date: "2026-12-06T22:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "НОВОЕ", en: "NEW", pl: "NOWOŚĆ"},
+            title: {ru: "RxLauncher 5.0 — переделан с нуля", en: "RxLauncher 5.0 — rebuilt from scratch", pl: "RxLauncher 5.0 — zbudowany od nowa"},
+            summary: {
+                ru: "Новый интерфейс в стиле игровой консоли: крупная обложка сборки, живые фоны, знакомство при первом запуске, текст песни прямо на главной, трофеи, окно «Кто играет?» и полностью новые настройки, сборки, версии, консоль и друзья.",
+                en: "A new console-style interface: a big instance cover, live backgrounds, a first-run welcome, song lyrics right on the home screen, trophies, a “Who's playing?” screen and brand-new settings, instances, versions, console and friends.",
+                pl: "Nowy interfejs w stylu konsoli: duża okładka instancji, żywe tła, powitanie przy pierwszym uruchomieniu, tekst piosenki na ekranie głównym, trofea, ekran „Kto gra?” i zupełnie nowe ustawienia, instancje, wersje, konsola i znajomi."
+            },
+            changes: {
+                ru: [
+                    "Весь лаунчер переделан в стиле PlayStation 5 и Steam Deck: главная с крупной обложкой и рядом сборок, новые верхняя панель, окна и анимации.",
+                    "Знакомство при первом запуске и после обновления: выбор языка, вход или регистрация прямо в лаунчере, фон, ник (можно завести сразу несколько) и оптимизация под ваш компьютер. При каждом запуске — заставка «hello».",
+                    "Живые фоны теперь видео в высоком качестве и не тормозят; выбор фона — листанием, как в карусели.",
+                    "Текст песни на главной: строки появляются по свободному месту экрана и загораются по словам, как в Apple Music. Новый раздел настроек «Музыка» — любой шрифт с русскими и английскими буквами, размер, изгиб строк и подсветка слов.",
+                    "Остров с музыкой переехал на главную, значки Spotify, SoundCloud, YouTube Music и Яндекс Музыки стали чёткими.",
+                    "Сборки: список как у миров, порядок меняется перетаскиванием (его видит и главная), большое окно «Новая сборка» и иконка сборки из любого блока.",
+                    "Новые окна: настройки с разделами на весь экран, версии с группами «Установлены» и «Доступны», консоль, «Кто играет?» для переключения ников, люди, профиль и админка.",
+                    "Друзья: трофеи вместо плиток — кольцо прогресса, шкала часов в игре, медали за годы аккаунта и награды.",
+                    "Иконки блоков объёмные и чёткие, мелкие иконки модов больше не размываются.",
+                    "Новая аватарка лаунчера, новый 3D-значок в Discord и новый установщик.",
+                    "Исправлено: ложное «Нет связи с серверами версий» — параллельные запросы больше не отменяют друг друга.",
+                    "Исправлено: моды, перетащенные с рабочего стола или из «Загрузок», больше не считаются «не JAR-модами».",
+                    "Исправлено: белый текст на белом в «Кто может копировать мою сборку», неровные головы скинов, обрезанные кнопки и карточки при наведении."
+                ],
+                en: [
+                    "The whole launcher is redesigned in a PlayStation 5 and Steam Deck style: a home screen with a big cover and a row of instances, a new top bar, windows and animations.",
+                    "A welcome on first launch and after updating: language, sign-in or sign-up right in the launcher, background, nick (you can add several at once) and optimization for your PC. Every launch opens with a “hello” splash.",
+                    "Live backgrounds are now high-quality video without lag; backgrounds are picked by swiping through a carousel.",
+                    "Song lyrics on the home screen: lines appear in free space and light up word by word, like Apple Music. A new Music section in settings — any font with Russian and English letters, size, curved lines and word highlighting.",
+                    "The music island moved to the home screen, and the Spotify, SoundCloud, YouTube Music and Yandex Music icons are now crisp.",
+                    "Instances: a list like worlds, order changed by dragging (the home screen uses it too), a big “New instance” window and an instance icon from any block.",
+                    "New windows: full-screen settings with sections, versions grouped into Installed and Available, the console, “Who's playing?” for switching nicks, people, profile and admin.",
+                    "Friends: trophies instead of tiles — a progress ring, a playtime track, medals for account years and awards.",
+                    "Block icons are 3D and sharp, and small mod icons are no longer blurry.",
+                    "A new launcher avatar, a new 3D Discord icon and a new installer.",
+                    "Fixed: a false “No connection to version servers” — parallel requests no longer cancel each other.",
+                    "Fixed: mods dragged from the desktop or Downloads are no longer rejected as “not JAR mods”.",
+                    "Fixed: white text on white in “Who can copy my instance”, uneven skin heads, buttons and cards cut off on hover."
+                ],
+                pl: [
+                    "Cały launcher ma nowy wygląd w stylu PlayStation 5 i Steam Deck: ekran główny z dużą okładką i rzędem instancji, nowy górny pasek, okna i animacje.",
+                    "Powitanie przy pierwszym uruchomieniu i po aktualizacji: język, logowanie lub rejestracja w launcherze, tło, nick (można dodać kilka naraz) i optymalizacja pod twój komputer. Każde uruchomienie zaczyna się od ekranu „hello”.",
+                    "Żywe tła to teraz wideo w wysokiej jakości bez przycięć; tło wybiera się przewijając karuzelę.",
+                    "Tekst piosenki na ekranie głównym: wersy pojawiają się w wolnym miejscu i zapalają słowo po słowie, jak w Apple Music. Nowa sekcja ustawień „Muzyka” — dowolna czcionka z literami rosyjskimi i angielskimi, rozmiar, wygięcie wersów i podświetlanie słów.",
+                    "Wyspa z muzyką przeniosła się na ekran główny, a ikony Spotify, SoundCloud, YouTube Music i Yandex Music są teraz ostre.",
+                    "Instancje: lista jak przy światach, kolejność zmieniana przeciąganiem (używa jej też ekran główny), duże okno „Nowa instancja” i ikona instancji z dowolnego bloku.",
+                    "Nowe okna: ustawienia z sekcjami na cały ekran, wersje w grupach „Zainstalowane” i „Dostępne”, konsola, „Kto gra?” do przełączania nicków, ludzie, profil i panel admina.",
+                    "Znajomi: trofea zamiast kafelków — pierścień postępu, oś czasu gry, medale za lata konta i nagrody.",
+                    "Ikony bloków są trójwymiarowe i ostre, a małe ikony modów nie są już rozmyte.",
+                    "Nowy awatar launchera, nowa ikona 3D w Discordzie i nowy instalator.",
+                    "Poprawiono: fałszywe „Brak połączenia z serwerami wersji” — równoległe zapytania już się nie anulują.",
+                    "Poprawiono: mody przeciągnięte z pulpitu lub z „Pobranych” nie są już odrzucane jako „nie mody JAR”.",
+                    "Poprawiono: biały tekst na białym w „Kto może kopiować moją instancję”, nierówne głowy skinów, przycięte przyciski i karty po najechaniu."
+                ]
+            }
+        },
+        {
             id: "4.11.0-instances",
             version: "4.11.0",
             date: "2026-12-02T12:00:00+03:00",

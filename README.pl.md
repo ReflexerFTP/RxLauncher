@@ -1,56 +1,87 @@
-# RxLauncher
+<div align="center">
+
+<img src=".github/logo.png" width="112" alt="RxLauncher">
+
+# RxLauncher 5.0
+
+**Darmowy launcher Minecrafta z otwartym kodem — w stylu konsoli do gier**
+
+[![Wydanie](https://img.shields.io/github/v/release/ReflexerFTP/RxLauncher?label=wydanie&color=8ea6ff&style=flat-square)](https://github.com/ReflexerFTP/RxLauncher/releases/latest)
+[![Pobrania](https://img.shields.io/github/downloads/ReflexerFTP/RxLauncher/total?label=pobrania&color=8ea6ff&style=flat-square)](https://github.com/ReflexerFTP/RxLauncher/releases)
+[![Licencja](https://img.shields.io/github/license/ReflexerFTP/RxLauncher?label=licencja&color=8ea6ff&style=flat-square)](LICENSE)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-8ea6ff?style=flat-square)
 
 [Русский](README.md) · **Polski**
 
-Darmowy launcher Minecrafta z otwartym kodem źródłowym. Dowolne wersje gry, gotowe paczki jednym kliknięciem, mody bez szukania po stronach, sprawdzanie modów pod kątem stealerów, czat i gra ze znajomymi, a nawet Minecraft w Rust (Horizon).
+[**Pobierz dla Windows**](https://github.com/ReflexerFTP/RxLauncher/releases/latest) · [Strona](https://rxlauncher.xyz/pl/) · [Discord](https://discord.gg/eDF6cUmAfN) · [Telegram](https://t.me/rxlauncher)
 
-![Ekran główny RxLauncher](.github/home.webp)
+</div>
 
-## Pobierz
+![Ekran główny RxLauncher 5.0](.github/home.webp)
 
-- **[RxLauncher dla Windows — najnowsze wydanie](https://github.com/ReflexerFTP/RxLauncher/releases/latest)** (instalator `RxLauncher Setup …exe`, ~10 MB, Windows 10 i 11)
-- [Strona launchera](https://rxlauncher.xyz/pl/) · [Konto, znajomi i peleryny](https://rxlauncher.xyz/account/) · [Serwery](https://rxlauncher.xyz/servers/) · [Skiny](https://rxlauncher.xyz/skins/)
-- Jeśli GitHub się nie otwiera — [mirror na stronie](https://rxlauncher.xyz/pl/#download)
-- [Discord](https://discord.gg/eDF6cUmAfN) · [Telegram](https://t.me/rxlauncher)
+## Co nowego w 5.0
 
-Potem launcher aktualizuje się sam: pokazuje, co nowego, pobiera aktualizację w tle (ze wznawianiem po zerwaniu połączenia) i instaluje ją po ponownym uruchomieniu. Każda aktualizacja jest podpisana kluczem RxLauncher — podrobionej launcher nie zainstaluje.
+Launcher zbudowany od nowa — każdy ekran i każdy przycisk.
 
-## Możliwości
-
-- **Dowolne wersje Minecrafta**: wydania, snapshoty, beta i alfa; Fabric, Forge, NeoForge, Quilt i Forge z OptiFine; własne wersje.
-- **Mirrory pobierania**: serwery Mojang, mirror RxLauncher i BMCLAPI. „Auto” sam je sprawdza i wybiera najszybszy działający — gra pobiera się nawet tam, gdzie Mojang jest zablokowany.
-- **Horizon** — Minecraft 26.3 przepisany w Rust: włącza się w ustawieniach, klient, pliki gry i Java 25 instalują się same, wersja jest sprawdzana podpisem projektu.
-- **Katalog Modrinth**: paczki, mody, paczki zasobów, shadery i paczki danych. Mod instaluje się razem z zależnościami, paczka — w całości, jednym przyciskiem. Aktualizacje modów są sprawdzane same.
-- **Ochrona przed stealerami**: mody są sprawdzane jeszcze przed instalacją i przed każdym uruchomieniem — webhooki i boty Discorda, boty Telegrama, kradzież tokenów, haseł i sesji. Pliki zgodne z Modrinth mają znaczek „Zweryfikowano przez Modrinth”.
-- **Paczki**: osobne gry z własnymi modami, światami, ustawieniami i pamięcią. Import z Prism Launcher, MultiMC, PolyMC, CurseForge, TLauncher i Legacy Launcher.
-- **Platformy**: paczki FTB, Technic i CurseForge (dla CurseForge — własny darmowy klucz API) instalują się prosto z sekcji „Paczki”; import `.mrpack` i `.zip` z CurseForge.
-- **Ustawienia instancji jak u profesjonalistów**: własna Java (wersja lub własny `java.exe`), własne argumenty i zmienne środowiskowe, polecenia przed uruchomieniem i po wyjściu z gry, szablony i klonowanie „wszystko / bez światów / tylko mody”.
-- **Aktualizacje modów pod kontrolą**: kłódka na modzie blokuje jego aktualizację, a każdą aktualizację modów lub paczki można cofnąć jednym przyciskiem.
-- **Światy i kopie**: wyszukiwanie we wszystkich światach, eksport do `.zip`, kopiowanie między paczkami, usuwanie z kopią, import i wybór liczby autokopii.
-- **Logi na mclo.gs i diagnostyka**: link do logu jednym kliknięciem (tokeny i hasła są usuwane) i raport o systemie, Javie, modach i awariach.
-- **Znajomi, czat i profil**: kto gdzie gra, „Dołącz do znajomego”, „Zaproś na serwer”, krótki czat (wiadomości znikają po 6 godzinach, adres serwera staje się kartą „Graj”), wysyłanie paczek i modów. Profil z awatarem, banerem i osiągnięciami.
-- **Kopie na stronie (Player+)**: konfiguracje, mody i paczki zasobów — zapis i przywracanie jednym przyciskiem.
-- **Własne peleryny**: rysowane lub wgrywane na stronie, widzą je wszyscy gracze RxLauncher na dowolnych serwerach — w grze nic nie trzeba instalować (vanilla, Fabric, Forge, NeoForge).
-- **Grajmy razem**: kod paczki i zaproszenie na serwer, eksport do `.mrpack`.
-- **Analiza awarii**: przyczyna prostymi słowami, winny mod ze śladu błędu i przycisk „Wyłącz i uruchom ponownie”.
-- **Kilka klientów naraz** i konsola z logiem każdego klienta; oszczędzanie pamięci dla kolejnego klienta. Launcher nie przycina podczas ładowania gry, nawet z paczkami na setki modów.
-- **Tryb offline**: bez internetu uruchamia się wszystko, co już pobrano.
-- **Ochrona kont**: ochrona historii poleceń (hasła `/login` nie zostają w plikach gry), historia logowań do konta RxLauncher na stronie.
-- **Kopie światów, statystyki, zrzuty ekranu, Discord Rich Presence z rolą**, wyspa z muzyką (Spotify, SoundCloud, YouTube Music, Yandex Music) z tekstem piosenki, menu w zasobniku, skróty klawiszowe, język rosyjski, angielski i polski oraz szerokie ustawienia wyglądu.
+- **Jak na konsoli.** Ekran główny z dużą okładką instancji i rzędem instancji, żywe tła w jakości wideo, płynne animacje w stylu PlayStation 5 i Steam Deck.
+- **Powitanie przy pierwszym uruchomieniu** — język, logowanie lub rejestracja w launcherze, tło, nick (można dodać kilka naraz) i optymalizacja pod twój komputer.
+- **Tekst piosenki na ekranie głównym.** Gra Spotify, SoundCloud, YouTube Music lub Yandex Music — wersy pojawiają się w wolnym miejscu ekranu i zapalają słowo po słowie. Czcionka, rozmiar i animacja — w ustawieniach „Muzyka”.
+- **Instancje** — kolejność przeciąganiem, duże okno tworzenia i ikona z dowolnego bloku Minecrafta.
+- **Trofea, „Kto gra?”, nowe ustawienia, wersje, konsola i znajomi.**
 
 | | |
 |---|---|
-| ![Mody i sprawdzanie stealerów](.github/mods.webp) | ![Znajomi i profil](.github/friends.webp) |
-| ![Katalog paczek](.github/catalog.webp) | ![Statystyki](.github/statistics.webp) |
+| ![Tekst piosenki na ekranie głównym](.github/lyrics.webp) | ![Powitanie: wybór języka](.github/onboarding.webp) |
+| ![Ikona instancji z bloków](.github/create.webp) | ![Ustawienia](.github/settings.webp) |
 
-## Jak to działa
+## Dlaczego RxLauncher
 
-RxLauncher 4 jest napisany w [Tauri 2](https://tauri.app): rdzeń w **Rust** (uruchamianie gry, pobieranie, Java i loadery, archiwa, sprawdzanie modów, szyfrowanie danych), interfejs — HTML/CSS/JS w systemowym WebView2. Dlatego instalator jest kilka razy mniejszy, a launcher szybszy i lżejszy niż poprzednia wersja na Electronie.
+| | Zwykle w launcherach | W RxLauncherze |
+|---|---|---|
+| **Mody** | Szukasz po stronach i pobierasz ręcznie | Katalog Modrinth w środku, zależności instalują się same |
+| **Instancje** | Kopiujesz pliki według poradnika z forum | Gotowa paczka instaluje się jednym przyciskiem |
+| **Java** | Pobierasz i konfigurujesz sam | Właściwa Java dobiera się i instaluje sama |
+| **Bezpieczeństwo** | Dowiadujesz się, gdy konto już skradziono | Każdy mod jest sprawdzany pod kątem stealerów przed uruchomieniem |
+| **Gra ze znajomymi** | Długo tłumaczysz, jakie mody zainstalować | Jeden kod — i znajomy ma tę samą instancję |
+| **Awarie** | Szukasz błędu w logu na tysiąc linii | Zrozumiała przyczyna i przycisk „Napraw” |
+| **Cena** | Reklamy, subskrypcje i płatne funkcje | Za darmo, bez reklam, otwarty kod |
+| **Rozmiar** | Ciężki klient | Instalator ~10 MB, rdzeń w Rust |
 
-- `src-tauri/` — rdzeń w Rust
-- `web/` — interfejs (tłumaczenia w `web/languages/`)
-- `tauri/` — budowanie interfejsu, warstwa API dla interfejsu, podpisywanie aktualizacji, instalator
-- `resources/installer/` — instalator i okno odinstalowania (C#)
+## Możliwości
+
+- **Dowolne wersje Minecrafta** — wydania, snapshoty, beta i alfa; Fabric, Forge, NeoForge, Quilt i Forge z OptiFine; własne wersje.
+- **Horizon** — Minecraft 26.3 przepisany w Rust: włącza się w ustawieniach, wszystko instaluje się samo.
+- **Katalog Modrinth** — paczki, mody, paczki zasobów, shadery i datapacki; mod instaluje się z zależnościami, aktualizacje sprawdzają się same.
+- **Platformy** — paczki FTB, Technic i CurseForge prosto z sekcji „Instancje”; import `.mrpack` i `.zip`, a także z Prism, MultiMC, CurseForge, TLauncher i Legacy Launcher.
+- **Instancje jak u profesjonalistów** — własna Java i argumenty, polecenia przed uruchomieniem i po wyjściu, szablony, kłódka na modach i cofanie każdej aktualizacji.
+- **Ochrona przed stealerami** — mody są sprawdzane przed instalacją i przed każdym uruchomieniem (webhooki, boty, kradzież tokenów i haseł); ochrona historii poleceń.
+- **Mirrory pobierania** — Mojang, mirror RxLaunchera i BMCLAPI, „Auto” wybiera najszybszy.
+- **Znajomi** — kto gdzie gra, „Dołącz do znajomego”, czat, wysyłanie instancji i modów, profil z trofeami, własne peleryny widoczne dla wszystkich graczy RxLaunchera.
+- **Światy i kopie, statystyki, zrzuty ekranu, analiza awarii, logi na mclo.gs, kilka klientów naraz.**
+- **Discord Rich Presence**, menu w zasobniku, skróty klawiszowe, język rosyjski, angielski i polski.
+
+| | |
+|---|---|
+| ![Instancje](.github/instances.webp) | ![Katalog Modrinth](.github/catalog.webp) |
+| ![Znajomi i trofea](.github/friends.webp) | ![Wersje](.github/versions.webp) |
+| ![Mody i sprawdzanie stealerów](.github/mods.webp) | ![Statystyki](.github/statistics.webp) |
+
+## Pobierz
+
+- **[RxLauncher dla Windows — najnowsze wydanie](https://github.com/ReflexerFTP/RxLauncher/releases/latest)** — instalator `RxLauncher Setup …exe`, ~10 MB, Windows 10 i 11.
+- Jeśli GitHub się nie otwiera — [mirror na stronie](https://rxlauncher.xyz/pl/#download).
+- Dalej launcher aktualizuje się sam: pobiera aktualizację w tle ze wznawianiem i instaluje po restarcie. Każda aktualizacja jest podpisana kluczem RxLaunchera — fałszywej launcher nie zainstaluje.
+
+## Jak działa
+
+Launcher jest napisany w [Tauri 2](https://tauri.app): rdzeń w **Rust** (uruchamianie gry, pobieranie, Java i loadery, archiwa, sprawdzanie modów, szyfrowanie), interfejs — HTML/CSS/JS w systemowym WebView2.
+
+```
+src-tauri/            rdzeń w Rust
+web/                  interfejs (5.0 — Rx5*.js i css/rx5*.css, tłumaczenia w web/languages/)
+tauri/                budowanie interfejsu, warstwa API, podpisywanie aktualizacji
+resources/installer/  instalator (C#)
+```
 
 ## Budowanie ze źródeł
 
@@ -64,18 +95,18 @@ node tauri/build-ui.cjs
 node node_modules/@tauri-apps/cli/tauri.js build
 ```
 
-Testy: `node tests/run.cjs` (interfejs i moduły) oraz `cargo test --manifest-path src-tauri/Cargo.toml` (rdzeń). Wydania są budowane w GitHub Actions (`.github/workflows/tauri.yml`). Rozwój toczy się w gałęzi `tauri`, `main` powtarza ją po każdym wydaniu.
+Testy: `node tests/run.cjs` (interfejs i moduły) oraz `cargo test --manifest-path src-tauri/Cargo.toml` (rdzeń). Wydania budują się w GitHub Actions. Rozwój odbywa się w gałęzi `tauri`, a `main` powtarza ją po każdym wydaniu.
 
 ## Bezpieczeństwo i prywatność
 
-- Tokeny kont są szyfrowane środkami Windows (DPAPI + AES-GCM), historia poleceń z hasłami między sesjami jest przechowywana w zaszyfrowanym magazynie.
-- Interfejs launchera widzi tylko foldery launchera i gry oraz to, co sam wybierzesz w oknie Windows lub przeciągniesz; reszta dysku jest dla niego zamknięta.
-- Sieć dla modów i paczek — tylko HTTPS, bez odwołań do sieci lokalnej; archiwa są sprawdzane pod kątem niebezpiecznych ścieżek i dowiązań; pliki są porównywane po hashach.
-- Statystyki gry zostają na twoim komputerze. Konto RxLauncher (znajomi, czat) — opcjonalne.
+- Tokeny kont są szyfrowane mechanizmami Windows (DPAPI + AES-GCM).
+- Interfejs widzi tylko foldery launchera i gry oraz to, co sam wybierzesz lub przeciągniesz do okna; reszta dysku jest dla niego zamknięta.
+- Pobieranie tylko przez HTTPS, archiwa są sprawdzane pod kątem niebezpiecznych ścieżek, pliki porównywane po hashach.
+- Statystyki gry zostają na twoim komputerze. Konto RxLauncher — opcjonalne.
 - Znalazłeś lukę — napisz w [Issues](https://github.com/ReflexerFTP/RxLauncher/issues) lub na Discordzie.
 
 ## Licencja
 
-Projekt jest rozpowszechniany na licencji GPL-3.0. Szczegóły — w pliku [LICENSE](LICENSE).
+GPL-3.0 — szczegóły w pliku [LICENSE](LICENSE).
 
-RxLauncher nie jest oficjalnym produktem Minecraft i nie jest powiązany z Mojang ani Microsoft.
+RxLauncher nie jest oficjalnym produktem Minecrafta i nie jest powiązany z Mojang ani Microsoft.

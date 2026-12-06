@@ -1,6 +1,6 @@
 {
   "name": "rxclient",
-  "version": "4.11.0",
+  "version": "5.0.0",
   "private": true,
   "description": "Minecraft-лаунчер. Быстрый. Индивидуальный. Твой",
   "scripts": {

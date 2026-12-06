@@ -49,3 +49,4 @@ tauri/.deps/
 
 # Заметки о версиях для сайта (tauri/export-patchnotes.cjs)
 /patchnotes.json
+resources/logo/rpc3d-v5/encoding-report.json
