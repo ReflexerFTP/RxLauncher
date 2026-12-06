@@ -2021,6 +2021,7 @@
         "tryingText": "Yours comes back in 30 seconds"
       },
       "bg": {
+        "art": "Pack artwork",
         "waves": "Waves",
         "particles": "Particles",
         "nebula": "Nebula",

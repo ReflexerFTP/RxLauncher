@@ -7,7 +7,9 @@ class RxBackdrop {
         galaxy: [9, true], gold: [10, true], synth: [11, true], holo: [12, true], portal: [13, true], prism: [14, true]
     };
     static CONFIG_KEY = "backdrop5";
-    static DEFAULT = "waves";
+    // По умолчанию — обложка выбранной сборки, как обложка игры за интерфейсом PS5
+    static ART = "art";
+    static DEFAULT = "art";
     // Картинки из 4.x: обои 1–8 и своя
     static IMAGES = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
@@ -194,7 +196,7 @@ void main(){
 
     static current = () => {
         const saved = String(RxConfig.read(RxBackdrop.CONFIG_KEY, RxBackdrop.DEFAULT) || RxBackdrop.DEFAULT);
-        if (saved === "image:custom" || RxBackdrop.IMAGES.includes(saved.slice(6)) && saved.startsWith("image:")) return saved;
+        if (saved === RxBackdrop.ART || saved === "image:custom" || RxBackdrop.IMAGES.includes(saved.slice(6)) && saved.startsWith("image:")) return saved;
         if (!RxBackdrop.PRESETS[saved] || (RxBackdrop.isPremium(saved) && !RxBackdrop.hasPlus())) return RxBackdrop.DEFAULT;
         return saved;
     };
@@ -204,6 +206,58 @@ void main(){
         || RxConfig.read("lowEndMode", false) === true
         || Rx5.animLevel() === "off"
         || RxStarter.isRunning();
+
+    // ---------- обложка сборки: официальный арт обновления Minecraft под версию игры ----------
+    static artEl = null;
+    static artUrl = "";
+
+    // Номер игры выбранной версии или сборки: «1.21.4», «1.16.5», «26.3»
+    static gameNumber = (id = null) => {
+        const versionId = id || RxVersionsManager.getActiveVersion();
+        if (!versionId || versionId === "none") return "1.21";
+        try {
+            const parsed = RxVersionsManager.parseVersionID(versionId);
+            if (parsed.type === "pack") return String(RxPacks.getModpackManifest(parsed.name)?.baseVersion?.number || "1.21");
+            return String(parsed.name || "1.21");
+        } catch (_) {
+            return "1.21";
+        }
+    };
+
+    static artFor = (id = null) => {
+        const match = RxBackdrop.gameNumber(id).match(/^(\d+)\.(\d+)(?:\.(\d+))?/);
+        const wall = (n) => `assets/backgrounds/${n}.${n >= 6 ? "jpg" : "webp"}`;
+        if (!match) return RxVersionArtwork.RELEASES["1.21"].image;
+        const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3] || 0)];
+        // 26.x и 1.21.6+ — «Небесные выси», 1.21.5 — «Весна», 1.21.4 — «Бледный сад»
+        if (major !== 1) return wall(2);
+        if (minor === 21) return patch >= 6 ? wall(2) : patch === 5 ? wall(3) : patch === 4 ? wall(8) : RxVersionArtwork.RELEASES["1.21"].image;
+        if (minor > 21) return wall(2);
+        if (RxVersionArtwork.RELEASES[`1.${minor}`]) return RxVersionArtwork.RELEASES[`1.${minor}`].image;
+        return wall(({13: 5, 15: 4, 16: 7, 17: 6})[minor] || 1);
+    };
+
+    // Плавно сменить обложку: новая проявляется поверх старой, когда картинка уже декодирована
+    static setArt = (url) => {
+        if (!RxBackdrop.artEl || !url || url === RxBackdrop.artUrl) return;
+        RxBackdrop.artUrl = url;
+        const [first, second] = RxBackdrop.artEl.children;
+        const next = first.classList.contains("on") ? second : first;
+        const prev = next === first ? second : first;
+        const image = new Image();
+        image.src = url;
+        image.decode().catch(() => {}).then(() => {
+            if (RxBackdrop.artUrl !== url) return;
+            next.style.backgroundImage = `url('${url}')`;
+            next.classList.add("on");
+            prev.classList.remove("on");
+        });
+    };
+
+    // Выбрали другую сборку или версию — обложка следует за ней
+    static art = (id = null) => {
+        if (RxBackdrop.key === RxBackdrop.ART) RxBackdrop.setArt(RxBackdrop.artFor(id));
+    };
 
     // ---------- видео: сцена записывается один раз и крутится по кругу ----------
     // Видео H.264 декодирует видеокарта: плавные 30 кадров в полном разрешении за ~10% одного ядра
@@ -318,7 +372,7 @@ void main(){
 
     // Есть видео — играем его; нет — показываем кадры и записываем видео в фоне
     static ensureVideo = async (key) => {
-        if (RxBackdrop.trialKey === key || key.startsWith("image:") || !RxBackdrop.video) return;
+        if (RxBackdrop.trialKey === key || key.startsWith("image:") || key === RxBackdrop.ART || !RxBackdrop.video) return;
         if (RxBackdrop.playVideo(key)) return;
         if (await RxBackdrop.recordVideo(key) && RxBackdrop.key === key) RxBackdrop.playVideo(key);
     };
@@ -360,7 +414,7 @@ void main(){
             else if (!still && video.paused) video.play().catch(() => {});
             return;
         }
-        if (still || RxBackdrop.key.startsWith("image:")) return;
+        if (still || RxBackdrop.key.startsWith("image:") || RxBackdrop.key === RxBackdrop.ART) return;
         if (performance.now() - RxBackdrop.lastPaint < RxBackdrop.PERIOD - 50) return;
         RxBackdrop.sceneTime += RxBackdrop.PERIOD / 1000;
         RxBackdrop.paint();
@@ -371,6 +425,13 @@ void main(){
     // Показать фон, не сохраняя (примерка)
     static show = (key) => {
         RxBackdrop.key = key;
+        document.body.classList.toggle("rx5-bg-art", key === RxBackdrop.ART);
+        if (key === RxBackdrop.ART) {
+            RxBackdrop.stopVideo();
+            document.body.classList.remove("rx5-bg-image");
+            RxBackdrop.setArt(RxBackdrop.artFor());
+            return true;
+        }
         if (key.startsWith("image:")) {
             RxBackdrop.stopVideo();
             if (!RxThemes.changeWallpaper(key.slice(6))) return key === RxBackdrop.DEFAULT ? false : RxBackdrop.show(RxBackdrop.DEFAULT);
@@ -388,7 +449,7 @@ void main(){
 
     static set = (key) => {
         const isImage = key === "image:custom" || (key.startsWith("image:") && RxBackdrop.IMAGES.includes(key.slice(6)));
-        if (!isImage && !RxBackdrop.PRESETS[key]) return false;
+        if (!isImage && !RxBackdrop.PRESETS[key] && key !== RxBackdrop.ART) return false;
         if (RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus()) return false;
         RxBackdrop.endTrial(false);
         RxConfig.write(RxBackdrop.CONFIG_KEY, key);
@@ -426,6 +487,7 @@ void main(){
 
     // Миниатюра для карточек выбора фона
     static thumb = (key, time = 30) => {
+        if (key === RxBackdrop.ART) return RxBackdrop.artFor();
         if (key === "image:custom") {
             const file = RxConfig.read("customWallpaperPath", "");
             return typeof file === "string" && file && fs.existsSync(file) ? pathToFileURL(file).href : "";
@@ -453,6 +515,10 @@ void main(){
         Object.assign(RxBackdrop.video, {muted: true, loop: true, playsInline: true, preload: "auto"});
         RxBackdrop.video.setAttribute("aria-hidden", "true");
         holder.after(RxBackdrop.video);
+        RxBackdrop.artEl = document.createElement("div");
+        RxBackdrop.artEl.id = "rx5Art";
+        RxBackdrop.artEl.innerHTML = "<i></i><i></i>";
+        RxBackdrop.video.after(RxBackdrop.artEl);
         try {
             RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
             RxBackdrop.thumbCanvas = document.createElement("canvas");

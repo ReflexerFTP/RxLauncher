@@ -174,8 +174,9 @@ class Rx5 {
         const active = document.querySelector(".rx5-nav a.on");
         const line = document.querySelector(".rx5-navline");
         if (!active || !line) return;
-        line.style.left = `${active.offsetLeft}px`;
-        line.style.width = `${active.offsetWidth}px`;
+        // Короткая черта по центру активного раздела
+        line.style.left = `${active.offsetLeft + active.offsetWidth / 2 - 9}px`;
+        line.style.width = "18px";
     };
 
     // ---------- всплывающие меню ----------
@@ -464,6 +465,7 @@ class Rx5 {
             if (item.time > 0) meta.push(`<span><b>${Rx5.esc(Rx5.hours(item.time))}</b> ${Rx5.esc(Rx5.t("home.inGame"))}</span>`);
             $hero.find("[data-rx5-meta]").html(meta.join(""));
         }
+        RxBackdrop.art(item?.id);
         // Кнопка версии показывает номер игры, а не название сборки (оно и так крупно сверху)
         const $select = $("#versionSelect");
         if (!$select.find(".rx5-vtext").length) $select.prepend(`<span class="material-symbols-outlined rx5-vicon">deployed_code</span><span class="rx5-vtext"></span>`);
@@ -699,7 +701,7 @@ class Rx5 {
     };
 
     // Карточки фонов: мини-сетка в центре управления, большие — в первом запуске и в настройках
-    static bgKeys = () => [...Object.keys(RxBackdrop.PRESETS), "image:custom"];
+    static bgKeys = () => [RxBackdrop.ART, ...Object.keys(RxBackdrop.PRESETS), "image:custom"];
 
     static renderBgPickers = () => {
         const current = RxBackdrop.trialKey || RxBackdrop.current();
