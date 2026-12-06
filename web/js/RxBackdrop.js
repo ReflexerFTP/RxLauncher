@@ -622,6 +622,26 @@ void main(){
         return url;
     };
 
+    // Крупная картинка сцены для карусели выбора фона (маленькая 320×200 там пикселится)
+    static bigThumbs = new Map();
+    static bigDraw = null;
+    static bigCanvas = null;
+    static bigThumb = (key) => {
+        if (key === RxBackdrop.ART || key.startsWith("image:")) return RxBackdrop.thumb(key);
+        if (RxBackdrop.bigThumbs.has(key)) return RxBackdrop.bigThumbs.get(key);
+        if (!RxBackdrop.bigDraw) {
+            RxBackdrop.bigCanvas = document.createElement("canvas");
+            RxBackdrop.bigCanvas.width = 1120;
+            RxBackdrop.bigCanvas.height = 630;
+            RxBackdrop.bigDraw = RxBackdrop.renderer(RxBackdrop.bigCanvas, true);
+            if (!RxBackdrop.bigDraw) return RxBackdrop.thumb(key);
+        }
+        RxBackdrop.bigDraw(RxBackdrop.PRESETS[key][0], 30);
+        const url = RxBackdrop.bigCanvas.toDataURL("image/jpeg", .92);
+        RxBackdrop.bigThumbs.set(key, url);
+        return url;
+    };
+
     static init = () => {
         RxBackdrop.canvas = document.getElementById("rx5Backdrop");
         if (!RxBackdrop.canvas) return;

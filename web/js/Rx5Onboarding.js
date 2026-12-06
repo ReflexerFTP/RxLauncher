@@ -106,15 +106,27 @@ Rx5.Onboarding = class {
         Rx5.Onboarding.go(step, true);
         if (step === 0) setTimeout(() => Rx5.sfx.hello(), 500);
         if (step === 0) Rx5.Onboarding.helloCycle();
-        if (step === 0) Rx5.Onboarding.renderLanguages();
+        if (step === 0) {
+            Rx5.Onboarding.renderLanguages();
+            // Вернулись после смены языка — сразу шаг выбора языка, без повторного «hello»
+            const resume = RxConfig.read("onboarding5Resume", "") === "lang";
+            if (resume) RxConfig.write("onboarding5Resume", "");
+            Rx5.Onboarding.langPhase(resume);
+        }
+    };
+
+    static langPhase = (on) => {
+        Rx5.Onboarding.$().find('.rx5-ob[data-ob="0"]').toggleClass("lang", Boolean(on));
+        if (on) Rx5.Onboarding.renderLanguages();
     };
 
     // Языки на первом экране: выбор перезагружает лаунчер уже на нём, знакомство начинается заново
     static renderLanguages = () => {
         const current = RxTranslator.getCurrentLanguage();
         const list = Object.values(RxTranslator.getAvailableLanguagesDetails());
-        $("[data-rx5-langs]").html(list.map(lang => `<button type="button" class="${lang.id === current ? "on" : ""}" data-rx5-lang="${Rx5.esc(lang.id)}">
-            <img src="assets/flags/${Rx5.esc(lang.id)}.svg" alt=""/><span>${Rx5.esc(lang.displayName)}</span></button>`).join(""));
+        $("[data-rx5-langs]").html(list.map((lang, index) => `<button type="button" class="${lang.id === current ? "on" : ""}" data-rx5-lang="${Rx5.esc(lang.id)}" style="animation-delay:${120 + index * 90}ms">
+            <span class="rx5-lang-circle"><img src="assets/flags/${Rx5.esc(lang.id)}.svg" alt=""/><i class="material-symbols-outlined">check</i></span>
+            <b>${Rx5.esc(lang.displayName)}</b><small>${Rx5.esc(lang.displayNameEnglish)}</small></button>`).join(""));
     };
 
     // «hello» на разных языках: слово дописывается, держится, растворяется вверх — и следующее
@@ -195,7 +207,7 @@ Rx5.Onboarding = class {
         const at = (offset) => keys[(Rx5.Onboarding.carIndex + offset + keys.length) % keys.length];
         const locked = (key) => RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus();
         const card = (key, cls) => {
-            const thumb = RxBackdrop.thumb(key);
+            const thumb = RxBackdrop.bigThumb(key);
             const own = key === "image:custom" && !thumb;
             return `<div class="rx5-car-card ${cls}${locked(key) ? " plus" : ""}${own ? " own" : ""}" data-car-key="${Rx5.esc(key)}" style="${thumb ? `background-image:url('${Rx5.esc(thumb)}')` : ""}">
                 ${own ? `<span class="material-symbols-outlined">add_photo_alternate</span>` : ""}
@@ -412,8 +424,10 @@ Rx5.Onboarding = class {
         $(document).on("click", "[data-rx5-lang]", function () {
             if (this.classList.contains("on")) return;
             Rx5.sfx.ok();
+            if (document.body.classList.contains("rx5-onboarding")) RxConfig.write("onboarding5Resume", "lang");
             RxTranslator.setCurrentLanguage(this.dataset.rx5Lang);
         });
+        $(document).on("click", "[data-rx5-lang-open]", () => { Rx5.sfx.swipe(); Rx5.Onboarding.langPhase(true); });
         $(document).on("click", "[data-car-step]", function () { Rx5.Onboarding.carStep(Number(this.dataset.carStep)); });
         $(document).on("click", "[data-car-dot]", function () { Rx5.Onboarding.carStep(0, Number(this.dataset.carDot)); });
         $(document).on("click", "[data-rx5-bgcar] .rx5-car-card.prev", () => Rx5.Onboarding.carStep(-1));
@@ -436,7 +450,10 @@ Rx5.Onboarding = class {
         window.addEventListener("keydown", (event) => {
             if (!document.body.classList.contains("rx5-onboarding")) return;
             if (event.key === "Escape" && Rx5.Onboarding.single && !RxModals.shownOverlays().length) { event.stopPropagation(); Rx5.Onboarding.finish(null); }
-            if (event.key === "Enter" && Rx5.Onboarding.step === 0 && !Rx5.Onboarding.single) Rx5.Onboarding.go(1);
+            if (event.key === "Enter" && Rx5.Onboarding.step === 0 && !Rx5.Onboarding.single) {
+                if (Rx5.Onboarding.$().find('.rx5-ob[data-ob="0"]').hasClass("lang")) Rx5.Onboarding.go(1);
+                else Rx5.Onboarding.langPhase(true);
+            }
             if (Rx5.Onboarding.step === 2 && (event.key === "ArrowLeft" || event.key === "ArrowRight") && !$(event.target).is("input, textarea")) {
                 event.preventDefault();
                 Rx5.Onboarding.carStep(event.key === "ArrowLeft" ? -1 : 1);

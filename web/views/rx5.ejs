@@ -132,9 +132,14 @@
         <div class="rx5-hello-dust" aria-hidden="true"><i></i><i></i></div>
         <div class="rx5-hello" data-rx5-hello>hello</div>
         <p class="rx5-hsub"><span>{{rx5.onb.welcome}}</span></p>
-        <button class="rx5-pill big" data-ob-next="1"><span>{{rx5.onb.start}}</span><span class="material-symbols-outlined">chevron_right</span></button>
-        <!-- Язык выбирается сразу, на первом экране -->
-        <div class="rx5-langs" data-rx5-langs></div>
+        <button class="rx5-pill big" data-rx5-lang-open><span>{{rx5.onb.start}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+        <!-- После «Начать» — выбор языка: три больших круга с флагами -->
+        <div class="rx5-langstep" data-rx5-langstep>
+            <h1><span>{{rx5.onb.langTitle}}</span></h1>
+            <p class="rx5-sub"><span>{{rx5.onb.langText}}</span></p>
+            <div class="rx5-langs" data-rx5-langs></div>
+            <button class="rx5-pill" data-ob-next="1"><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
+        </div>
     </div>
 
     <div class="rx5-ob" data-ob="1"><div class="rx5-obx">

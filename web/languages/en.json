@@ -2144,7 +2144,9 @@
         "accTabLogin": "Log in",
         "accTabRegister": "Sign up",
         "accDiffer": "Passwords do not match",
-        "accShort": "Password must be at least 6 characters"
+        "accShort": "Password must be at least 6 characters",
+        "langTitle": "Choose your language",
+        "langText": "You can change it any time in settings"
       },
       "tour": {
         "of": "{0} of {1}",

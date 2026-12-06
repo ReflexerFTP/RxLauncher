@@ -1086,3 +1086,32 @@ html body #modal-profile [data-pf-body] { overflow: auto; max-height: calc(100vh
 html body #modal-profile .fx-ach-tile, html body #modal-friends .fx-ach-tile { width: 100% !important; min-width: 0 !important; max-width: none !important; justify-self: stretch; }
 /* Закрытый поиск не должен ловить клики: его список оставался невидимым поверх главной (не нажимался «+» и ряд) */
 html body .rx5-palette:not(.on), html body .rx5-palette:not(.on) * { pointer-events: none !important; visibility: hidden !important; }
+
+/* ---------- Шаг «Выберите язык» после «Начать»: три больших круга с флагами ---------- */
+.rx5-langstep { display: none; }
+html body .rx5-ob[data-ob="0"].lang > :not(.rx5-langstep):not(.rx5-hello-glow):not(.rx5-hello-dust) { display: none !important; }
+html body .rx5-ob[data-ob="0"].lang .rx5-langstep { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; animation: p5-rise .6s var(--ease) both; }
+html body .rx5-langs { position: static !important; display: flex !important; justify-content: center; gap: 48px !important; margin: 18px 0 22px; opacity: 1 !important; animation: none !important; }
+html body .rx5-langs button {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px !important;
+    height: auto !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    animation: p5-rise .6s var(--ease) both;
+}
+html body .rx5-langs button:hover, html body .rx5-langs button.on { background: transparent !important; box-shadow: none !important; }
+.rx5-lang-circle { position: relative; display: block; width: 156px; height: 156px; margin-bottom: 12px; border-radius: 50%; transition: transform .45s var(--spring); }
+html body .rx5-lang-circle img { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover; box-shadow: 0 22px 60px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .15); transition: box-shadow .35s var(--ease), filter .35s; filter: saturate(.85) brightness(.9); }
+.rx5-langs button:hover .rx5-lang-circle { transform: translateY(-6px) scale(1.05); }
+.rx5-langs button:hover .rx5-lang-circle img, .rx5-langs button.on .rx5-lang-circle img { filter: none; }
+html body .rx5-langs button.on .rx5-lang-circle img { box-shadow: 0 0 0 5px #0a0a0d, 0 0 0 8px #fff, 0 22px 60px rgba(0, 0, 0, .55) !important; }
+.rx5-lang-circle i { position: absolute; right: 4px; bottom: 6px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #000 !important; font-size: 24px; font-style: normal; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); transform: scale(0); transition: transform .45s var(--spring); }
+.rx5-langs button.on .rx5-lang-circle i { transform: scale(1); }
+html body .rx5-langs button b { font-size: 19px; font-weight: 650; color: #fff !important; }
+html body .rx5-langs button small { font-size: 13px; color: var(--fg3) !important; }
+html body .rx5-ob.on[data-ob="0"] .rx5-langstep .rx5-pill { opacity: 1; transform: none; animation: p5-rise .6s var(--ease) .35s both !important; }
