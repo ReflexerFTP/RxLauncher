@@ -444,8 +444,80 @@ class Rx5 {
         // Выбранная плитка не уезжает за правый край: ряд сдвигается, как на консоли
         const $row = $("[data-rx5-row]");
         const shift = Math.max(0, index - 2) * 110;
-        $row.css("transform", `translateX(${-shift}px)`);
+        Rx5.rowX = -shift;
+        $row.css({transition: "", transform: `translateX(${-shift}px)`});
     };
+
+    // Ряд сборок тянется мышью с инерцией: плитки «весят» — качаются от рывка и пружинят обратно, у краёв ряд сопротивляется
+    static rowX = 0;
+    static rowDragged = 0;
+    static bindRowDrag = () => {
+        const wrap = document.querySelector(".rx5-row-wrap");
+        const row = wrap?.querySelector("[data-rx5-row]");
+        if (!wrap || !row || wrap.dataset.drag) return;
+        wrap.dataset.drag = "1";
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const bounds = () => [Math.min(0, wrap.clientWidth - 140 - row.scrollWidth), 0];
+        const place = (x, glide) => {
+            row.style.transition = glide ? "transform 1.1s cubic-bezier(.16, 1, .3, 1)" : "none";
+            row.style.transform = `translateX(${x}px)`;
+            Rx5.rowX = x;
+        };
+        let start = null, base = 0, lastX = 0, lastT = 0, velocity = 0, moved = false;
+        wrap.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0) return;
+            start = event.clientX;
+            base = Rx5.rowX;
+            lastX = event.clientX;
+            lastT = performance.now();
+            velocity = 0;
+            moved = false;
+        });
+        window.addEventListener("pointermove", (event) => {
+            if (start === null) return;
+            const dx = event.clientX - start;
+            if (!moved && Math.abs(dx) < 6) return;
+            moved = true;
+            wrap.classList.add("dragging");
+            const [min, max] = bounds();
+            let x = base + dx;
+            if (x > max) x = max + (x - max) * .3;
+            if (x < min) x = min + (x - min) * .3;
+            place(x, false);
+            const now = performance.now();
+            velocity = velocity * .4 + (event.clientX - lastX) / Math.max(1, now - lastT) * .6;
+            lastX = event.clientX;
+            lastT = now;
+            row.style.setProperty("--lean", `${clamp(-velocity * 9, -14, 14)}deg`);
+        });
+        window.addEventListener("pointerup", () => {
+            if (start === null) return;
+            start = null;
+            if (!moved) return;
+            wrap.classList.remove("dragging");
+            const [min, max] = bounds();
+            place(clamp(Rx5.rowX + velocity * 320, min, max), true);
+            row.style.setProperty("--lean", "0deg");
+            Rx5.rowDragged = performance.now();
+        });
+        // Отпустили после перетаскивания — это не клик по плитке
+        wrap.addEventListener("click", (event) => {
+            if (performance.now() - Rx5.rowDragged < 300) {
+                event.stopPropagation();
+                event.preventDefault();
+            }
+        }, true);
+        wrap.addEventListener("wheel", (event) => {
+            event.preventDefault();
+            const [min, max] = bounds();
+            const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+            row.style.setProperty("--lean", `${clamp(delta / 12, -10, 10)}deg`);
+            clearTimeout(Rx5.wheelTimer);
+            Rx5.wheelTimer = setTimeout(() => row.style.setProperty("--lean", "0deg"), 120);
+            place(clamp(Rx5.rowX - delta * 1.2, min, max), true);
+        }, {passive: false});
+    };
+    static wheelTimer = 0;
 
     static renderHero = (item, animate = false) => {
         const $hero = $("[data-rx5-hero]");
@@ -1073,6 +1145,7 @@ class Rx5 {
             return result;
         };
         Rx5.renderHome();
+        Rx5.bindRowDrag();
         Rx5.renderNoteBadge();
         setTimeout(Rx5.moveNavLine, 300);
     };
