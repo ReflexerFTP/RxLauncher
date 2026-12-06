@@ -630,3 +630,43 @@ html body #modal-console.p5-console .console-toolbar:not(.console-sources) butto
 html body #modal-console.p5-console .console-toolbar:not(.console-sources) button[data-console-action].p5-cshare * { color: var(--acc-ink) !important; }
 html body #modal-console.p5-console .console-toolbar:not(.console-sources) button[data-console-action].p5-cshare:hover { background: var(--acc) !important; transform: scale(1.03); }
 html body #modal-console .console-stop[hidden] { display: none !important; }
+
+/* ---------- Друзья как в прототипе: живые лица, строки без рамок, тихие кнопки ---------- */
+html body #modal-friends .fx-friend.offline .fx-avatar img { filter: none !important; opacity: 1 !important; }
+html body #modal-friends .fx-friend { display: flex !important; align-items: center; gap: 14px !important; min-height: 72px; padding: 12px 14px 12px 14px !important; border-radius: 18px !important; background: rgba(255, 255, 255, .06) !important; box-shadow: none !important; transition: background .25s !important; }
+html body #modal-friends .fx-friend:hover { background: rgba(255, 255, 255, .11) !important; }
+html body #modal-friends .fx-avatar { position: relative; flex: none; width: 44px; height: 44px; }
+html body #modal-friends .fx-avatar img { width: 44px !important; height: 44px !important; border-radius: 11px !important; }
+html body #modal-friends .fx-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html body #modal-friends .fx-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+html body #modal-friends .fx-name > span:first-child { font-size: 16px !important; font-weight: 650 !important; color: #fff !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-friends .fx-info > div:not(.fx-name) { display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; color: var(--fg3) !important; font-size: 13px !important; }
+html body #modal-friends .fx-info > div:not(.fx-name) * { max-width: 100%; }
+html body #modal-friends .fx-info [class*="chip"], html body #modal-friends .fx-info code, html body #modal-friends .fx-info .fr-tag { background: rgba(255, 255, 255, .07) !important; border: 0 !important; border-radius: 8px !important; padding: 2px 8px !important; font-size: 12px !important; color: var(--fg2) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #modal-friends .fx-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+html body #modal-friends .fx-actions button { height: 40px !important; min-width: 40px; padding: 0 !important; display: grid !important; place-items: center; border-radius: 99px !important; background: transparent !important; box-shadow: none !important; border: 0 !important; }
+html body #modal-friends .fx-actions button .material-symbols-outlined { font-size: 21px !important; color: var(--fg2) !important; }
+html body #modal-friends .fx-actions button:hover { background: rgba(255, 255, 255, .1) !important; }
+html body #modal-friends .fx-actions button:hover .material-symbols-outlined { color: #fff !important; }
+/* Кнопки с подписью («Сборка», «Присоединиться») — пилюли; «Присоединиться» — белая, как на консоли */
+html body #modal-friends .fx-actions button:has(> span:not(.material-symbols-outlined)) { display: inline-flex !important; gap: 8px; padding: 0 16px !important; background: rgba(255, 255, 255, .08) !important; font-size: 13.5px !important; font-weight: 600 !important; }
+html body #modal-friends .fx-actions button:has(> span:not(.material-symbols-outlined)), html body #modal-friends .fx-actions button:has(> span:not(.material-symbols-outlined)) * { color: #fff !important; }
+html body #modal-friends .fx-actions button[data-friend-action="join"], html body #modal-friends .fx-actions button[data-friend-action="accept"] { background: var(--acc) !important; }
+html body #modal-friends .fx-actions button[data-friend-action="join"] *, html body #modal-friends .fx-actions button[data-friend-action="accept"] * { color: var(--acc-ink) !important; }
+
+/* Справа: мой профиль — тихие кнопки ровной сеткой, ничего не вылезает */
+html body #modal-friends .fx-side { min-width: 0; }
+html body #modal-friends .fx-card { background: rgba(255, 255, 255, .05) !important; box-shadow: none !important; overflow: hidden; }
+html body #modal-friends .fx-me-head { display: flex; align-items: center; gap: 14px; }
+html body #modal-friends .fx-me-head img { width: 56px !important; height: 56px !important; border-radius: 14px !important; image-rendering: pixelated; flex: none; }
+html body #modal-friends .fx-me-copy { min-width: 0; }
+html body #modal-friends .fx-me-copy strong { display: block; font-size: 19px !important; font-weight: 650 !important; color: #fff !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-friends .fx-me-actions { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; margin-top: 14px; }
+html body #modal-friends .fx-me-actions button { height: 42px !important; min-width: 0; justify-content: flex-start !important; gap: 8px; padding: 0 14px !important; border-radius: 12px !important; background: rgba(255, 255, 255, .07) !important; box-shadow: none !important; border: 0 !important; font-size: 13.5px !important; font-weight: 600 !important; overflow: hidden; }
+html body #modal-friends .fx-me-actions button, html body #modal-friends .fx-me-actions button * { color: #fff !important; white-space: nowrap; text-overflow: ellipsis; }
+html body #modal-friends .fx-me-actions button .material-symbols-outlined { font-size: 19px !important; color: var(--fg2) !important; }
+html body #modal-friends .fx-me-actions button:hover { background: rgba(255, 255, 255, .14) !important; }
+html body #modal-friends .fx-me-actions button[hidden] { display: none !important; }
+html body #modal-friends .fx-card-title { white-space: normal; line-height: 1.35; }
+html body #modal-friends .fx-add { background: rgba(255, 255, 255, .08) !important; box-shadow: none !important; }
+html body #modal-friends .fx-me-actions button { grid-column: auto !important; width: auto !important; padding: 0 12px !important; font-size: 13px !important; }
