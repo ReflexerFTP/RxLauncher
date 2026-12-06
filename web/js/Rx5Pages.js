@@ -96,7 +96,7 @@ Rx5Pages.Packs = class {
             Rx5.pop("inst", this);
         });
         // Обложка — выбрать сборку и открыть главную, как на консоли
-        $modal.on("click", ".p5-pcard[data-instance] .p5-pcover", async function () {
+        $modal.on("click", ".p5-prow[data-instance] .p5-pcover", async function () {
             RxVersionsManager.setActiveVersion(`pack-${$(this).closest("[data-instance]").attr("data-instance")}`);
             await Rx5.go("content");
         });
@@ -123,35 +123,33 @@ Rx5Pages.Packs = class {
         const esc = Rx5.esc;
         $modal.find("[data-instances-count]").text(MESSAGES.instances.count.replace("{0}", instances.length));
         $modal.find("[data-instances-empty]").prop("hidden", true);
-        $modal.find("[data-instances-grid]").addClass("p5-pgrid").html(instances.map((instance, index) => {
+        $modal.find("[data-instances-grid]").removeClass("p5-pgrid").addClass("p5-plist").html(`<button type="button" class="p5-prow p5-pnew" data-instances-create>
+            <div class="p5-pthumb"><span class="material-symbols-outlined">add</span></div>
+            <div class="p5-wcopy"><b>${esc(Rx5.t("home.newPack"))}</b><small>${esc(Rx5.t("packs.newSub"))}</small></div>
+        </button>` + instances.map((instance, index) => {
             const isActive = active === `pack-${instance.id}`;
             let versionLabel = instance.baseVersion?.full || "—";
             try { versionLabel = RxVersionsManager.versionToDisplayName(instance.baseVersion.full); } catch (_) {}
             const own = (instance.icon === "pack" && !instance.blockIcon) || /^https:\/\//.test(instance.icon || "");
-            return `<article class="inst-card p5-pcard${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" style="animation-delay:${Math.min(index, 12) * 35}ms">
-                <div class="p5-pcover${own ? " own" : ""}" title="${esc(Rx5.t("packs.pick"))}">
-                    <div class="p5-pimg" style="background-image:url('${esc(RxInstancesUI.iconFor(instance))}')"></div>
-                    ${isActive ? `<span class="p5-ptag">${esc(MESSAGES.instances.active)}</span>` : ""}
-                </div>
-                <div class="p5-pbody">
-                    <b title="${esc(instance.displayName)}">${esc(instance.displayName)}</b>
+            return `<article class="inst-card p5-prow${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" style="animation-delay:${Math.min(index + 1, 12) * 35}ms">
+                <div class="p5-pcover p5-pthumb${own ? " own" : ""}" title="${esc(Rx5.t("packs.pick"))}" style="background-image:url('${esc(RxInstancesUI.iconFor(instance))}')"></div>
+                <div class="p5-wcopy">
+                    <b title="${esc(instance.displayName)}">${esc(instance.displayName)}${isActive ? `<span class="p5-ptag">${esc(MESSAGES.instances.active)}</span>` : ""}</b>
                     <small>${esc(versionLabel)} · <span data-inst-mods>…</span></small>
-                    <small class="p5-plast">${esc(RxInstancesUI.relative(instance.lastPlayed))}</small>
+                    <small>${esc(RxInstancesUI.relative(instance.lastPlayed))}</small>
                     <div class="inst-stats"></div>
                 </div>
-                <div class="p5-pfoot">
-                    <button type="button" class="inst-play rx5-pill sm" data-instance-action="play"><span class="material-symbols-outlined">play_arrow</span><span>${esc(MESSAGES.flyout.play)}</span></button>
-                    <button type="button" class="p5-ic" data-p5-instmenu title="${esc(Rx5.t("pack.menu"))}"><span class="material-symbols-outlined">more_horiz</span></button>
-                </div>
+                <button type="button" class="inst-play rx5-pill sm" data-instance-action="play"><span class="material-symbols-outlined">play_arrow</span><span>${esc(MESSAGES.flyout.play)}</span></button>
+                <button type="button" class="p5-ic" data-instance-action="mods" title="${esc(MESSAGES.instances.openMods)}"><span class="material-symbols-outlined">extension</span></button>
+                <button type="button" class="p5-ic" data-instance-action="edit" title="${esc(MESSAGES.instances.settings)}"><span class="material-symbols-outlined">tune</span></button>
+                <button type="button" class="p5-ic" data-p5-instmenu title="${esc(Rx5.t("pack.menu"))}"><span class="material-symbols-outlined">more_horiz</span></button>
             </article>`;
-        }).join("") + `<button type="button" class="p5-pcard p5-pnew" data-instances-create style="animation-delay:${Math.min(instances.length, 12) * 35}ms">
-            <div class="p5-pcover"><span class="material-symbols-outlined">add</span></div>
-            <div class="p5-pbody"><b>${esc(Rx5.t("home.newPack"))}</b><small>${esc(Rx5.t("packs.newSub"))}</small></div></button>`);
+        }).join(""));
         // Число модов приходит в фоне в формате «Модов: N» — в карточке оставляем только «N модов»
         instances.forEach(async (instance) => {
             let count = 0;
             try { count = (await fsPromises.readdir(path.join(RxInstancesUI.dirFor(instance.id), "mods"))).filter(name => /\.jar$/i.test(name)).length; } catch (_) {}
-            $modal.find(`.p5-pcard[data-instance="${CSS.escape(instance.id)}"] [data-inst-mods]`).text(`${count} ${Rx5.plural(count, Rx5.t("home.modsForms"))}`);
+            $modal.find(`.p5-prow[data-instance="${CSS.escape(instance.id)}"] [data-inst-mods]`).text(`${count} ${Rx5.plural(count, Rx5.t("home.modsForms"))}`);
         });
         RxInstancesUI.checkUpdates(instances);
     };
@@ -217,7 +215,8 @@ Rx5Pages.Worlds = class {
 Rx5Pages.Mods = class {
     static mount = () => {
         const $modal = $("#modal-mods");
-        $modal.find(".mods-toolbar .mods-search").after(`<div class="rx5-minis p5-mfilter" data-p5-mfilter>
+        $modal.find(".mods-toolbar:not(.mc-toolbar) .mods-sort").after(`<i class="p5-break"></i>`);
+        $modal.find(".mods-toolbar:not(.mc-toolbar) .mods-search").after(`<div class="rx5-minis p5-mfilter" data-p5-mfilter>
             <button type="button" class="on" data-f="all"><span>{{rx5.mods.all}}</span></button><button type="button" data-f="on"><span>{{rx5.mods.on}}</span></button><button type="button" data-f="off"><span>{{rx5.mods.off}}</span></button></div>`);
         $modal.find(".mods-overview").before(`<button type="button" class="p5-drop" data-mods-action="add">
             <span class="material-symbols-outlined">upload</span><div><b><span>{{rx5.mods.dropTitle}}</span></b><small><span>{{rx5.mods.dropText}}</span></small></div></button>`);

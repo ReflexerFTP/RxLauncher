@@ -144,16 +144,26 @@ fn headers_json(headers: &reqwest::header::HeaderMap) -> Value {
     json!(map)
 }
 
-// Регистрация отмены: http.abort {id} прерывает запрос
-fn register_abort(app: &AppHandle, id: u64) -> tokio::sync::watch::Receiver<Option<String>> {
+type AbortSender = tokio::sync::watch::Sender<Option<String>>;
+
+// Регистрация отмены: http.abort {id} прерывает запрос. Запрос без id (0) отменить нельзя, и канал у него свой:
+// под общим ключом 0 параллельные запросы подменяли отправителя, и changed() обрывал соседний («Request aborted»).
+// Отправитель такого канала возвращается вызывающему и живёт, пока идёт запрос
+fn register_abort(app: &AppHandle, id: u64) -> (Option<AbortSender>, tokio::sync::watch::Receiver<Option<String>>) {
     let (sender, receiver) = tokio::sync::watch::channel(None);
+    if id == 0 {
+        return (Some(sender), receiver);
+    }
     if let Ok(mut aborts) = app.state::<AppState>().http_aborts.lock() {
         aborts.insert(id, sender);
     }
-    receiver
+    (None, receiver)
 }
 
 fn unregister_abort(app: &AppHandle, id: u64) {
+    if id == 0 {
+        return;
+    }
     if let Ok(mut aborts) = app.state::<AppState>().http_aborts.lock() {
         aborts.remove(&id);
     }
@@ -226,7 +236,7 @@ async fn send(args: &Value, body: Option<Vec<u8>>, decompress: bool, abort: &mut
 
 async fn request(app: &AppHandle, args: Value, payload: Vec<u8>) -> BridgeResult {
     let id = arg_u64(&args, "id").unwrap_or(0);
-    let mut abort = register_abort(app, id);
+    let (_abort_keep, mut abort) = register_abort(app, id);
     let result = async {
         let max = arg_u64(&args, "maxBytes").unwrap_or(16 * 1024 * 1024).min(64 * 1024 * 1024);
         let decompress = args.get("compress").and_then(Value::as_bool).unwrap_or(true);
@@ -294,7 +304,7 @@ impl Hasher {
 async fn download(app: &AppHandle, args: Value) -> BridgeResult {
     let id = arg_u64(&args, "id").unwrap_or(0);
     let target = arg_str(&args, "path")?.to_string();
-    let mut abort = register_abort(app, id);
+    let (_abort_keep, mut abort) = register_abort(app, id);
     let result = async {
         let max = arg_u64(&args, "maxBytes").unwrap_or(4 * 1024 * 1024 * 1024);
         let expected_size = arg_u64(&args, "expectedSize");

@@ -2,9 +2,12 @@
 // делает ядро (generate-mclc-config → loaders.rs)
 const bridge = require("./bridge");
 const {Buffer} = require("buffer");
+// Свой номер у каждого запроса: с общим 0 параллельные запросы отменяли друг друга в ядре.
+// Диапазон отдельный, чтобы не пересечься с RxHttp.nextId и соседним модулем
+let nextRequestId = 1e12;
 
 const getOnce = async (url, maxBytes) => {
-    const {value, payload} = await bridge.call("http.request", {url, method: "GET", timeout: 45000, maxBytes, compress: true, headers: {"User-Agent": "RxLauncher (https://rxlauncher.xyz)"}});
+    const {value, payload} = await bridge.call("http.request", {id: nextRequestId++, url, method: "GET", timeout: 45000, maxBytes, compress: true, headers: {"User-Agent": "RxLauncher (https://rxlauncher.xyz)"}});
     if (value.status < 200 || value.status >= 300) throw Object.assign(new Error(`HTTP ${value.status}`), {status: value.status});
     return Buffer.from(payload).toString("utf8");
 };

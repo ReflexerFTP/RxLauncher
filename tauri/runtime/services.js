@@ -2,10 +2,13 @@
 // статус в Discord, миниатюры скриншотов. Сеть — через ядро (без CORS)
 const bridge = require("./bridge");
 const {Buffer} = require("buffer");
+// Свой номер у каждого запроса: с общим 0 параллельные запросы отменяли друг друга в ядре.
+// Диапазон отдельный, чтобы не пересечься с RxHttp.nextId и соседним модулем
+let nextRequestId = 2e12;
 
 const USER_AGENT = () => `MaxRx/RxLauncher/${typeof LAUNCHER_VERSION === "string" ? LAUNCHER_VERSION : "3"} (https://rxlauncher.xyz)`;
 const request = async (url, {timeout = 7500, accept = "application/json", maxBytes = 2 * 1024 * 1024} = {}) => {
-    const {value, payload} = await bridge.call("http.request", {url, method: "GET", timeout, maxBytes, compress: true, headers: {"Accept": accept, "User-Agent": USER_AGENT()}});
+    const {value, payload} = await bridge.call("http.request", {id: nextRequestId++, url, method: "GET", timeout, maxBytes, compress: true, headers: {"Accept": accept, "User-Agent": USER_AGENT()}});
     return {status: value.status, headers: value.headers || {}, body: Buffer.from(payload)};
 };
 const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("Request timed out")), ms))]);

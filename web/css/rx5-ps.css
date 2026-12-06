@@ -58,7 +58,7 @@ body.rx5-bg-art .rx5-shade {
 body.rx5-bg-art:not([data-section="content"]) .rx5-shade { background: rgba(0, 0, 0, .3); }
 
 /* ---------- шапка ---------- */
-.rx5-nav { gap: 24px !important; font-size: 15.5px; font-weight: 500; }
+.rx5-nav { gap: 20px !important; font-size: 15.5px; font-weight: 500; }
 .rx5-nav a { color: rgba(255, 255, 255, .5) !important; transition: color .25s, transform .35s var(--spring); }
 .rx5-nav a:hover { color: rgba(255, 255, 255, .85) !important; }
 .rx5-nav a.on, .rx5-nav a.act { color: #fff !important; }
@@ -66,13 +66,16 @@ body.rx5-bg-art:not([data-section="content"]) .rx5-shade { background: rgba(0, 0
 
 .rx5-ib { width: 40px !important; height: 40px !important; }
 .rx5-ib .material-symbols-outlined { font-size: 21px; }
-.rx5-ib, .rx5-ib * { color: rgba(255, 255, 255, .72) !important; }
-.rx5-ib:hover, .rx5-ib:hover * { color: #fff !important; }
+.rx5-ib, .rx5-ib .material-symbols-outlined { color: rgba(255, 255, 255, .72) !important; }
+.rx5-ib:hover, .rx5-ib:hover .material-symbols-outlined { color: #fff !important; }
+/* Цифра на значке: тёмная на белом кружке */
+html body .rx5-badge { color: var(--acc-ink) !important; font-size: 10.5px; font-weight: 700; }
 .rx5-top #accountSelect .title { font-weight: 600 !important; }
 .rx5-clock { font-weight: 500; font-size: 16px; letter-spacing: .01em; }
 
 /* ---------- главная ---------- */
-.rx5-row-wrap { top: 22px; height: 140px; }
+/* Ряд плиток: запас сверху и снизу, чтобы выбранная плитка с тенью и увеличение при наведении не обрезались */
+html body .rx5-row-wrap { box-sizing: content-box; top: 2px; height: 140px; padding: 20px 4px; margin: 0 -4px; }
 .rx5-row { gap: 12px; }
 
 .rx5-tile {
@@ -212,8 +215,10 @@ html body .title-wrapper.rx5-top .media-island:hover,
 html body .title-wrapper.rx5-top .media-island.pinned { flex: 1 1 220px !important; width: auto !important; min-width: 150px !important; max-width: 260px !important; margin: 0 auto !important; }
 html body .title-wrapper.rx5-top .rx5-tr { margin-left: 20px !important; margin-right: 0 !important; }
 html body .title-wrapper.rx5-top .rx5-clock { display: block !important; margin-left: 12px; }
-html body .title-wrapper.rx5-top #accountSelect .title { display: block !important; max-width: 110px !important; }
-html body .title-wrapper.rx5-top .windowButtons { position: static !important; align-self: flex-start; margin: 0 0 0 14px !important; }
+html body .title-wrapper.rx5-top #accountSelect .title { display: block !important; max-width: 96px !important; }
+html body > .layout > .title-wrapper.rx5-top { padding-right: 132px !important; }
+/* Кнопки окна всегда в углу: длинный ник или остров их больше не выталкивают */
+html body .title-wrapper.rx5-top .windowButtons { position: absolute !important; top: 0; right: 0; margin: 0 !important; }
 html body .title-wrapper.rx5-top .win-btn { width: 42px !important; }
 @media (max-width: 1300px) { html body .title-wrapper.rx5-top #accountSelect .title { display: none !important; } }
 @media (max-width: 1180px) { html body .title-wrapper.rx5-top .rx5-clock { display: none !important; } }
@@ -223,3 +228,97 @@ html body .rx5-accents { overflow: visible !important; padding: 8px !important; 
 
 /* «Пропустить настройку» — в самом углу: кнопки окна во время знакомства скрыты */
 html body .rx5-onb-skipall { top: 16px !important; right: 16px !important; }
+
+/* ---------- выпадающие списки с иконкой: подсветка — вся пилюля, а не только текст ---------- */
+html body label:has(> .rx-select) {
+    height: 44px !important;
+    padding: 0 14px !important;
+    border-radius: 12px !important;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    background: rgba(255, 255, 255, .08) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    transition: background .2s !important;
+}
+html body label:has(> .rx-select):hover, html body label:has(> .rx-select.open) { background: rgba(255, 255, 255, .16) !important; }
+html body label:has(> .rx-select) > .material-symbols-outlined { pointer-events: none; color: var(--fg2) !important; font-size: 20px !important; }
+html body label:has(> .rx-select) .rx-select,
+html body label:has(> .rx-select) .rx-select-trigger,
+html body label:has(> .rx-select) .rx-select-trigger:hover { background: transparent !important; box-shadow: none !important; border: 0 !important; height: 100% !important; padding: 0 !important; }
+html body label:has(> .rx-select) .rx-select-label { font-weight: 600 !important; color: #fff !important; }
+
+/* ---------- центр управления: анимации помещаются ---------- */
+html body .rx5-cc .rx5-minis button { flex: 1; min-width: 0; padding: 8px 4px !important; font-size: 12.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- «Люди»: светлые ники, ровные карточки ---------- */
+html body .pp-card { background: rgba(255, 255, 255, .06) !important; border: 0 !important; box-shadow: none !important; border-radius: 16px !important; color: #fff !important; }
+html body .pp-card:hover { background: rgba(255, 255, 255, .12) !important; }
+html body .pp-card.self { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18) !important; }
+html body .pp-card .pp-line b { color: #fff !important; font-weight: 650; font-size: 15px; }
+html body .pp-card .pp-meta { color: var(--fg3) !important; font-size: 12.5px; }
+html body .pp-card.online .pp-meta { color: var(--ok) !important; }
+html body .pp-card .pp-go { color: var(--fg3) !important; }
+html body .pp-avatar img { border-radius: 10px; }
+html body .pp-avatar i { border-color: #17171b !important; }
+
+/* ---------- Сборки: строки сверху вниз, как миры ---------- */
+html body #modal-instances .p5-plist { display: flex !important; flex-direction: column; gap: 8px !important; padding-bottom: 30px; }
+.p5-prow {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 12px !important;
+    width: 100% !important;
+    height: auto !important;
+    padding: 10px 14px 10px 10px !important;
+    border-radius: 18px !important;
+    background: var(--card) !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    text-align: left;
+    animation: p5-rise .5s var(--ease) both;
+    transition: background .25s !important;
+}
+.p5-prow:hover { background: var(--card-hover) !important; transform: none !important; }
+.p5-prow.active { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2) !important; }
+.p5-pthumb {
+    position: relative;
+    width: 64px !important;
+    height: 64px !important;
+    flex: none;
+    border-radius: 14px;
+    background-color: rgba(255, 255, 255, .06) !important;
+    background-position: center !important;
+    background-size: 78% !important;
+    background-repeat: no-repeat !important;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    overflow: visible;
+    transition: transform .35s var(--spring), background-color .25s;
+}
+.p5-pthumb.own { background-size: cover !important; overflow: hidden; }
+.p5-prow:hover .p5-pthumb { transform: scale(1.05); }
+.p5-pnew .p5-pthumb .material-symbols-outlined { font-size: 30px; color: var(--fg2) !important; transition: transform .4s var(--spring); }
+.p5-pnew:hover .p5-pthumb .material-symbols-outlined { transform: rotate(90deg); color: #fff !important; }
+.p5-pnew { cursor: pointer; background: transparent !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .1) !important; }
+.p5-pnew:hover { background: rgba(255, 255, 255, .05) !important; }
+.p5-prow .p5-wcopy b { display: flex; align-items: center; gap: 10px; }
+.p5-prow .p5-ptag { position: static; font-size: 11px; padding: 3px 9px; }
+.p5-prow .inst-play { height: 40px; padding: 0 20px !important; }
+.p5-prow .inst-stats:empty { display: none !important; }
+.p5-prow .inst-stats { display: flex !important; gap: 4px 10px !important; background: none !important; padding: 0 !important; }
+.p5-prow .inst-stats > span { color: var(--fg3) !important; font-size: 12px !important; background: none !important; padding: 0 !important; }
+.p5-prow .inst-stats .inst-update-note { color: #f2c14e !important; }
+
+/* ---------- Моды: поиск широкий, кнопки второй строкой, зона «перетащи» не сжимается ---------- */
+html body #modal-mods .mods-toolbar:not(.mc-toolbar) { display: flex !important; flex-wrap: wrap; align-items: center; }
+html body #modal-mods .mods-toolbar .mods-search { flex: 1 1 320px !important; min-width: 280px !important; max-width: none !important; }
+html body #modal-mods .mods-toolbar .mods-search input { width: 100% !important; min-width: 0; }
+html body #modal-mods .p5-break { flex-basis: 100%; height: 0; }
+html body #modal-mods .p5-drop { flex: none !important; min-height: 76px; }
+html body #modal-mods .p5-drop > div { min-width: 0; }
+html body #modal-mods .p5-drop b, html body #modal-mods .p5-drop small { white-space: normal; line-height: 1.35; }

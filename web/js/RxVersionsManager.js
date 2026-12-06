@@ -306,7 +306,7 @@ class RxVersionsManager {
         try {
             // Запускаем все асинхронные операции параллельно
             const results = await Promise.allSettled([
-                RxUtils.promiseWithTimeout(RxVersionsManager.getVanillaVersionsAvailable(vanillaVersionsType)),
+                RxUtils.promiseWithTimeout(RxVersionsManager.getVanillaVersionsAvailable(vanillaVersionsType), 12000),
                 RxUtils.promiseWithTimeout(RxVersionsManager.getFabricVersionsAvailable()),
                 RxUtils.promiseWithTimeout(RxVersionsManager.getForgeVersionsAvailable()),
                 RxUtils.promiseWithTimeout(RxVersionsManager.getNeoForgeVersionsAvailable()),

@@ -1,5 +1,6 @@
 class RxVersionsUI {
     static offlineNoticeShown = false;
+    static offlineRetried = false;
     static allVersions = [];
     static loaderTab = "all";
     static sortMode = "newest";
@@ -202,10 +203,16 @@ class RxVersionsUI {
             RxVersionsUI.allVersions = await RxVersionsManager.getPreparedVersions();
             RxVersionsUI.render();
 
-            // Без сети — один раз за запуск объясняем, почему в списке только установленные
+            // Список не пришёл: при запуске лаунчер занят и запрос мог просто не успеть — сначала тихо пробуем ещё раз,
+            // и только если и повтор без ответа, один раз за запуск объясняем, почему в списке только установленные
             if (RxVersionsManager.lastListOffline && !RxVersionsUI.offlineNoticeShown) {
-                RxVersionsUI.offlineNoticeShown = true;
-                RxToasts.create(MESSAGES.versions.offlineTitle, "wifi_off", MESSAGES.versions.offlineText, "warning");
+                if (!RxVersionsUI.offlineRetried) {
+                    RxVersionsUI.offlineRetried = true;
+                    setTimeout(() => RxVersionsUI.loadVersions(), 5000);
+                } else {
+                    RxVersionsUI.offlineNoticeShown = true;
+                    RxToasts.create(MESSAGES.versions.offlineTitle, "wifi_off", MESSAGES.versions.offlineText, "warning");
+                }
             }
 
             $("#modal-versions .preloader").hide();
