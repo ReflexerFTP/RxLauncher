@@ -64,7 +64,11 @@ pub fn info(app: &AppHandle) -> Value {
         "x86" => "ia32",
         other => other,
     };
-    let environment: serde_json::Map<String, Value> = std::env::vars().map(|(k, v)| (k, Value::String(v))).collect();
+    // Веб-интерфейсу нужны только эти пути для импорта из других лаунчеров.
+    let environment: serde_json::Map<String, Value> = ["APPDATA", "LOCALAPPDATA"]
+        .into_iter()
+        .filter_map(|name| std::env::var(name).ok().map(|value| (name.to_owned(), Value::String(value))))
+        .collect();
     let resources = app.path().resource_dir().map(|p| dunce::simplified(&p).to_path_buf()).unwrap_or_default();
     json!({
         "arch": arch,

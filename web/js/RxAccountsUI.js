@@ -94,7 +94,7 @@ class RxAccountsUI {
             setTimeout(() => { if (RxAccountsUI.editingUuid) RxAccountsUI.saveEdit(true); }, 0);
         });
 
-        $list.on("pointerdown", ".acc-item", RxAccountsUI.onPointerDown);
+        $list.on("pointerdown", ".acc-item", event => RxAccountsUI.onPointerDown(event));
     }
 
     // ---------- Выбор и перетаскивание (один жест: клик или drag) ----------

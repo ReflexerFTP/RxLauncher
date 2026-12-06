@@ -847,9 +847,14 @@ class Rx5 {
     };
 
     // ---------- часы ----------
+    static clockTimer = 0;
+
     static tickClock = () => {
+        clearTimeout(Rx5.clockTimer);
+        if (document.hidden) return;
         const now = new Date();
         $("[data-rx5-clock]").text(`${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+        Rx5.clockTimer = setTimeout(Rx5.tickClock, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
     };
 
     // ---------- клавиатура ----------
@@ -975,12 +980,6 @@ class Rx5 {
     static mountVersions = () => {
         const $modal = $("#modal-versions");
         if (!$modal.find(".rx5-page-title").length) $modal.prepend(`<h1 class="rx5-page-title">${Rx5.esc(Rx5.t("nav.versions"))}</h1>`);
-        const render = RxVersionsUI.render;
-        RxVersionsUI.render = (...args) => {
-            const result = render(...args);
-            Rx5.decorateVersions();
-            return result;
-        };
         $modal.on("click", "[data-rx5-vact]", async function (event) {
             event.stopPropagation();
             const id = $(this).closest(".item").attr("data-version");
@@ -1008,29 +1007,6 @@ class Rx5 {
 
     static pickedVersion = false;
 
-    static decorateVersions = () => {
-        const play = Rx5.esc(MESSAGES.flyout.play), pick = Rx5.esc(Rx5.t("versions.pick")), pack = Rx5.esc(Rx5.t("versions.pack"));
-        $("#modal-versions .versions-list .item").each(function () {
-            if (this.querySelector(".rx5-vbtns")) return;
-            const installed = this.dataset.installed === "true";
-            const isPack = String(this.dataset.version || "").startsWith("pack-");
-            this.insertAdjacentHTML("beforeend", `<div class="rx5-vbtns">
-                ${installed ? `<button type="button" class="rx5-pill sm" data-rx5-vact="play"><span class="material-symbols-outlined">play_arrow</span><span>${play}</span></button>`
-                    : `<button type="button" class="rx5-pill sm ghost" data-rx5-vact="pick"><span>${pick}</span></button>`}
-                ${isPack ? "" : `<button type="button" class="rx5-cb sm" data-rx5-vact="pack" title="${pack}"><span class="material-symbols-outlined">add</span></button>`}
-            </div>`);
-        });
-        // Как на консоли: сначала установленные, ниже — доступные для скачивания
-        const $list = $("#modal-versions .versions-list");
-        $list.children(".rx5-vgroup").remove();
-        const items = $list.children(".item").get();
-        const installed = items.filter(item => item.dataset.installed === "true");
-        if (installed.length && installed.length < items.length) {
-            $list.prepend(`<div class="rx5-vgroup">${Rx5.esc(Rx5.t("versions.installedGroup"))}</div>`, installed,
-                `<div class="rx5-vgroup">${Rx5.esc(Rx5.t("versions.availableGroup"))}</div>`);
-        }
-    };
-
     static renderAccents = () => {
         const current = Rx5.accent();
         $("[data-rx5-accents]").html(Object.entries(Rx5.ACCENTS).map(([key, color]) =>
@@ -1045,7 +1021,7 @@ class Rx5 {
         Rx5.hookFlyout();
         Rx5.bind();
         Rx5.tickClock();
-        setInterval(Rx5.tickClock, 5000);
+        document.addEventListener("visibilitychange", Rx5.tickClock);
         Rx5.renderAccents();
         // Переход между разделами: старый скрывается сразу, новый появляется короткой анимацией (было ~600 мс ожидания)
         RxModals.switchModal = (modalName) => {

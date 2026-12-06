@@ -182,10 +182,15 @@ void main(){
 
     static resize = () => {
         if (!RxBackdrop.canvas) return;
-        RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
-        RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
         clearTimeout(RxBackdrop.resizeTimer);
-        RxBackdrop.resizeTimer = setTimeout(() => RxBackdrop.paint(true), 250);
+        RxBackdrop.resizeTimer = setTimeout(() => {
+            const canvas = RxBackdrop.canvas;
+            const width = Math.round(innerWidth * RxBackdrop.scale());
+            const height = Math.round(innerHeight * RxBackdrop.scale());
+            if (canvas.width !== width) canvas.width = width;
+            if (canvas.height !== height) canvas.height = height;
+            if (!document.hidden && !RxBackdrop.video?.classList.contains("on")) RxBackdrop.paint(true);
+        }, 250);
     };
 
     static isPremium = (key) => Boolean(RxBackdrop.PRESETS[key]?.[1]);
@@ -276,6 +281,7 @@ void main(){
     static FPS = 30;
     static video = null;
     static recording = null;
+    static queuedVideo = null;
 
     static videoMime = () => typeof MediaRecorder === "undefined" ? "" : ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4"].find(mime => MediaRecorder.isTypeSupported(mime)) || "";
     static videoSize = () => {
@@ -284,15 +290,15 @@ void main(){
         const h = Math.min(1440, Math.max(innerHeight, Math.round(screen.height * devicePixelRatio)));
         return {w: w - (w % 2), h: h - (h % 2)};
     };
-    static videoFile = (key) => {
-        const {w, h} = RxBackdrop.videoSize();
+    static videoFile = (key, {w, h} = RxBackdrop.videoSize()) => {
         return path.join(USERDATA_PATH, "backdrop-video", `${key}-v${RxBackdrop.VIDEO_VERSION}-${w}x${h}.mp4`);
     };
 
     static playVideo = (key) => {
         const file = RxBackdrop.videoFile(key);
-        if (!fs.existsSync(file)) return false;
         const video = RxBackdrop.video;
+        if (video.dataset.key === key) return true;
+        if (!fs.existsSync(file)) return false;
         video.classList.remove("on");
         video.dataset.key = key;
         video.oncanplay = () => {
@@ -316,6 +322,11 @@ void main(){
         video.pause();
         video.classList.remove("on");
         video.dataset.key = "";
+        video.oncanplay = video.onerror = null;
+        if (video.hasAttribute("src")) {
+            video.removeAttribute("src");
+            video.load();
+        }
         document.body.classList.remove("rx5-bg-video");
     };
 
@@ -349,11 +360,11 @@ void main(){
             },
             error: (error) => { failed = error; }
         });
-        encoder.configure(config);
         const mode = RxBackdrop.PRESETS[key][0], start = 30, loop = RxBackdrop.LOOP;
         try {
+            encoder.configure(config);
             for (let i = 0; i < total; i++) {
-                if (failed || RxBackdrop.key !== key || RxStarter.isRunning()) return null;
+                if (failed || RxBackdrop.key !== key || RxBackdrop.stillVideo()) return null;
                 // Бесшовно: первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t
                 const t = i / fps;
                 draw(mode, start + t + loop);
@@ -366,10 +377,16 @@ void main(){
                     ctx.drawImage(scene, 0, 0);
                 }
                 const frame = new VideoFrame(out, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
-                encoder.encode(frame, {keyFrame: i % (fps * 2) === 0, avc: {quantizer: RxBackdrop.QUALITY}});
-                frame.close();
+                try {
+                    encoder.encode(frame, {keyFrame: i % (fps * 2) === 0, avc: {quantizer: RxBackdrop.QUALITY}});
+                } finally {
+                    frame.close();
+                }
                 // Очередь кодировщика не копится, интерфейс между кадрами отвечает
-                while (encoder.encodeQueueSize > 3 && !failed) await new Promise(resolve => setTimeout(resolve, 4));
+                while (encoder.encodeQueueSize > 3 && !failed) {
+                    if (RxBackdrop.key !== key || RxBackdrop.stillVideo()) return null;
+                    await new Promise(resolve => setTimeout(resolve, 4));
+                }
                 if (i % 3 === 2) await new Promise(resolve => setTimeout(resolve, 0));
             }
             await encoder.flush();
@@ -383,21 +400,18 @@ void main(){
 
     // Записать ролик фона: сначала кодировщиком кадр за кадром, если его нет — потоком в реальном времени
     static recordVideo = async (key) => {
-        if (RxBackdrop.recording || !RxBackdrop.PRESETS[key] || RxStarter.isRunning()) return false;
         const {w, h} = RxBackdrop.videoSize();
         const began = performance.now();
         let bytes = null;
-        RxBackdrop.recording = key;
         try {
             bytes = await RxBackdrop.encodeVideo(key, w, h);
         } catch (error) {
             RxCollector.writeLog(`Backdrop: encoder failed [error=${error?.message || error}]`);
-        } finally {
-            RxBackdrop.recording = null;
         }
-        if (!bytes) return RxBackdrop.key === key ? RxBackdrop.recordStream(key) : false;
+        if (RxBackdrop.key !== key || RxBackdrop.stillVideo()) return false;
+        if (!bytes) return RxBackdrop.recordStream(key);
         try {
-            const file = RxBackdrop.videoFile(key);
+            const file = RxBackdrop.videoFile(key, {w, h});
             await fsPromises.mkdir(path.dirname(file), {recursive: true});
             await fsPromises.writeFile(file, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
             RxCollector.writeLog(`Backdrop: video encoded [key=${key}] [${w}x${h}] [${Math.round(bytes.length / 1048576)} MB] [${Math.round(performance.now() - began)} ms]`);
@@ -409,10 +423,10 @@ void main(){
         }
     };
 
-    // Запасной путь: петля сцены в реальном времени через MediaRecorder; во время записи видна сама сцена
+    // Запасной путь: записываем петлю через MediaRecorder на холсте вне документа
     static recordStream = async (key) => {
         const mime = RxBackdrop.videoMime();
-        if (!mime || RxBackdrop.recording || !RxBackdrop.PRESETS[key] || RxStarter.isRunning()) return false;
+        if (!mime || RxBackdrop.stillVideo()) return false;
         const {w, h} = RxBackdrop.videoSize();
         const scene = document.createElement("canvas");
         scene.width = w;
@@ -424,41 +438,49 @@ void main(){
         out.height = h;
         const ctx = out.getContext("2d");
         const mode = RxBackdrop.PRESETS[key][0], start = 30, total = RxBackdrop.LOOP;
-        const recorder = new MediaRecorder(out.captureStream(RxBackdrop.FPS), {mimeType: mime, videoBitsPerSecond: Math.round(w * h * 9)});
+        const stream = out.captureStream(RxBackdrop.FPS);
         const chunks = [];
-        recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
-        RxBackdrop.recording = key;
         RxCollector.writeLog(`Backdrop: recording video [key=${key}] [${w}x${h}]`);
-        // Пока идёт запись, на экране сама сцена в полном разрешении: кадры всё равно рисуются для записи
-        out.id = "rx5BgLive";
-        RxBackdrop.video.after(out);
-        requestAnimationFrame(() => out.classList.add("on"));
+        let frameId = 0;
+        let onVisibility;
         try {
+            const recorder = new MediaRecorder(stream, {mimeType: mime, videoBitsPerSecond: Math.round(w * h * 9)});
+            recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
             const ok = await new Promise((resolve) => {
                 const began = performance.now();
+                let lastFrame = -1;
+                recorder.onerror = (event) => {
+                    RxCollector.writeLog(`Backdrop: MediaRecorder error [error=${event.error?.message || "unknown"}]`);
+                    resolve(false);
+                };
                 recorder.start(1000);
+                onVisibility = () => { if (document.hidden) resolve(false); };
+                document.addEventListener("visibilitychange", onVisibility);
                 const frame = () => {
-                    // Сцену сменили или запустили игру — запись не нужна
-                    if (RxBackdrop.key !== key || RxStarter.isRunning()) return resolve(false);
+                    if (RxBackdrop.key !== key || RxBackdrop.stillVideo()) return resolve(false);
                     const t = Math.min(total, (performance.now() - began) / 1000);
-                    draw(mode, start + t + total);
-                    ctx.globalAlpha = 1;
-                    ctx.drawImage(scene, 0, 0);
-                    const a = Math.min(1, t / RxBackdrop.FADE);
-                    if (a > 0) {
-                        draw(mode, start + t);
-                        ctx.globalAlpha = a * a * (3 - 2 * a);
+                    const sample = Math.floor(t * RxBackdrop.FPS);
+                    if (sample !== lastFrame) {
+                        lastFrame = sample;
+                        draw(mode, start + t + total);
+                        ctx.globalAlpha = 1;
                         ctx.drawImage(scene, 0, 0);
+                        const a = Math.min(1, t / RxBackdrop.FADE);
+                        if (a > 0) {
+                            draw(mode, start + t);
+                            ctx.globalAlpha = a * a * (3 - 2 * a);
+                            ctx.drawImage(scene, 0, 0);
+                        }
                     }
-                    if (t < total) requestAnimationFrame(frame);
+                    if (t < total) frameId = requestAnimationFrame(frame);
                     else resolve(true);
                 };
-                requestAnimationFrame(frame);
+                frameId = requestAnimationFrame(frame);
             });
-            await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
+            if (recorder.state !== "inactive") await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
             if (!ok || !chunks.length) return false;
             const bytes = Buffer.from(await new Blob(chunks, {type: "video/mp4"}).arrayBuffer());
-            const file = RxBackdrop.videoFile(key);
+            const file = RxBackdrop.videoFile(key, {w, h});
             await fsPromises.mkdir(path.dirname(file), {recursive: true});
             await fsPromises.writeFile(file, bytes);
             RxCollector.writeLog(`Backdrop: video saved [key=${key}] [${Math.round(bytes.length / 1048576)} MB]`);
@@ -468,9 +490,9 @@ void main(){
             RxCollector.writeLog(`Backdrop: video recording failed [error=${error?.message || error}]`);
             return false;
         } finally {
-            RxBackdrop.recording = null;
-            // Убрать живой холст, когда видео уже проявилось поверх (или сразу, если записи не вышло)
-            setTimeout(() => out.remove(), RxBackdrop.video.classList.contains("on") ? 1600 : 0);
+            cancelAnimationFrame(frameId);
+            if (onVisibility) document.removeEventListener("visibilitychange", onVisibility);
+            stream.getTracks().forEach(track => track.stop());
         }
     };
 
@@ -487,27 +509,48 @@ void main(){
         } catch (_) {}
     };
 
-    // Есть видео — играем его; нет — показываем живую сцену и записываем видео в фоне
+    // Пока готовится ролик, интерфейс показывает кадр. При смене сцены готовим последний выбранный фон.
     static ensureVideo = async (key) => {
-        if (key.startsWith("image:") || key === RxBackdrop.ART || !RxBackdrop.video) return;
+        if (!RxBackdrop.PRESETS[key] || !RxBackdrop.video || !RxBackdrop.draw || RxBackdrop.stillVideo()) return;
         if (RxBackdrop.playVideo(key)) return;
-        if (await RxBackdrop.recordVideo(key) && RxBackdrop.key === key) RxBackdrop.playVideo(key);
+        if (RxBackdrop.recording) {
+            RxBackdrop.queuedVideo = key;
+            return;
+        }
+        RxBackdrop.recording = key;
+        try {
+            if (await RxBackdrop.recordVideo(key) && RxBackdrop.key === key) RxBackdrop.playVideo(key);
+        } catch (error) {
+            RxCollector.writeLog(`Backdrop: video preparation failed [error=${error?.message || error}]`);
+        } finally {
+            const queued = RxBackdrop.queuedVideo;
+            RxBackdrop.recording = null;
+            RxBackdrop.queuedVideo = null;
+            if (queued === RxBackdrop.key && queued !== key) RxBackdrop.ensureVideo(queued);
+        }
     };
 
     // Нарисовать сцену в момент sceneTime и плавно сменить ею текущий кадр
     static paint = (instant = false) => {
-        if (!RxBackdrop.draw || RxBackdrop.key.startsWith("image:") || RxBackdrop.painting) return;
+        const key = RxBackdrop.key;
+        if (!RxBackdrop.draw || !RxBackdrop.PRESETS[key] || RxBackdrop.painting) return;
         RxBackdrop.painting = true;
         RxBackdrop.lastPaint = performance.now();
         RxBackdrop.draw(RxBackdrop.mode, RxBackdrop.sceneTime);
         RxBackdrop.canvas.toBlob((blob) => {
             RxBackdrop.painting = false;
+            if (key !== RxBackdrop.key) {
+                if (!document.hidden && !RxBackdrop.video?.classList.contains("on")) RxBackdrop.paint(true);
+                return;
+            }
             if (!blob) return;
             const next = 1 - RxBackdrop.front;
             const url = URL.createObjectURL(blob);
             const layer = RxBackdrop.layers[next];
             const image = new Image();
+            image.onerror = () => URL.revokeObjectURL(url);
             image.onload = () => {
+                if (key !== RxBackdrop.key) return URL.revokeObjectURL(url);
                 layer.style.backgroundImage = `url("${url}")`;
                 layer.classList.toggle("instant", instant);
                 RxBackdrop.layers[RxBackdrop.front].classList.remove("on");
@@ -541,7 +584,16 @@ void main(){
         RxBackdrop.paint();
     };
 
-    static kick = () => RxBackdrop.tick();
+    static kick = () => {
+        RxBackdrop.tick();
+        if (!RxBackdrop.video?.dataset.key) RxBackdrop.ensureVideo(RxBackdrop.key);
+    };
+
+    static syncActivity = () => {
+        clearInterval(RxBackdrop.tickTimer);
+        RxBackdrop.kick();
+        if (!document.hidden) RxBackdrop.tickTimer = setInterval(RxBackdrop.tick, 1000);
+    };
 
     // Показать фон, не сохраняя (примерка)
     static show = (key) => {
@@ -672,11 +724,11 @@ void main(){
         RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
         RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
         addEventListener("resize", RxBackdrop.resize);
-        document.addEventListener("visibilitychange", RxBackdrop.tick);
+        document.addEventListener("visibilitychange", RxBackdrop.syncActivity);
         addEventListener("focus", RxBackdrop.tick);
         addEventListener("blur", RxBackdrop.tick);
-        setInterval(RxBackdrop.tick, 1000);
         RxBackdrop.show(RxBackdrop.current());
+        RxBackdrop.syncActivity();
         // Подписка «Игрок+» закончилась или аккаунт сменился — премиальный фон уступает обычному
         document.addEventListener("rxAccountChanged", () => {
             if (!RxBackdrop.trialKey && RxBackdrop.key !== RxBackdrop.current()) RxBackdrop.show(RxBackdrop.current());

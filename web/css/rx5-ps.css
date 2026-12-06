@@ -324,10 +324,6 @@ html body #modal-mods .p5-drop > div { min-width: 0; }
 html body #modal-mods .p5-drop b, html body #modal-mods .p5-drop small { white-space: normal; line-height: 1.35; }
 
 /* Живая сцена на время записи ролика фона: полное разрешение, плавно уступает видео */
-#rx5BgLive { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1000; opacity: 0; transition: opacity .9s ease; pointer-events: none; }
-#rx5BgLive.on { opacity: 1; }
-body.rx5-bg-video #rx5BgLive { opacity: 0; }
-body.rx5-bg-art #rx5BgLive, body.rx5-bg-image #rx5BgLive { display: none; }
 
 /* ---------- Настройки: окно поверх всего, как в прототипе ---------- */
 body[data-section="settings"] .rx5-top > :not(.windowButtons) { visibility: hidden; }

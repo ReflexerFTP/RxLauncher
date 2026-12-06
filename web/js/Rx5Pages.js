@@ -86,7 +86,14 @@ Rx5Pages.Settings = class {
         const $cat = $modal.find(`.p5-cat[data-p5cat="${key}"]`);
         $cat.parent().scrollTop(0);
         if (animate) {
-            $cat.find(".p5-rows > *").each(function (i) { this.style.animationDelay = `${Math.min(i, 12) * 28}ms`; this.classList.remove("p5-in"); void this.offsetWidth; this.classList.add("p5-in"); });
+            const $rows = $cat.find(".p5-rows > *");
+            $rows.removeClass("p5-in").each(function (i) {
+                this.style.animationDelay = `${Math.min(i, 12) * 28}ms`;
+            });
+            if ($rows.length) {
+                void $cat[0].offsetWidth;
+                $rows.addClass("p5-in");
+            }
             Rx5.sfx.swipe();
         }
         if (key === "look") Rx5.renderSettings();
@@ -279,6 +286,8 @@ Rx5Pages.Mods = class {
 // ---------- Каталог: «Выбор недели» и сетка карточек ----------
 Rx5Pages.Catalog = class {
     static slide = 0;
+    static slideTimer = 0;
+    static swapTimer = 0;
 
     static mount = () => {
         const $modal = $("#modal-catalog");
@@ -286,7 +295,9 @@ Rx5Pages.Catalog = class {
         RxCatalog.cardHtml = Rx5Pages.Catalog.cardHtml;
         const search = RxCatalog.search;
         RxCatalog.search = async (...args) => {
-            const result = await search(...args);
+            const request = search(...args);
+            if (!args[0]) Rx5Pages.Catalog.renderFeat();
+            const result = await request;
             if (!args[0]) Rx5Pages.Catalog.renderFeat();
             return result;
         };
@@ -299,8 +310,27 @@ Rx5Pages.Catalog = class {
             event.stopPropagation();
             RxCatalog.openDetails(this.dataset.p5FeatOpen);
         });
-        setInterval(() => {
-            if (!RxModals.isModalShown("catalog") || document.hidden || !$modal.find("[data-catalog-details]").prop("hidden")) return;
+        document.addEventListener("visibilitychange", Rx5Pages.Catalog.syncCarousel);
+        document.addEventListener("showModalEvent", event => {
+            if (event.detail?.modal === "catalog") setTimeout(Rx5Pages.Catalog.syncCarousel, 0);
+        });
+        document.addEventListener("hideModalEvent", event => {
+            if (event.detail?.modal === "catalog") Rx5Pages.Catalog.stopCarousel();
+        });
+    };
+
+    static stopCarousel = () => {
+        clearTimeout(Rx5Pages.Catalog.slideTimer);
+        clearTimeout(Rx5Pages.Catalog.swapTimer);
+        $("#modal-catalog [data-p5-feat] > .out").removeClass("out");
+    };
+
+    static syncCarousel = () => {
+        Rx5Pages.Catalog.stopCarousel();
+        if (document.hidden || !RxModals.isModalShown("catalog") || Rx5Pages.Catalog.featured().length < 2) return;
+        Rx5Pages.Catalog.slideTimer = setTimeout(() => {
+            if (document.hidden || !RxModals.isModalShown("catalog")) return;
+            if (RxCatalog.details) return Rx5Pages.Catalog.syncCarousel();
             Rx5Pages.Catalog.slide++;
             Rx5Pages.Catalog.renderFeat(true);
         }, 7000);
@@ -310,13 +340,20 @@ Rx5Pages.Catalog = class {
     static featured = () => {
         if (RxCatalog.state.query || RxCatalog.state.category) return [];
         const recommended = RxCatalog.state.type === "modpack" ? RxCatalog.recommendedCache.hits : [];
-        const list = [...recommended, ...RxCatalog.hits.values()];
-        return list.filter((hit, index) => list.findIndex(other => other.project_id === hit.project_id) === index).slice(0, 3);
+        const items = new Map();
+        for (const list of [recommended, RxCatalog.hits.values()]) {
+            for (const hit of list) {
+                if (!items.has(hit.project_id)) items.set(hit.project_id, hit);
+                if (items.size === 3) return [...items.values()];
+            }
+        }
+        return [...items.values()];
     };
 
     static hue = (text) => RxBlockIcons.hash(text) % 360;
 
     static renderFeat = (animate = false) => {
+        Rx5Pages.Catalog.syncCarousel();
         const $feat = $("#modal-catalog [data-p5-feat]");
         const items = Rx5Pages.Catalog.featured();
         $feat.prop("hidden", items.length === 0);
@@ -332,7 +369,7 @@ Rx5Pages.Catalog = class {
         </div>`;
         if (!animate) return $feat.html(html);
         $feat.children().addClass("out");
-        setTimeout(() => $feat.html(html), 300);
+        Rx5Pages.Catalog.swapTimer = setTimeout(() => $feat.html(html), 300);
     };
 
     static cardHtml = (hit) => {
@@ -533,16 +570,25 @@ Rx5Pages.Who = class {
             <button type="button" class="rx5-cb p5-whoclose" aria-label="${Rx5.esc(MESSAGES.commons?.close || "Close")}"><span class="material-symbols-outlined">close</span></button>`);
         $modal.on("click", ".p5-whoclose", () => RxModals.hideModal("accounts"));
         // В сетке порядок не перетаскивается (он был для вертикального списка): нажатие просто выбирает профиль
+        let press = null;
         RxAccountsUI.onPointerDown = (event) => {
             if (event.button !== 0) return;
             const row = event.currentTarget;
             if ($(event.target).closest(".acc-actions, .acc-rename").length || row.classList.contains("editing")) return;
-            const up = (ev) => {
-                document.removeEventListener("pointerup", up);
-                if (Math.hypot(ev.clientX - event.clientX, ev.clientY - event.clientY) < 8) RxAccountsUI.selectAccount(row.dataset.uuid);
-            };
-            document.addEventListener("pointerup", up);
+            press = {row, id: event.pointerId, x: event.clientX, y: event.clientY};
         };
+        document.addEventListener("pointerup", event => {
+            if (!press || event.pointerId !== press.id) return;
+            const {row, x, y} = press;
+            press = null;
+            if (row.isConnected && RxModals.isModalShown("accounts") && Math.hypot(event.clientX - x, event.clientY - y) < 8) {
+                RxAccountsUI.selectAccount(row.dataset.uuid);
+            }
+        });
+        document.addEventListener("pointercancel", event => {
+            if (press?.id === event.pointerId) press = null;
+        });
+        window.addEventListener("blur", () => { press = null; });
     };
 };
 

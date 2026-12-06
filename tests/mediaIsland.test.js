@@ -26,6 +26,7 @@ const node = name => ({
     removeClass(value) { writes.push(`${name}-${value}`); return this; }
 });
 const island = {
+    0: {style: {setProperty: (name, value) => writes.push(`island.style ${name}=${value}`)}},
     length: 1,
     toggleClass(name, on) { writes.push(`island.${name}=${on}`); return this; },
     attr(name, value) { writes.push(`island.${name}=${value}`); return this; },
@@ -118,6 +119,7 @@ const Island = context.Island;
     assert.ok(writes.length > 0);
     const progress = writes.find(item => item.startsWith("progress.css"));
     assert.match(progress, /transform=scaleX\(/, "progress moves with transform, not width");
+    assert.ok(writes.includes("island.style --mi-p=0%"));
     writes.length = 0;
     Island.render();
     Island.render();

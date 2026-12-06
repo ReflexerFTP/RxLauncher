@@ -8,6 +8,8 @@ class RxConsoleUI {
     static nodes = new Map();
     static frame = 0;
     static source = "auto"; // auto | launcher | id запуска игры
+    static loadedSource = "launcher";
+    static loadGeneration = 0;
     static sort = "new";
 
     static t = (key, fallback = "") => MESSAGES.console?.[key] || fallback;
@@ -15,7 +17,7 @@ class RxConsoleUI {
     // Строка лога → {time, level, message}. Лог игры: «[12:34:56] [Render thread/WARN]: текст»,
     // строки стека (at …, Caused by) — ошибки
     static parseLine = rawLine => {
-        const clean = String(rawLine || "").replaceAll("undefined", "").trimEnd();
+        const clean = String(rawLine || "").trimEnd();
         const game = clean.match(/^\[(\d{2}:\d{2}:\d{2})\]\s*\[([^\]]*?)\/(INFO|WARN|ERROR|FATAL|DEBUG|TRACE)\]:?\s?(.*)$/);
         if (game) {
             const level = {WARN: "warn", ERROR: "error", FATAL: "error"}[game[3]] || "game";
@@ -79,7 +81,7 @@ class RxConsoleUI {
         RxConsoleUI.lines.push(...parsed);
         if (RxConsoleUI.lines.length > RxConsoleUI.maxLines * 1.25) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
 
-        if (!RxModals.isModalShown("console") || document.hidden) return true;
+        if (document.hidden || !RxModals.isModalShown("console")) return true;
         RxConsoleUI.pending.push(...parsed);
         if (RxConsoleUI.pending.length > RxConsoleUI.LIVE_LINES) RxConsoleUI.pending.splice(0, RxConsoleUI.pending.length - RxConsoleUI.LIVE_LINES);
         if (!RxConsoleUI.frame) RxConsoleUI.frame = setTimeout(RxConsoleUI.flush, RxConsoleUI.FLUSH_MS);
@@ -175,11 +177,25 @@ class RxConsoleUI {
     };
 
     // Перечитать строки выбранного источника
-    static load = () => {
+    static load = async () => {
         const id = RxConsoleUI.current();
-        const text = id === "launcher" ? LAST_LOG : RxGameLogs.read(id);
-        RxConsoleUI.lines = String(text || "").split(/\r?\n/).filter(line => line.trim()).slice(-RxConsoleUI.maxLines).map(RxConsoleUI.parseLine);
+        const generation = ++RxConsoleUI.loadGeneration;
+        RxConsoleUI.loadedSource = id;
+        RxConsoleUI.lines = [];
         RxConsoleUI.renderSources();
+        const live = RxGameLogs.running.get(id);
+        if (id !== "launcher" && !live) RxConsoleUI.render(false);
+        const text = id === "launcher" ? LAST_LOG : live ? live.lines.join("\n") : await RxGameLogs.readAsync(id);
+        if (generation !== RxConsoleUI.loadGeneration || id !== RxConsoleUI.current()) return false;
+        const log = String(text || "");
+        const lines = [];
+        for (let end = log.length; end > 0 && lines.length < RxConsoleUI.maxLines;) {
+            const start = log.lastIndexOf("\n", end - 1);
+            const line = log.slice(start + 1, end);
+            if (line.trim()) lines.push(RxConsoleUI.parseLine(line));
+            end = start;
+        }
+        RxConsoleUI.lines = lines.reverse();
         return RxConsoleUI.render();
     };
 
@@ -256,8 +272,8 @@ class RxConsoleUI {
     // Открыть консоль с логом конкретного запуска (краш, «показывать консоль при запуске»)
     static showSession = (id) => {
         if (id && RxGameLogs.validId(id)) RxConsoleUI.source = id;
-        RxModals.switchModal("console");
-        RxConsoleUI.load();
+        if (RxModals.isModalShown("console")) return RxConsoleUI.load();
+        return RxModals.switchModal("console");
     };
 
     static updateStatus = () => {
@@ -275,13 +291,15 @@ class RxConsoleUI {
 
     static copy = async () => {
         const id = RxConsoleUI.current();
-        const full = id === "launcher" ? String(LAST_LOG || "") : RxGameLogs.read(id);
-        // Без поиска и фильтра — весь лог (на экране только последние строки), иначе — то, что найдено
-        const filtered = String($("#modal-console [data-console-search]").val() || "").trim() || $("#modal-console [data-console-filter]").val() !== "all";
-        const visibleText = filtered ? RxConsoleUI.lines.filter(line => RxConsoleUI.matches(line,
-            String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase(), String($("#modal-console [data-console-filter]").val() || "all")))
-            .map(line => `${line.time} ${line.message}`.trim()).join("\n") : "";
-        await navigator.clipboard.writeText(visibleText || full);
+        const query = String($("#modal-console [data-console-search]").val() || "").trim().toLowerCase();
+        const filter = String($("#modal-console [data-console-filter]").val() || "all");
+        if ((query || filter !== "all") && id !== RxConsoleUI.loadedSource) return false;
+        const text = query || filter !== "all"
+            ? RxConsoleUI.lines.filter(line => RxConsoleUI.matches(line, query, filter))
+                .map(line => `${line.time} ${line.message}`.trim()).join("\n")
+            : id === "launcher" ? String(LAST_LOG || "") : await RxGameLogs.readAsync(id);
+        if (!text || id !== RxConsoleUI.current()) return false;
+        await navigator.clipboard.writeText(text);
         RxToasts.create(MESSAGES.console.copied, "content_copy");
     };
 
@@ -314,14 +332,14 @@ class RxConsoleUI {
 
     static bind = () => {
         RxConsoleUI.initialized = true;
-        RxConsoleUI.load();
+        if (RxModals.isModalShown("console")) RxConsoleUI.load();
         const $modal = $("#modal-console");
         // У дна ли прокрутка — по событию прокрутки, а не замером высоты на каждом обновлении (это пересчёт раскладки)
         $modal.find(".console-wrapper").on("scroll", function () {
             RxConsoleUI.atBottom = this.scrollHeight - this.scrollTop - this.clientHeight < 90;
         });
-        $modal.on("input", "[data-console-search]", RxConsoleUI.render);
-        $modal.on("change", "[data-console-filter]", RxConsoleUI.render);
+        $modal.on("input", "[data-console-search]", () => RxConsoleUI.render(false));
+        $modal.on("change", "[data-console-filter]", () => RxConsoleUI.render(false));
         $modal.on("change", "[data-console-source]", function () {
             const value = String($(this).val() || "launcher");
             // Выбран последний запущенный клиент — консоль и дальше сама переключается на новые
@@ -355,8 +373,9 @@ class RxConsoleUI {
                 if (RxConsoleUI.current() === session.id) RxConsoleUI.push(lines);
                 return;
             }
-            // Клиент запустился: при «авто» сразу показываем его лог; закрылся — обновляем список
-            if (type === "begin" && RxConsoleUI.source === "auto") return RxConsoleUI.load();
+            if (document.hidden || !RxModals.isModalShown("console")) return;
+            const current = RxConsoleUI.current();
+            if (current !== RxConsoleUI.loadedSource || type === "end" && session.id === current) return RxConsoleUI.load();
             RxConsoleUI.renderSources();
         });
         document.addEventListener("showModalEvent", event => {
@@ -364,6 +383,12 @@ class RxConsoleUI {
                 RxConsoleUI.load();
                 requestAnimationFrame(RxConsoleUI.scrollToBottom);
             }
+        });
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden || !RxModals.isModalShown("console")) return;
+            if (RxConsoleUI.current() !== RxConsoleUI.loadedSource) return RxConsoleUI.load();
+            RxConsoleUI.renderSources();
+            RxConsoleUI.render(RxConsoleUI.atBottom);
         });
     };
 }
