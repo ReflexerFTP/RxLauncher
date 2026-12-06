@@ -36,8 +36,9 @@ const networkCompatibilityCheck = async (timeoutMs = 3200) => {
 
 // ---------- Discord Rich Presence (транспорт — discord.rs в ядре) ----------
 const RPC = {
-    largeImage: "https://rxlauncher.xyz/assets/rpc/rxlauncher-rpc-3d-v4.gif",
-    // Адрес картинки можно сменить на сайте, без выпуска лаунчера: {"largeImage": "https://rxlauncher.xyz/…"}
+    largeImage: "https://rxlauncher.xyz/assets/rpc/rxlauncher-rpc-3d-v5.gif",
+    // Адрес картинки можно сменить на сайте, без выпуска лаунчера: {"largeImage5": "https://rxlauncher.xyz/…"}.
+    // У 5.0 свой ключ: «largeImage» читают версии 4.x, их аватарка не меняется вместе с этой
     configUrl: "https://rxlauncher.xyz/rpc.json",
     configRefresh: 6 * 60 * 60e3,
     telegram: "https://t.me/rxlauncher",
@@ -74,7 +75,7 @@ const rpcServer = value => {
 };
 const LOADER_NAMES = {forge: "Forge", forgeOptiFine: "Forge + OptiFine", neoforge: "NeoForge", fabric: "Fabric", quilt: "Quilt", horizon: "Horizon (Rust)", custom: "Custom", vanilla: "Vanilla"};
 // Картинка статуса с сайта: только https и только rxlauncher.xyz; последняя удачная запоминается до следующего запуска
-const RPC_IMAGE_KEY = "rxRpcLargeImage";
+const RPC_IMAGE_KEY = "rxRpcLargeImage5";
 const rpcImageAllowed = value => {
     try {
         const url = new URL(String(value));
@@ -94,7 +95,7 @@ const rpcLoadConfig = async () => {
     try {
         const response = await request(RPC.configUrl, {timeout: 8000, maxBytes: 16 * 1024});
         if (response.status !== 200) return;
-        const image = JSON.parse(response.body.toString("utf8"))?.largeImage;
+        const image = JSON.parse(response.body.toString("utf8"))?.largeImage5;
         if (!rpcImageAllowed(image) || image === RPC.largeImage) return;
         RPC.largeImage = image;
         try { localStorage.setItem(RPC_IMAGE_KEY, image); } catch (_) {}
