@@ -1457,7 +1457,15 @@
         "artTitle": "Jedno konto — na stronie i w launcherze",
         "orNick": "lub nickiem",
         "passwordNoPassword": "To konto utworzono przez Discord. Ustaw hasło, aby logować się też nickiem.",
-        "deleteNoPassword": "Konto, znajomi i zaproszenia zostaną usunięte na zawsze. Wpisz swój nick, aby potwierdzić."
+        "deleteNoPassword": "Konto, znajomi i zaproszenia zostaną usunięte na zawsze. Wpisz swój nick, aby potwierdzić.",
+        "register": {
+          "title": "Rejestracja",
+          "hint": "Jedno konto w launcherze i na rxlauncher.xyz.",
+          "submit": "Utwórz konto"
+        },
+        "tabLogin": "Logowanie",
+        "tabRegister": "Rejestracja",
+        "repeatPassword": "Powtórz hasło"
       },
       "errors": {
         "badNick": "Nick: 3–16 liter łacińskich, cyfr lub _",
@@ -2131,7 +2139,13 @@
         "tourYes": "Z instrukcją",
         "tourYesSub": "Najważniejsze w minutę",
         "tourNo": "Bez instrukcji",
-        "tourNoSub": "Od razu do gry"
+        "tourNoSub": "Od razu do gry",
+        "accRepeat": "Powtórz hasło",
+        "accCreate": "Utwórz konto",
+        "accTabLogin": "Logowanie",
+        "accTabRegister": "Rejestracja",
+        "accDiffer": "Hasła się nie zgadzają",
+        "accShort": "Hasło — co najmniej 6 znaków"
       },
       "tour": {
         "of": "{0} z {1}",

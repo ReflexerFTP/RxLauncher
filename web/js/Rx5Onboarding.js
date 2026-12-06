@@ -138,17 +138,32 @@ Rx5.Onboarding = class {
     };
 
     // ---------- аккаунт RxLauncher ----------
+    // Вход и регистрация — вкладки одной формы
+    static authMode = (mode) => {
+        const $form = $("[data-rx5-auth]").attr("data-mode", mode);
+        $form.find("[data-auth-tab]").each(function () { this.classList.toggle("on", this.dataset.authTab === mode); });
+        $form.find("[data-rx5-auth-repeat]").prop("hidden", mode !== "register").val("");
+        $form.find("[data-rx5-auth-submit]").text(Rx5.t(mode === "register" ? "onb.accCreate" : "onb.accLogin"));
+        $form.find("[data-rx5-act=discordLogin]").toggleClass("p5-off", mode === "register");
+        $("[data-rx5-auth-hint]").attr("class", "rx5-nhint").text("");
+    };
+
     static login = async () => {
+        const register = $("[data-rx5-auth]").attr("data-mode") === "register";
         const nick = String($("[data-rx5-auth-nick]").val() || "").trim();
         const password = String($("[data-rx5-auth-pass]").val() || "");
         const $hint = $("[data-rx5-auth-hint]");
-        if (!RxAccount.NICK_REGEX.test(nick) || !password) {
-            $hint.attr("class", "rx5-nhint bad").text(Rx5.t("onb.accBad"));
-            return Rx5.sfx.err();
-        }
+        const bad = (key) => {
+            $hint.attr("class", "rx5-nhint bad").text(Rx5.t(key));
+            Rx5.sfx.err();
+        };
+        if (!RxAccount.NICK_REGEX.test(nick) || !password) return bad("onb.accBad");
+        if (register && password.length < 6) return bad("onb.accShort");
+        if (register && password !== String($("[data-rx5-auth-repeat]").val() || "")) return bad("onb.accDiffer");
         $hint.attr("class", "rx5-nhint").text(Rx5.t("onb.accWait"));
         try {
-            await RxAccount.login(nick, password);
+            await (register ? RxAccount.register(nick, password) : RxAccount.login(nick, password));
+            $("[data-rx5-auth-repeat]").val("");
             $("[data-rx5-auth-pass]").val("");
             RxAccountsUI.reloadAccountSelect();
             Rx5.sfx.ok();
@@ -301,6 +316,7 @@ Rx5.Onboarding = class {
         $(document).on("click", "[data-ob-next]", function () { Rx5.Onboarding.single ? Rx5.Onboarding.finish(null) : Rx5.Onboarding.go(Number(this.dataset.obNext)); });
         $(document).on("click", "[data-rx5-ob-skipall]", () => Rx5.Onboarding.finish(null));
         $(document).on("submit", "[data-rx5-auth]", (event) => { event.preventDefault(); Rx5.Onboarding.login(); });
+        $(document).on("click", "[data-auth-tab]", function () { Rx5.Onboarding.authMode(this.dataset.authTab); });
         $(document).on("click", "[data-rx5-nick-seg] button", function () { Rx5.Onboarding.setNickKind(this.dataset.kind); });
         $(document).on("input", "[data-rx5-nick-in]", Rx5.Onboarding.checkNick);
         $(document).on("keydown", "[data-rx5-nick-in]", (event) => { if (event.key === "Enter") Rx5.Onboarding.saveNick(); });

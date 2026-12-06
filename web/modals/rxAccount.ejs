@@ -38,14 +38,18 @@
         </div>
 
         <form class="rxa-form" data-account-form autocomplete="off">
-            <label class="rxa-field" data-modes="login">
+            <div class="rx5-minis fullw rxa-tabs" data-account-tabs>
+                <button type="button" data-account-tab="login"><span>{{friends.account.tabLogin}}</span></button>
+                <button type="button" data-account-tab="register"><span>{{friends.account.tabRegister}}</span></button>
+            </div>
+            <label class="rxa-field" data-modes="login register">
                 <span class="rxa-label">{{friends.account.nick}}</span>
                 <span class="rxa-input">
                     <span class="material-symbols-outlined">person</span>
                     <input type="text" data-field="nick" maxlength="16" spellcheck="false" placeholder="Steve"/>
                 </span>
             </label>
-            <label class="rxa-field" data-modes="login password delete">
+            <label class="rxa-field" data-modes="login register password delete">
                 <span class="rxa-label">{{friends.account.passwordField}}</span>
                 <span class="rxa-input">
                     <span class="material-symbols-outlined">lock</span>
@@ -60,7 +64,7 @@
                     <input type="password" data-field="newPassword" maxlength="128" placeholder="{{friends.account.newPassword}}"/>
                 </span>
             </label>
-            <label class="rxa-field" data-modes="password">
+            <label class="rxa-field" data-modes="password register">
                 <span class="rxa-label">{{friends.account.repeat}}</span>
                 <span class="rxa-input">
                     <span class="material-symbols-outlined">key</span>

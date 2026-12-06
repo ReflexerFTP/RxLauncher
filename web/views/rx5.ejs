@@ -136,13 +136,17 @@
     <div class="rx5-ob" data-ob="1"><div class="rx5-obx">
         <h1><span>{{rx5.onb.accTitle}}</span></h1>
         <p class="rx5-sub"><span>{{rx5.onb.accText}}</span></p>
-        <form class="rx5-authbox" data-rx5-auth autocomplete="off">
+        <form class="rx5-authbox" data-rx5-auth data-mode="login" autocomplete="off">
+            <div class="rx5-minis fullw" data-rx5-auth-tabs>
+                <button type="button" class="on" data-auth-tab="login"><span>{{rx5.onb.accTabLogin}}</span></button>
+                <button type="button" data-auth-tab="register"><span>{{rx5.onb.accTabRegister}}</span></button>
+            </div>
             <input class="rx5-inp" data-rx5-auth-nick maxlength="32" spellcheck="false" placeholder="{{rx5.onb.accNick}}"/>
             <input class="rx5-inp" data-rx5-auth-pass type="password" maxlength="128" placeholder="{{rx5.onb.accPass}}"/>
+            <input class="rx5-inp" data-rx5-auth-repeat type="password" maxlength="128" placeholder="{{rx5.onb.accRepeat}}" hidden/>
             <div class="rx5-nhint" data-rx5-auth-hint></div>
-            <button type="submit" class="rx5-pill wide"><span>{{rx5.onb.accLogin}}</span></button>
+            <button type="submit" class="rx5-pill wide"><span data-rx5-auth-submit>{{rx5.onb.accLogin}}</span></button>
             <button type="button" class="rx5-pill ghost wide" data-rx5-act="discordLogin" hidden><span class="material-symbols-outlined">sports_esports</span><span>{{rx5.onb.accDiscord}}</span></button>
-            <button type="button" class="rx5-link center" data-rx5-act="register"><span>{{rx5.onb.accRegister}}</span></button>
         </form>
         <div class="rx5-done" data-rx5-auth-done hidden><span class="material-symbols-outlined">check_circle</span><b data-rx5-auth-done-text></b></div>
         <button class="rx5-skip" data-ob-next="2" data-rx5-auth-skip><span>{{rx5.onb.skip}}</span></button>

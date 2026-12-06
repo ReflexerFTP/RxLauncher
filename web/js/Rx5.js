@@ -836,7 +836,7 @@ class Rx5 {
             case "plusBuy": $("[data-rx5-plus]").removeClass("on"); return openExternal(`${SITE_URL}/#plus`);
             case "plusClose": return $("[data-rx5-plus]").removeClass("on");
             case "discordLogin": return Rx5.Onboarding.discord();
-            case "register": return openExternal(`${SITE_URL}/account/#register`);
+            case "register": return Rx5.Onboarding.authMode("register");
         }
     };
 

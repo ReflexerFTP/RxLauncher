@@ -106,6 +106,15 @@ class RxAccount {
         return data.user;
     };
 
+    // Регистрация прямо в лаунчере: тот же аккаунт, что и на сайте
+    static register = async (nick, password) => {
+        const data = await RxAccount.call("account/register", {nick, password});
+        await RxAccount.remember(data.token, data.user);
+        RxAccount.useProfile(data.user.nick);
+        RxCollector.writeLog(`RxAccount: Registered [nick=${data.user.nick}]`);
+        return data.user;
+    };
+
     // Включён ли вход через Discord на сервере (без секрета приложения кнопку не показываем)
     static discordEnabled = async () => {
         try {

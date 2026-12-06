@@ -1457,7 +1457,15 @@
         "artTitle": "One account — on the website and in the launcher",
         "orNick": "or with a nickname",
         "passwordNoPassword": "This account was created with Discord. Set a password to log in with your nickname too.",
-        "deleteNoPassword": "The account, friends and requests are deleted forever. Type your nickname to confirm."
+        "deleteNoPassword": "The account, friends and requests are deleted forever. Type your nickname to confirm.",
+        "register": {
+          "title": "Sign up",
+          "hint": "One account for the launcher and rxlauncher.xyz.",
+          "submit": "Create account"
+        },
+        "tabLogin": "Log in",
+        "tabRegister": "Sign up",
+        "repeatPassword": "Repeat password"
       },
       "errors": {
         "badNick": "Nickname: 3–16 Latin letters, digits or _",
@@ -2130,7 +2138,13 @@
         "tourYes": "With a tour",
         "tourYesSub": "The essentials in a minute",
         "tourNo": "No tour",
-        "tourNoSub": "Straight to the game"
+        "tourNoSub": "Straight to the game",
+        "accRepeat": "Repeat password",
+        "accCreate": "Create account",
+        "accTabLogin": "Log in",
+        "accTabRegister": "Sign up",
+        "accDiffer": "Passwords do not match",
+        "accShort": "Password must be at least 6 characters"
       },
       "tour": {
         "of": "{0} of {1}",
