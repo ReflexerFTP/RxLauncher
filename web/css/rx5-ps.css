@@ -790,3 +790,6 @@ html body .rx5-ob.on .rx5-hsub { animation: rx5-hsub-in 1.4s var(--ease) 2.2s fo
 html body .rx5-ob.on[data-ob="0"] .rx5-pill { animation: rx5-fadeup 1s var(--ease) 2.8s forwards, rx5-hbtn 3.2s ease-in-out 4s infinite; }
 @keyframes rx5-hbtn { 50% { box-shadow: 0 0 0 8px rgba(255, 255, 255, .06), 0 10px 50px rgba(160, 170, 255, .25); } }
 html.noAnimations .rx5-hello-glow, html.noAnimations .rx5-hello-dust { display: none; }
+/* Сетка фонов: запас под подъём карточки и обводку выбранной — при наведении верх не срезается */
+html body .rx5-bgs { padding: 14px 10px 10px !important; margin: -14px -10px -10px !important; }
+html body #modal-settings .settings-item:has(.rx5-bgs) { overflow: visible !important; }
