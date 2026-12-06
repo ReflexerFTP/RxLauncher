@@ -328,3 +328,83 @@ html body #modal-mods .p5-drop b, html body #modal-mods .p5-drop small { white-s
 #rx5BgLive.on { opacity: 1; }
 body.rx5-bg-video #rx5BgLive { opacity: 0; }
 body.rx5-bg-art #rx5BgLive, body.rx5-bg-image #rx5BgLive { display: none; }
+
+/* ---------- Настройки: окно поверх всего, как в прототипе ---------- */
+body[data-section="settings"] .rx5-top > :not(.windowButtons) { visibility: hidden; }
+/* Скрытая шапка не перехватывает клики (крестик настроек под ней), кнопки окна работают */
+html body[data-section="settings"] > .layout > .title-wrapper.rx5-top { pointer-events: none; }
+html body[data-section="settings"] .rx5-top .windowButtons { pointer-events: auto; }
+html body #modal-settings.p5-settings {
+    position: absolute !important;
+    /* Раздел лежит в области под шапкой — поднимаем окно на её высоту, чтобы оно закрыло весь экран */
+    inset: calc(var(--top) * -1) 0 0 0 !important;
+    z-index: 25;
+    padding: 0 !important;
+    background: rgba(8, 8, 10, .82) !important;
+}
+html body #modal-settings.p5-settings > .content { position: absolute !important; inset: 0 !important; left: 0 !important; right: 0 !important; top: 0 !important; }
+html body #modal-settings.p5-settings .content > .tabs.vertical.p5-sside {
+    width: 340px !important;
+    padding: 48px 24px 24px 56px !important;
+    gap: 4px !important;
+    border-right: 1px solid rgba(255, 255, 255, .08) !important;
+}
+html body #modal-settings.p5-settings .p5-sside h3 { text-align: left; align-self: stretch; font-size: 32px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 22px 14px; }
+html body #modal-settings.p5-settings .content > .tabs.vertical .p5-sitem { padding: 13px 14px !important; gap: 14px !important; font-size: 15px !important; font-weight: 600 !important; }
+html body #modal-settings.p5-settings .settings-layout { padding: 52px 140px 40px 60px !important; }
+html body #modal-settings .p5-cat > h4 { font-size: 26px; font-weight: 700; }
+html body #modal-settings .p5-cat-sub { margin-bottom: 18px; }
+html body #modal-settings .p5-rows .settings-item .description { max-width: 620px; }
+html body #modal-settings .p5-rows .settings-item .name { font-weight: 600 !important; }
+
+.p5-sclose { position: absolute !important; top: 44px; right: 64px; z-index: 5; width: 52px !important; height: 52px !important; }
+
+/* Память для игры: значение крупно справа, ползунок во всю ширину, «Подбирать автоматически» — строкой ниже */
+html body #modal-settings .memory-auto {
+    display: flex !important;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px !important;
+    padding: 14px 16px !important;
+    border-radius: 14px !important;
+    background: rgba(255, 255, 255, .05) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+html body #modal-settings .memory-auto-copy strong { color: #fff !important; font-weight: 600; font-size: 14px; }
+html body #modal-settings .memory-auto-copy span { color: var(--fg3) !important; font-size: 12.5px; }
+html body #modal-settings .memory-manual { margin-top: 12px; gap: 16px !important; align-items: center !important; }
+html body #modal-settings .memory-manual #xmxSlider {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    width: auto !important;
+    height: 24px !important;
+    background: transparent !important;
+    overflow: visible !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    outline: 0;
+}
+html body #modal-settings .memory-manual #xmxSlider::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 50% !important;
+    background: #fff !important;
+    border: 0 !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .5) !important;
+    margin-top: -8px !important;
+    cursor: pointer;
+}
+html body #modal-settings .memory-manual #xmxSlider::-webkit-slider-runnable-track { height: 6px !important; border-radius: 9px; background: rgba(255, 255, 255, .14) !important; }
+html body #modal-settings .memory-manual input[type="number"] { width: 110px !important; text-align: right; font-weight: 600 !important; font-size: 15px !important; }
+html body #modal-settings .memory-manual h3 { font-size: 14px !important; font-weight: 600 !important; color: var(--fg2) !important; margin: 0 !important; }
+
+/* Персонализация: у блоков фона нет отдельных значков — как у остальных строк */
+html body #modal-settings .rx5-set-wide > .icon, html body #modal-settings .p5-rows .settings-item > .icon { display: none !important; }
+/* Строка с несколькими кнопками: кнопки ровно в ряд под описанием */
+html body #modal-settings .p5-rows .settings-item .flex-wrap, html body #modal-settings .p5-rows .settings-item .buttons { gap: 8px !important; }
+html body #modal-settings .network-compatibility-setting .network-help { align-self: flex-start; margin-top: 10px !important; }
+html body #modal-settings .network-compatibility-setting .network-check-row { justify-content: flex-start !important; margin-top: 8px; }

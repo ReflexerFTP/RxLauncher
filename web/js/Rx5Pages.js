@@ -58,9 +58,19 @@ Rx5Pages.Settings = class {
             `<div class="tab p5-sitem${i ? "" : " active"}" data-tab="${cat.key === "import" ? "import" : `p5-${cat.key}`}" data-p5go="${cat.key}">
                 <span class="material-symbols-outlined">${cat.icon}</span><span>{{rx5.set.${cat.key}}}</span></div>`).join(""));
         $modal.on("click", "[data-p5go]", function () { Rx5Pages.Settings.show(this.dataset.p5go); });
+        // Настройки — окно поверх всего, как на консоли: крестик возвращает туда, откуда пришли
+        $modal.append(`<button type="button" class="rx5-cb p5-sclose" data-p5-sclose aria-label="${Rx5.esc(MESSAGES.commons?.close || "Close")}"><span class="material-symbols-outlined">close</span></button>`);
+        $modal.on("click", "[data-p5-sclose]", () => Rx5.go(Rx5Pages.Settings.back || "content"));
+        const go = Rx5.go;
+        Rx5.go = async (name) => {
+            if (name === "settings" && Rx5.current !== "settings") Rx5Pages.Settings.back = Rx5.current === "more" ? "content" : Rx5.current;
+            return go(name);
+        };
         Rx5Pages.Settings.show("game", false);
         RxTranslator.translateAllNodes();
     };
+
+    static back = "content";
 
     static show = (key, animate = true) => {
         const $modal = $("#modal-settings");
