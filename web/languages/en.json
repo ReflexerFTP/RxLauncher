@@ -1738,7 +1738,11 @@
       "locked": "Not unlocked yet",
       "progress": "Progress",
       "progressText": "{0} of {1} h",
-      "byAdmin": "Given by an administrator"
+      "byAdmin": "Given by an administrator",
+      "gotTotal": "trophies earned",
+      "secPlay": "Playtime",
+      "secAge": "Account age",
+      "secBadges": "Awards"
     },
     "mediaIsland": {
       "paused": "Paused"

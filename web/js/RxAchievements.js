@@ -87,13 +87,51 @@ class RxAchievements {
         </button>`;
     };
 
+    // Трофеи как на консоли: кольцо «получено из всех», шкала часов в игре с отметками 10/100/1000,
+    // медали за годы аккаунта и награды от админа. attr — атрибут для нажатия (в профиле свой)
+    static board = (list, attr = "data-achievement") => {
+        const esc = RxAchievements.esc;
+        const number = RxAchievements.number;
+        const byNumber = (a, b) => number(a.id) - number(b.id);
+        const got = list.filter(item => item.got).length;
+        const percent = list.length ? Math.round(got / list.length * 100) : 0;
+        const play = list.filter(item => item.kind === "play").sort(byNumber);
+        const age = list.filter(item => item.kind === "age").sort(byNumber);
+        const badges = list.filter(item => item.kind === "badge");
+        const hours = Math.max(0, ...play.map(item => Number(item.progress) || 0), ...play.filter(item => item.got).map(item => number(item.id)));
+        // Отметки стоят через равные промежутки, заполнение внутри промежутка — по часам между отметками
+        let fill = 0;
+        play.forEach((item, index) => {
+            const from = index ? number(play[index - 1].id) : 0, to = number(item.id);
+            fill += Math.max(0, Math.min(1, (hours - from) / Math.max(1, to - from))) / play.length;
+        });
+        const open = (item) => `${attr}="${esc(item.id)}" aria-label="${esc(RxAchievements.name(item))}" title="${esc(RxAchievements.name(item))}"`;
+        const section = (icon, title, extra, body) => `<div class="p5-tro-sec"><div class="p5-tro-t"><span class="material-symbols-outlined">${icon}</span>
+            <span>${esc(title)}</span>${extra ? `<em>${esc(extra)}</em>` : ""}</div>${body}</div>`;
+        return `<div class="p5-tro">
+            <div class="p5-tro-head">
+                <div class="p5-tro-ring" style="--p:${percent}"><b>${percent}%</b></div>
+                <div class="p5-tro-sum"><b>${got} / ${list.length}</b><small>${esc(RxAchievements.t("gotTotal", "трофеев получено"))}</small></div>
+            </div>
+            ${play.length ? section("schedule", RxAchievements.t("secPlay", "Время в игре"), RxAchievements.t("playShort", "{0} ч").replace("{0}", Math.floor(hours)),
+                `<div class="p5-tro-track" style="--f:${(fill * 100).toFixed(1)}%"><i class="p5-tro-fill"></i>${play.map((item, index) =>
+                    `<button type="button" class="p5-tro-node${item.got ? " got" : ""}" style="left:${((index + 1) / play.length * 100).toFixed(2)}%" ${open(item)}>
+                        <i></i><span>${esc(RxAchievements.short(item))}</span></button>`).join("")}</div>`) : ""}
+            ${age.length ? section("cake", RxAchievements.t("secAge", "Возраст аккаунта"), "", `<div class="p5-tro-medals">${age.map(item =>
+                `<button type="button" class="p5-tro-medal${item.got ? " got" : ""}" ${open(item)}><b>${number(item.id)}</b></button>`).join("")}</div>`) : ""}
+            ${badges.length ? section("military_tech", RxAchievements.t("secBadges", "Награды"), "", `<div class="p5-tro-badges">${badges.map(item =>
+                `<button type="button" class="p5-tro-badge${item.got ? " got" : ""}" ${open(item)}><span class="material-symbols-outlined">${RxAchievements.icon(item)}</span>
+                    <span>${esc(RxAchievements.short(item))}</span></button>`).join("")}</div>`) : ""}
+        </div>`;
+    };
+
     static render = () => {
         const $card = $("[data-achievements-card]");
         if (!$card.length) return;
         const list = RxAchievements.list;
         $card.prop("hidden", !list.length);
         $card.find("[data-achievements-count]").text(`${list.filter(item => item.got).length} / ${list.length}`);
-        $card.find("[data-achievements]").html(list.map(RxAchievements.tile).join(""));
+        $card.find("[data-achievements]").html(RxAchievements.board(list));
     };
 
     // Нажали на значок — что это за достижение и как его получить

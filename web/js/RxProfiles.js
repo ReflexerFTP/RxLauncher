@@ -102,7 +102,7 @@ class RxProfiles {
             </div>
             ${game}
             <div class="pf-section">${esc(RxAchievements.t("title", "Достижения"))}</div>
-            <div class="fx-ach-grid pf-ach">${(profile.achievements || []).map(item => RxAchievements.tile(item).replace("data-achievement=", "data-pf-achievement=")).join("")}</div>
+            <div class="fx-ach-grid pf-ach">${RxAchievements.board(profile.achievements || [], "data-pf-achievement")}</div>
         `);
     };
 

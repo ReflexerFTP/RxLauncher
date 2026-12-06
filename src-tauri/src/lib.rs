@@ -85,6 +85,13 @@ pub fn run() {
             }
         })
         .on_window_event(|window, event| {
+            // У окна с одной страницей Tauri шлёт перетаскивание событием окна, а не страницы — без этого
+            // перетащенный мод с рабочего стола получал отказ доступа и считался «не JAR»
+            if let WindowEvent::DragDrop(tauri::DragDropEvent::Enter { paths, .. } | tauri::DragDropEvent::Drop { paths, .. }) = event {
+                for path in paths {
+                    scope::grant(window.app_handle(), path);
+                }
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 // Пока идёт игра, крестик (и Alt+F4) прячет лаунчер в трей, а не закрывает
                 let state = window.state::<state::AppState>();

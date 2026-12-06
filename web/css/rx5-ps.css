@@ -1379,3 +1379,88 @@ html body .rx5-nickmore .material-symbols-outlined { font-size: 19px !important;
 .rx5-nickmore-hint { margin: 0; color: var(--fg3); font-size: 12.5px; }
 @keyframes rx5-chip-in { from { opacity: 0; transform: translateY(8px) scale(.85); } to { opacity: 1; transform: none; } }
 .rx5-nicks { align-items: center !important; } .rx5-nicklist { justify-content: center; } .rx5-nickmore-hint { text-align: center; }
+
+/* ---------- Трофеи: кольцо, шкала часов, медали за годы, награды ---------- */
+.p5-tro { display: flex; flex-direction: column; gap: 16px; }
+.p5-tro-head { display: flex; align-items: center; gap: 14px; }
+.p5-tro-ring { --p: 0; position: relative; width: 58px; height: 58px; flex: none; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255, 255, 255, .1) 0); }
+.p5-tro-ring::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #121216; }
+.p5-tro-ring b { position: relative; font-size: 13px; font-weight: 800; color: #fff; }
+.p5-tro-sum { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.p5-tro-sum b { font-size: 20px; font-weight: 800; color: #fff; letter-spacing: -.02em; }
+.p5-tro-sum small { font-size: 12px; color: var(--fg3); }
+.p5-tro-sec { display: flex; flex-direction: column; gap: 10px; }
+.p5-tro-t { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--fg2); }
+.p5-tro-t .material-symbols-outlined { font-size: 17px; color: var(--fg2); }
+.p5-tro-t em { margin-left: auto; font-style: normal; color: #fff; font-weight: 800; }
+/* Шкала часов: заполнение и отметки-кружки с подписью снизу */
+.p5-tro-track { --f: 0%; position: relative; height: 6px; margin: 6px 12px 26px 4px; border-radius: 99px; background: rgba(255, 255, 255, .1); }
+.p5-tro-fill { position: absolute; left: 0; top: 0; bottom: 0; width: var(--f); border-radius: inherit; background: linear-gradient(90deg, rgba(255, 255, 255, .55), #fff); box-shadow: 0 0 12px rgba(255, 255, 255, .35); }
+html body .p5-tro-node { position: absolute; top: 50%; width: 22px !important; height: 22px !important; min-width: 0 !important; margin: -11px 0 0 -11px; padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+    background: #1d1d22 !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22) !important; display: grid !important; place-items: center; cursor: pointer; transition: transform .25s var(--spring) !important; }
+html body .p5-tro-node:hover { transform: scale(1.15); }
+.p5-tro-node i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .25); }
+html body .p5-tro-node.got { background: #fff !important; box-shadow: 0 0 0 4px rgba(255, 255, 255, .12), 0 0 16px rgba(255, 255, 255, .4) !important; }
+.p5-tro-node.got i { background: #111; }
+.p5-tro-node span { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; font-weight: 700; color: var(--fg3); }
+.p5-tro-node.got span { color: #fff; }
+/* Медали за годы: кружки с цифрой, полученные — светлые */
+.p5-tro-medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 8px; }
+html body .p5-tro-medal { aspect-ratio: 1; width: 100% !important; height: auto !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important;
+    display: grid !important; place-items: center; background: rgba(255, 255, 255, .05) !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .12) !important; cursor: pointer; transition: transform .25s var(--spring), background .2s !important; }
+html body .p5-tro-medal:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .1) !important; }
+.p5-tro-medal b { font-size: 14px; font-weight: 800; color: var(--fg3); }
+html body .p5-tro-medal.got { background: radial-gradient(circle at 35% 30%, #fff, #cfd6e6) !important; box-shadow: 0 6px 18px rgba(0, 0, 0, .35), 0 0 0 3px rgba(255, 255, 255, .1) !important; }
+.p5-tro-medal.got b { color: #111; }
+/* Награды: пилюли со значком */
+.p5-tro-badges { display: flex; flex-wrap: wrap; gap: 8px; }
+html body .p5-tro-badge { display: inline-flex !important; align-items: center; gap: 7px; height: 34px !important; width: auto !important; min-width: 0 !important; padding: 0 12px 0 9px !important; border: 0 !important; border-radius: 99px !important;
+    background: rgba(255, 255, 255, .05) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1) !important; color: var(--fg3) !important; font-size: 12.5px !important; font-weight: 700 !important; cursor: pointer; }
+html body .p5-tro-badge .material-symbols-outlined { font-size: 17px !important; color: inherit !important; }
+html body .p5-tro-badge span { color: inherit !important; }
+html body .p5-tro-badge.got { background: rgba(255, 255, 255, .14) !important; color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25) !important; }
+/* Трофеи заменили плитки: у сетки больше нет колонок и ограничений высоты */
+html body #modal-friends .fx-ach-grid, html body #modal-profile .fx-ach-grid { display: block !important; grid-template-columns: none !important; max-height: none !important; overflow: visible !important; }
+html body #modal-friends .fx-ach-count { display: none !important; }
+html body #modal-profile .p5-tro-medals { grid-template-columns: repeat(8, 42px); }
+
+/* «Кто может копировать мою сборку»: у выбранного варианта светлый фон — текст тёмный */
+html body #modal-friends .fx-segment button.active { color: var(--acc-ink, #111) !important; }
+
+/* Голова скина в карточке профиля: ровно, без светлого края */
+html body #modal-friends .fx-me-head img { display: block; background: #2a2a30; box-shadow: 0 6px 18px rgba(0, 0, 0, .35) !important; border: 0 !important; outline: 0 !important; }
+img[src*="minotar.net"] { image-rendering: auto !important; }
+
+/* «Настройки сборки»: картинка — скруглённый прямоугольник, карандаш внутри угла и над картинкой */
+html body #modal-instances .p5-cart { border-radius: 20px !important; }
+html body #modal-instances .p5-cart-edit { z-index: 2; right: 14px; bottom: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); backdrop-filter: blur(8px); }
+
+/* Кнопки-ссылки («Мой плащ на сайте», «Horizon на GitHub») */
+html body #modal-settings .p5-linkbtn { display: inline-flex !important; align-items: center; gap: 10px; width: auto !important; height: 40px !important; margin-top: 10px; padding: 0 12px 0 5px !important; border-radius: 99px !important; border: 0 !important;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .04)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 6px 18px rgba(0, 0, 0, .25) !important;
+    color: #fff !important; font-size: 13.5px !important; font-weight: 650 !important; align-self: flex-start; transition: transform .25s var(--spring), background .2s, box-shadow .2s !important; }
+html body #modal-settings .p5-linkbtn:hover { transform: translateY(-1px); background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .07)) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 10px 24px rgba(0, 0, 0, .3) !important; }
+html body #modal-settings .p5-linkbtn > span { color: #fff !important; }
+.p5-linkico { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+.p5-linkico.cape { background: linear-gradient(135deg, #ff6a5c, #c2367a); }
+.p5-linkico.gh { background: #fff; color: #111; }
+.p5-linkico .material-symbols-outlined { font-size: 17px !important; color: #fff !important; }
+.p5-linkico svg { width: 18px; height: 18px; }
+html body #modal-settings .p5-linkbtn .p5-linkgo { font-size: 17px !important; color: var(--fg2) !important; transition: transform .25s var(--spring); }
+html body #modal-settings .p5-linkbtn:hover .p5-linkgo { transform: translate(2px, -2px); color: #fff !important; }
+
+/* «Сборки»: перетаскивание строк */
+#modal-instances .p5-prow[data-instance] { touch-action: none; }
+#modal-instances.p5-sorting .p5-prow[data-instance] { animation: none !important; transition: transform .22s cubic-bezier(.2, .9, .25, 1); user-select: none; }
+#modal-instances .p5-prow.p5-dragging { position: relative; z-index: 5; transition: none !important; cursor: grabbing;
+    background: rgba(40, 40, 48, .96) !important; box-shadow: 0 18px 48px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .18) !important; }
+
+/* Загрузка выбора версии и аккаунта: вместо переливающейся полоски — индикатор как в iOS */
+html body .line-spinner { display: inline-flex !important; align-items: center; justify-content: center; min-width: 44px; height: 100%; background: none !important; filter: none !important; animation: none !important; }
+html body .line-spinner::before { content: ""; width: 20px; height: 20px; border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .95));
+    -webkit-mask: repeating-conic-gradient(#000 0 14deg, transparent 14deg 30deg), radial-gradient(circle, transparent 42%, #000 44%);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+    animation: rx5-ios-spin 1s steps(12) infinite; }
+@keyframes rx5-ios-spin { to { transform: rotate(360deg); } }

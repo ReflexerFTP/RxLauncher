@@ -113,9 +113,11 @@ Rx5Pages.Settings = class {
             $rows.removeClass("p5-in").each(function (i) {
                 this.style.animationDelay = `${Math.min(i, 12) * 28}ms`;
             });
+            // Выезжают только видимые сразу строки: когда анимировались все 30+, нижние (Discord, «В игре»)
+            // поверх видеофона долго оставались прозрачными
             if ($rows.length) {
                 void $cat[0].offsetWidth;
-                $rows.addClass("p5-in");
+                $rows.slice(0, 10).addClass("p5-in");
             }
             Rx5.sfx.swipe();
         }
@@ -142,6 +144,7 @@ Rx5Pages.Packs = class {
             Rx5Pages.Packs.menuId = $(this).closest("[data-instance]").attr("data-instance");
             Rx5.pop("inst", this);
         });
+        Rx5Pages.Packs.bindDrag($modal);
         // Обложка — выбрать сборку и открыть главную, как на консоли
         $modal.on("click", ".p5-prow[data-instance] .p5-pcover", async function () {
             RxVersionsManager.setActiveVersion(`pack-${$(this).closest("[data-instance]").attr("data-instance")}`);
@@ -161,6 +164,72 @@ Rx5Pages.Packs = class {
         document.addEventListener("hideModalEvent", (event) => {
             if (event.detail?.modal === "instances" && !$modal.find("[data-instance-dialog]").prop("hidden")) RxInstancesUI.closeDialog();
         });
+    };
+
+    // Зажать сборку и тянуть вверх-вниз: строка поднимается, остальные расступаются; порядок сохраняется
+    static bindDrag = ($modal) => {
+        let drag = null, dropped = 0;
+        const rows = () => [...$modal[0].querySelectorAll(".p5-prow[data-instance]")];
+        $modal[0].addEventListener("click", (event) => {
+            if (Date.now() - dropped < 350) { event.stopPropagation(); event.preventDefault(); }
+        }, true);
+        $modal.on("pointerdown", ".p5-prow[data-instance]", function (event) {
+            if (event.button !== 0 || $(event.target).closest("button, a, input").length) return;
+            drag = {row: this, id: event.pointerId, y: event.clientY, started: false};
+        });
+        document.addEventListener("pointermove", (event) => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const dy = event.clientY - drag.y;
+            if (!drag.started) {
+                if (Math.abs(dy) < 6) return;
+                const list = rows();
+                drag.started = true;
+                drag.list = list;
+                drag.from = list.indexOf(drag.row);
+                drag.to = drag.from;
+                drag.boxes = list.map(row => row.getBoundingClientRect());
+                drag.step = list.length > 1 ? drag.boxes[1].top - drag.boxes[0].top : drag.boxes[0].height + 8;
+                drag.row.classList.add("p5-dragging");
+                $modal[0].classList.add("p5-sorting");
+                try { drag.row.setPointerCapture(drag.id); } catch (_) {}
+            }
+            drag.row.style.transform = `translateY(${dy}px) scale(1.015)`;
+            const center = drag.boxes[drag.from].top + drag.boxes[drag.from].height / 2 + dy;
+            let to = drag.boxes.findIndex(box => center < box.top + box.height / 2);
+            if (to < 0) to = drag.list.length - 1;
+            if (to > drag.from && center < drag.boxes[to].top + drag.boxes[to].height / 2) to--;
+            drag.to = Math.max(0, Math.min(drag.list.length - 1, to));
+            drag.list.forEach((row, index) => {
+                if (row === drag.row) return;
+                const shift = drag.from < drag.to && index > drag.from && index <= drag.to ? -drag.step
+                    : drag.from > drag.to && index < drag.from && index >= drag.to ? drag.step : 0;
+                row.style.transform = shift ? `translateY(${shift}px)` : "";
+            });
+        });
+        const end = (event) => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const state = drag;
+            drag = null;
+            if (!state.started) return;
+            // Клик, который закончил перетаскивание, не должен открыть сборку
+            dropped = Date.now();
+            const order = state.list.map(row => row.dataset.instance);
+            const [moved] = order.splice(state.from, 1);
+            order.splice(state.to, 0, moved);
+            RxConfig.write("packsOrder", order);
+            // Строка доезжает до своего места, потом список перерисовывается уже в новом порядке
+            const settle = state.boxes[state.to].top - state.boxes[state.from].top;
+            state.row.style.transition = "transform .22s cubic-bezier(.2, .9, .25, 1)";
+            state.row.style.transform = `translateY(${settle}px)`;
+            setTimeout(() => {
+                $modal[0].classList.remove("p5-sorting");
+                Rx5Pages.Packs.render();
+                Rx5.renderCards?.();
+                if (state.from !== state.to) Rx5.sfx.swipe();
+            }, 220);
+        };
+        document.addEventListener("pointerup", end);
+        document.addEventListener("pointercancel", end);
     };
 
     static render = () => {

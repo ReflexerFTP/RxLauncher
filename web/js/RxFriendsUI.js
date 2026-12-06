@@ -8,7 +8,8 @@ class RxFriendsUI {
     static avatar = (person, size = 32) => person?.avatar
         ? (/^https?:/.test(person.avatar) ? person.avatar : `${SITE_URL}${person.avatar}`)
         : RxFriendsUI.head(person?.nick, size);
-    static head = (nick, size = 32) => RxPrivacy.remoteAvatar(`https://minotar.net/helm/${encodeURIComponent(nick || "Steve")}/${size}`);
+    // Лицо скина — 8×8 пикселей: просим размер, кратный 8, и вдвое больше показанного — иначе квадраты выходят разной ширины
+    static head = (nick, size = 32) => RxPrivacy.remoteAvatar(`https://minotar.net/helm/${encodeURIComponent(nick || "Steve")}/${Math.ceil(size * 2 / 8) * 8}`);
 
     static LOADERS = {vanilla: "Vanilla", fabric: "Fabric", quilt: "Quilt", forge: "Forge", forgeOptiFine: "OptiFine", neoforge: "NeoForge"};
 

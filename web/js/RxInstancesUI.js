@@ -15,7 +15,14 @@ class RxInstancesUI {
             }
         })
         .filter(Boolean)
-        .sort((a, b) => (b.lastPlayed || b.created || 0) - (a.lastPlayed || a.created || 0));
+        .sort((a, b) => (b.lastPlayed || b.created || 0) - (a.lastPlayed || a.created || 0))
+        // Порядок, который игрок задал перетаскиванием; новые сборки (их нет в списке) — сверху
+        .sort((a, b) => RxInstancesUI.orderIndex(a.id) - RxInstancesUI.orderIndex(b.id));
+
+    static orderIndex = (id) => {
+        const order = RxConfig.read("packsOrder", []);
+        return Array.isArray(order) ? order.indexOf(id) : -1;
+    };
 
     // Число модов на карточках считается в фоне, параллельно для всех сборок (синхронно — 60 сборок держали окно)
     static fillModCounts = (instances) => {
