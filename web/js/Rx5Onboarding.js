@@ -88,6 +88,9 @@ Rx5.Onboarding = class {
     static step = 0;
     static single = false;
     static nickKind = "local";
+    // Ники, добавленные на шаге «ник» кнопкой «Ещё ник»: {uuid, nick, created}; main — какой станет активным
+    static nicks = [];
+    static mainNick = "";
 
     static $ = () => $("[data-rx5-onb]");
 
@@ -95,6 +98,8 @@ Rx5.Onboarding = class {
 
     static start = (step = 0, single = false) => {
         Rx5.closeAll();
+        Rx5.Onboarding.nicks = [];
+        Rx5.Onboarding.mainNick = "";
         // Окна поверх (люди, аккаунт, профиль) не должны висеть над знакомством
         document.querySelectorAll(".modal.overlay.centered").forEach(modal => {
             const name = modal.id.replace("modal-", "");
@@ -302,6 +307,7 @@ Rx5.Onboarding = class {
         if (!$input.val()) $input.val(suggested);
         Rx5.Onboarding.setNickKind("local");
         $("[data-rx5-nick-ideas]").html(RxAccountsUI.nickIdeas().map(nick => `<button type="button" data-rx5-nick-idea="${Rx5.esc(nick)}">${Rx5.esc(nick)}</button>`).join(""));
+        Rx5.Onboarding.renderNicks();
         Rx5.Onboarding.checkNick();
         setTimeout(() => $input.trigger("focus"), 650);
     };
@@ -312,6 +318,7 @@ Rx5.Onboarding = class {
         $seg.find("button").each(function () { this.classList.toggle("on", this.dataset.kind === kind); });
         $seg.toggleClass("r", kind === "elyby");
         $(".rx5-nickbox, [data-rx5-nick-ideas]").toggle(kind === "local");
+        $("[data-rx5-nicks]").toggle(kind === "local" && !Rx5.Onboarding.single);
         $("[data-rx5-nick-hint]").attr("class", "rx5-nhint").text(kind === "elyby" ? Rx5.t("onb.nickElyby") : Rx5.t("onb.nickRule"));
         $("[data-rx5-nick-next]").html(kind === "elyby"
             ? `${Rx5.esc(Rx5.t("onb.nickElybyBtn"))}<span class="material-symbols-outlined">open_in_new</span>`
@@ -330,12 +337,79 @@ Rx5.Onboarding = class {
         return ok;
     };
 
+    // Найти или создать локальный аккаунт с таким ником
+    static ensureLocal = (nick) => {
+        const find = () => Object.values(RxAccountsManager.getAccounts()).find(acc => acc.type === "local" && acc.nickname.toLowerCase() === nick.toLowerCase());
+        const existing = find();
+        if (existing) return {uuid: existing.uuid, nick: existing.nickname, created: false};
+        if (RxAccountsManager.addLocalAccount(nick) === false) return null;
+        const account = find();
+        return account ? {uuid: account.uuid, nick: account.nickname, created: true} : null;
+    };
+
+    static renderNicks = () => {
+        const list = Rx5.Onboarding.nicks;
+        if (list.length && !list.some(item => item.uuid === Rx5.Onboarding.mainNick)) Rx5.Onboarding.mainNick = list[0].uuid;
+        $("[data-rx5-nick-list]").html(list.map(item => {
+            const main = item.uuid === Rx5.Onboarding.mainNick;
+            return `<div class="rx5-nickchip${main ? " main" : ""}" data-rx5-nick-uuid="${Rx5.esc(item.uuid)}" title="${Rx5.esc(main ? "" : Rx5.t("onb.nickMakeMain"))}">
+                <img alt="" src="${Rx5.esc(RxPrivacy.remoteAvatar(`https://minotar.net/helm/${encodeURIComponent(item.nick)}/40`))}"/>
+                <b>${Rx5.esc(item.nick)}</b>${main ? `<small>${Rx5.esc(Rx5.t("onb.nickMain"))}</small>` : ""}
+                <button type="button" data-rx5-nick-drop aria-label="${Rx5.esc(Rx5.t("onb.nickRemove"))}"><span class="material-symbols-outlined">close</span></button>
+            </div>`;
+        }).join(""));
+        $("[data-rx5-nick-in]").attr("placeholder", list.length ? Rx5.fmt(Rx5.t("onb.nickN"), list.length + 1) : Rx5.t("onb.nickPh"));
+        $("[data-rx5-nick-more]").toggle(list.length < 8);
+    };
+
+    // «Ещё ник»: сохранить то, что в поле, плашкой и очистить поле под следующий
+    static addMoreNick = () => {
+        const $input = $("[data-rx5-nick-in]");
+        if (!Rx5.Onboarding.checkNick()) {
+            $input.removeClass("bad");
+            void $input[0].offsetWidth;
+            $input.addClass("bad");
+            return Rx5.sfx.err();
+        }
+        const nick = String($input.val());
+        if (Rx5.Onboarding.nicks.some(item => item.nick.toLowerCase() === nick.toLowerCase())) {
+            $("[data-rx5-nick-hint]").attr("class", "rx5-nhint bad").text(Rx5.t("onb.nickTaken"));
+            return Rx5.sfx.err();
+        }
+        const item = Rx5.Onboarding.ensureLocal(nick);
+        if (!item) return Rx5.sfx.err();
+        Rx5.Onboarding.nicks.push(item);
+        $input.val("");
+        Rx5.Onboarding.renderNicks();
+        Rx5.Onboarding.checkNick();
+        RxAccountsUI.reloadAccountSelect();
+        Rx5.sfx.swipe();
+        $input.trigger("focus");
+    };
+
+    // Убрать плашку; аккаунт удаляем, только если его создали здесь же
+    static dropNick = (uuid) => {
+        const item = Rx5.Onboarding.nicks.find(entry => entry.uuid === uuid);
+        if (!item) return;
+        if (item.created) RxAccountsManager.deleteAccount(uuid);
+        Rx5.Onboarding.nicks = Rx5.Onboarding.nicks.filter(entry => entry.uuid !== uuid);
+        Rx5.Onboarding.renderNicks();
+        RxAccountsUI.reloadAccountSelect();
+    };
+
     static saveNick = async () => {
         if (Rx5.Onboarding.nickKind === "elyby") {
             await RxModals.showModal("elybyLogin");
             return;
         }
         const $input = $("[data-rx5-nick-in]");
+        // Поле пустое, но ники уже добавлены «Ещё ником» — идём дальше с основным из них
+        if (!String($input.val() || "").trim() && Rx5.Onboarding.nicks.length) {
+            RxAccountsManager.setActiveAccount(Rx5.Onboarding.mainNick || Rx5.Onboarding.nicks[0].uuid);
+            RxAccountsUI.reloadAccountSelect();
+            Rx5.renderCards();
+            return Rx5.Onboarding.next();
+        }
         if (!Rx5.Onboarding.checkNick()) {
             $input.removeClass("bad");
             void $input[0].offsetWidth;
@@ -346,7 +420,9 @@ Rx5.Onboarding = class {
         const existing = Object.values(RxAccountsManager.getAccounts()).find(acc => acc.type === "local" && acc.nickname.toLowerCase() === nick.toLowerCase());
         if (!existing && RxAccountsManager.addLocalAccount(nick) === false) return Rx5.sfx.err();
         const account = existing || Object.values(RxAccountsManager.getAccounts()).find(acc => acc.type === "local" && acc.nickname.toLowerCase() === nick.toLowerCase());
-        if (account) RxAccountsManager.setActiveAccount(account.uuid);
+        // Основной — выбранная плашка; если плашек нет, то ник из поля
+        const main = Rx5.Onboarding.nicks.length ? Rx5.Onboarding.mainNick : account?.uuid;
+        if (main) RxAccountsManager.setActiveAccount(main);
         RxAccountsUI.reloadAccountSelect();
         Rx5.renderCards();
         Rx5.Onboarding.next();
@@ -439,6 +515,16 @@ Rx5.Onboarding = class {
         $(document).on("keydown", "[data-rx5-nick-in]", (event) => { if (event.key === "Enter") Rx5.Onboarding.saveNick(); });
         $(document).on("click", "[data-rx5-nick-idea]", function () { $("[data-rx5-nick-in]").val(this.dataset.rx5NickIdea).trigger("focus"); Rx5.Onboarding.checkNick(); });
         $(document).on("click", "[data-rx5-nick-next]", () => Rx5.Onboarding.saveNick());
+        $(document).on("click", "[data-rx5-nick-more]", () => Rx5.Onboarding.addMoreNick());
+        $(document).on("click", "[data-rx5-nick-drop]", function (event) {
+            event.stopPropagation();
+            Rx5.Onboarding.dropNick($(this).closest("[data-rx5-nick-uuid]").attr("data-rx5-nick-uuid"));
+        });
+        $(document).on("click", "[data-rx5-nick-uuid]", function () {
+            Rx5.Onboarding.mainNick = this.dataset.rx5NickUuid;
+            Rx5.Onboarding.renderNicks();
+            Rx5.sfx.swipe();
+        });
         $(document).on("click", "[data-rx5-opt-yes]", () => Rx5.Onboarding.optimize());
         $(document).on("click", "[data-rx5-finish]", function () { Rx5.Onboarding.finish(this.dataset.rx5Finish); });
         // Ely.by: окно входа закрылось с новым аккаунтом — шаг выполнен

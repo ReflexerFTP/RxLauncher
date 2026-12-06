@@ -197,6 +197,12 @@
         </div>
         <div class="rx5-nhint" data-rx5-nick-hint><span>{{rx5.onb.nickRule}}</span></div>
         <div class="rx5-ideas" data-rx5-nick-ideas></div>
+        <!-- Несколько ников сразу: добавленные — плашками, первый (или выбранный) станет основным -->
+        <div class="rx5-nicks" data-rx5-nicks>
+            <div class="rx5-nicklist" data-rx5-nick-list></div>
+            <button type="button" class="rx5-nickmore" data-rx5-nick-more><span class="material-symbols-outlined">person_add</span><span>{{rx5.onb.nickMore}}</span></button>
+            <p class="rx5-nickmore-hint"><span>{{rx5.onb.nickMoreHint}}</span></p>
+        </div>
         <button class="rx5-pill" data-rx5-nick-next><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
     </div></div>
 

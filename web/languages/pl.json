@@ -2167,7 +2167,14 @@
         "accDiffer": "Hasła się nie zgadzają",
         "accShort": "Hasło — co najmniej 6 znaków",
         "langTitle": "Wybierz język",
-        "langText": "Możesz go zmienić w każdej chwili w ustawieniach"
+        "langText": "Możesz go zmienić w każdej chwili w ustawieniach",
+        "nickMore": "Kolejny nick",
+        "nickMoreHint": "Możesz dodać kilka nicków naraz — przełączaj się między nimi w „Kto gra?”",
+        "nickN": "Nick nr {0}",
+        "nickMain": "główny",
+        "nickMakeMain": "Ustaw jako główny",
+        "nickRemove": "Usuń",
+        "nickTaken": "Ten nick jest już dodany"
       },
       "tour": {
         "of": "{0} z {1}",

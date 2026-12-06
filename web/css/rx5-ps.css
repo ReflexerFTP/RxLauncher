@@ -1358,3 +1358,24 @@ html body #modal-accounts.p5-who .acc-item:hover .acc-actions, html body #modal-
 html body #modal-accounts.p5-who .acc-actions button { width: 26px !important; height: 26px !important; min-width: 0 !important; background: rgba(255, 255, 255, .1) !important; box-shadow: none !important; border: 0 !important; }
 html body #modal-accounts.p5-who .acc-actions button:hover { background: rgba(255, 255, 255, .22) !important; }
 html body #modal-accounts.p5-who .acc-actions button .material-symbols-outlined { font-size: 15px !important; }
+
+/* ---------- Знакомство, шаг «ник»: несколько ников сразу ---------- */
+.rx5-nicks { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: -4px; }
+.rx5-nicklist { display: flex; flex-wrap: wrap; gap: 8px; max-width: 560px; }
+.rx5-nicklist:empty { display: none; }
+.rx5-nickchip { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 6px; border-radius: 99px; background: rgba(255, 255, 255, .07); cursor: pointer; animation: rx5-chip-in .45s cubic-bezier(.2, .9, .25, 1.25) both; transition: background .2s, box-shadow .2s; }
+.rx5-nickchip:hover { background: rgba(255, 255, 255, .12); }
+.rx5-nickchip.main { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); }
+.rx5-nickchip img { width: 28px; height: 28px; border-radius: 8px; image-rendering: pixelated; }
+.rx5-nickchip b { color: #fff; font-size: 14px; font-weight: 650; }
+.rx5-nickchip small { color: var(--fg3); font-size: 11.5px; font-weight: 600; }
+html body .rx5-nickchip button { width: 26px !important; height: 26px !important; min-width: 0 !important; padding: 0 !important; display: grid !important; place-items: center; border-radius: 50% !important; background: transparent !important; color: var(--fg3) !important; border: 0 !important; box-shadow: none !important; }
+html body .rx5-nickchip button:hover { background: rgba(255, 255, 255, .12) !important; color: #fff !important; }
+html body .rx5-nickchip button .material-symbols-outlined { font-size: 16px !important; color: inherit !important; }
+html body .rx5-nickmore { display: inline-flex !important; align-items: center; gap: 8px; height: 40px !important; padding: 0 16px 0 12px !important; border-radius: 99px !important; background: transparent !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .22) !important; border: 0 !important; color: #fff !important; font-size: 14px !important; font-weight: 600 !important; transition: background .2s, box-shadow .2s !important; }
+html body .rx5-nickmore:hover { background: rgba(255, 255, 255, .08) !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45) !important; }
+html body .rx5-nickmore * { color: inherit !important; }
+html body .rx5-nickmore .material-symbols-outlined { font-size: 19px !important; }
+.rx5-nickmore-hint { margin: 0; color: var(--fg3); font-size: 12.5px; }
+@keyframes rx5-chip-in { from { opacity: 0; transform: translateY(8px) scale(.85); } to { opacity: 1; transform: none; } }
+.rx5-nicks { align-items: center !important; } .rx5-nicklist { justify-content: center; } .rx5-nickmore-hint { text-align: center; }

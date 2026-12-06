@@ -2166,7 +2166,14 @@
         "accDiffer": "Passwords do not match",
         "accShort": "Password must be at least 6 characters",
         "langTitle": "Choose your language",
-        "langText": "You can change it any time in settings"
+        "langText": "You can change it any time in settings",
+        "nickMore": "Another nick",
+        "nickMoreHint": "You can add several nicks at once — switch between them in “Who's playing?”",
+        "nickN": "Nick #{0}",
+        "nickMain": "main",
+        "nickMakeMain": "Make main",
+        "nickRemove": "Remove",
+        "nickTaken": "This nick is already added"
       },
       "tour": {
         "of": "{0} of {1}",
