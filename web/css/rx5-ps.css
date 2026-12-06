@@ -1115,3 +1115,7 @@ html body .rx5-langs button.on .rx5-lang-circle img { box-shadow: 0 0 0 5px #0a0
 html body .rx5-langs button b { font-size: 19px; font-weight: 650; color: #fff !important; }
 html body .rx5-langs button small { font-size: 13px; color: var(--fg3) !important; }
 html body .rx5-ob.on[data-ob="0"] .rx5-langstep .rx5-pill { opacity: 1; transform: none; animation: p5-rise .6s var(--ease) .35s both !important; }
+/* Круги языков: подъём при наведении и галочка не обрезаются, галочка тёмная на белом */
+html body .rx5-langstep, html body .rx5-langs, html body .rx5-langs button, html body .rx5-lang-circle { overflow: visible !important; }
+html body .rx5-langs { padding-top: 12px; margin-top: 6px !important; }
+html body .rx5-langs .rx5-lang-circle i.material-symbols-outlined { color: #000 !important; font-size: 24px !important; font-variation-settings: "wght" 600; }
