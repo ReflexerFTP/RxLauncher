@@ -263,7 +263,9 @@ void main(){
     // Видео H.264 декодирует видеокарта: плавные 30 кадров в полном разрешении за ~10% одного ядра
     // (живой холст стоил ~140%). Петля бесшовная: в первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t,
     // поэтому последний кадр совпадает с первым
-    static VIDEO_VERSION = 1;
+    static VIDEO_VERSION = 3;
+    // Квантователь H.264 (0 — без потерь, 51 — хуже всего): 16 сохраняет звёзды и плавные тёмные переходы
+    static QUALITY = 16;
     static LOOP = 16;
     static FADE = 4;
     static FPS = 30;
@@ -273,8 +275,8 @@ void main(){
     static videoMime = () => typeof MediaRecorder === "undefined" ? "" : ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4"].find(mime => MediaRecorder.isTypeSupported(mime)) || "";
     static videoSize = () => {
         // Под экран, а не под окно: развернув лаунчер, картинка не мылится
-        const w = Math.min(1920, Math.max(innerWidth, Math.round(screen.width * devicePixelRatio)));
-        const h = Math.min(1200, Math.max(innerHeight, Math.round(screen.height * devicePixelRatio)));
+        const w = Math.min(2560, Math.max(innerWidth, Math.round(screen.width * devicePixelRatio)));
+        const h = Math.min(1440, Math.max(innerHeight, Math.round(screen.height * devicePixelRatio)));
         return {w: w - (w % 2), h: h - (h % 2)};
     };
     static videoFile = (key) => {
@@ -312,8 +314,98 @@ void main(){
         document.body.classList.remove("rx5-bg-video");
     };
 
-    // Записать петлю сцены (LOOP секунд реального времени) и сохранить; во время записи видны кадры-слои
+    // Кодировать петлю сцены кадр за кадром быстрее реального времени, с постоянным качеством (WebCodecs → MP4).
+    // null — кодировщика нет или запись прервали
+    static encodeVideo = async (key, w, h) => {
+        if (typeof VideoEncoder === "undefined" || typeof RxMp4 === "undefined") return null;
+        const fps = RxBackdrop.FPS, total = Math.round(RxBackdrop.LOOP * fps);
+        const config = {codec: w * h > 1920 * 1088 ? "avc1.640033" : "avc1.640028", width: w, height: h, framerate: fps,
+            avc: {format: "avc"}, bitrateMode: "quantizer", latencyMode: "quality"};
+        if (!(await VideoEncoder.isConfigSupported(config).catch(() => ({})))?.supported) return null;
+        const scene = document.createElement("canvas");
+        scene.width = w;
+        scene.height = h;
+        const draw = RxBackdrop.renderer(scene, false);
+        if (!draw) return null;
+        const out = document.createElement("canvas");
+        out.width = w;
+        out.height = h;
+        const ctx = out.getContext("2d");
+        const samples = [];
+        let description = null, failed = null, lastTime = -1, ordered = true;
+        const encoder = new VideoEncoder({
+            output: (chunk, meta) => {
+                if (meta?.decoderConfig?.description) description = meta.decoderConfig.description;
+                if (chunk.timestamp <= lastTime) ordered = false;
+                lastTime = chunk.timestamp;
+                const data = new Uint8Array(chunk.byteLength);
+                chunk.copyTo(data);
+                samples.push({data, key: chunk.type === "key"});
+            },
+            error: (error) => { failed = error; }
+        });
+        encoder.configure(config);
+        const mode = RxBackdrop.PRESETS[key][0], start = 30, loop = RxBackdrop.LOOP;
+        try {
+            for (let i = 0; i < total; i++) {
+                if (failed || RxBackdrop.key !== key || RxStarter.isRunning()) return null;
+                // Бесшовно: первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t
+                const t = i / fps;
+                draw(mode, start + t + loop);
+                ctx.globalAlpha = 1;
+                ctx.drawImage(scene, 0, 0);
+                const a = Math.min(1, t / RxBackdrop.FADE);
+                if (a > 0) {
+                    draw(mode, start + t);
+                    ctx.globalAlpha = a * a * (3 - 2 * a);
+                    ctx.drawImage(scene, 0, 0);
+                }
+                const frame = new VideoFrame(out, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
+                encoder.encode(frame, {keyFrame: i % (fps * 2) === 0, avc: {quantizer: RxBackdrop.QUALITY}});
+                frame.close();
+                // Очередь кодировщика не копится, интерфейс между кадрами отвечает
+                while (encoder.encodeQueueSize > 3 && !failed) await new Promise(resolve => setTimeout(resolve, 4));
+                if (i % 3 === 2) await new Promise(resolve => setTimeout(resolve, 0));
+            }
+            await encoder.flush();
+        } finally {
+            if (encoder.state !== "closed") encoder.close();
+        }
+        // Кадры с перестановкой (B-кадры) этот простой MP4 не описывает — тогда запись потоком
+        if (failed || !description || !ordered || samples.length !== total) return null;
+        return RxMp4.build({width: w, height: h, fps, samples, description});
+    };
+
+    // Записать ролик фона: сначала кодировщиком кадр за кадром, если его нет — потоком в реальном времени
     static recordVideo = async (key) => {
+        if (RxBackdrop.recording || !RxBackdrop.PRESETS[key] || RxStarter.isRunning()) return false;
+        const {w, h} = RxBackdrop.videoSize();
+        const began = performance.now();
+        let bytes = null;
+        RxBackdrop.recording = key;
+        try {
+            bytes = await RxBackdrop.encodeVideo(key, w, h);
+        } catch (error) {
+            RxCollector.writeLog(`Backdrop: encoder failed [error=${error?.message || error}]`);
+        } finally {
+            RxBackdrop.recording = null;
+        }
+        if (!bytes) return RxBackdrop.key === key ? RxBackdrop.recordStream(key) : false;
+        try {
+            const file = RxBackdrop.videoFile(key);
+            await fsPromises.mkdir(path.dirname(file), {recursive: true});
+            await fsPromises.writeFile(file, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+            RxCollector.writeLog(`Backdrop: video encoded [key=${key}] [${w}x${h}] [${Math.round(bytes.length / 1048576)} MB] [${Math.round(performance.now() - began)} ms]`);
+            RxBackdrop.pruneVideos(file);
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Backdrop: could not save video [error=${error?.message || error}]`);
+            return false;
+        }
+    };
+
+    // Запасной путь: петля сцены в реальном времени через MediaRecorder; во время записи видна сама сцена
+    static recordStream = async (key) => {
         const mime = RxBackdrop.videoMime();
         if (!mime || RxBackdrop.recording || !RxBackdrop.PRESETS[key] || RxStarter.isRunning()) return false;
         const {w, h} = RxBackdrop.videoSize();
@@ -327,11 +419,15 @@ void main(){
         out.height = h;
         const ctx = out.getContext("2d");
         const mode = RxBackdrop.PRESETS[key][0], start = 30, total = RxBackdrop.LOOP;
-        const recorder = new MediaRecorder(out.captureStream(RxBackdrop.FPS), {mimeType: mime, videoBitsPerSecond: 9e6});
+        const recorder = new MediaRecorder(out.captureStream(RxBackdrop.FPS), {mimeType: mime, videoBitsPerSecond: Math.round(w * h * 9)});
         const chunks = [];
         recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
         RxBackdrop.recording = key;
         RxCollector.writeLog(`Backdrop: recording video [key=${key}] [${w}x${h}]`);
+        // Пока идёт запись, на экране сама сцена в полном разрешении: кадры всё равно рисуются для записи
+        out.id = "rx5BgLive";
+        RxBackdrop.video.after(out);
+        requestAnimationFrame(() => out.classList.add("on"));
         try {
             const ok = await new Promise((resolve) => {
                 const began = performance.now();
@@ -361,16 +457,32 @@ void main(){
             await fsPromises.mkdir(path.dirname(file), {recursive: true});
             await fsPromises.writeFile(file, bytes);
             RxCollector.writeLog(`Backdrop: video saved [key=${key}] [${Math.round(bytes.length / 1048576)} MB]`);
+            RxBackdrop.pruneVideos(file);
             return true;
         } catch (error) {
             RxCollector.writeLog(`Backdrop: video recording failed [error=${error?.message || error}]`);
             return false;
         } finally {
             RxBackdrop.recording = null;
+            // Убрать живой холст, когда видео уже проявилось поверх (или сразу, если записи не вышло)
+            setTimeout(() => out.remove(), RxBackdrop.video.classList.contains("on") ? 1600 : 0);
         }
     };
 
-    // Есть видео — играем его; нет — показываем кадры и записываем видео в фоне
+    // На диске — только три последних фона (ролик в полном качестве весит десятки мегабайт)
+    static pruneVideos = async (keep) => {
+        try {
+            const dir = path.dirname(keep);
+            const files = await Promise.all((await fsPromises.readdir(dir)).filter(name => name.endsWith(".mp4")).map(async (name) => {
+                const file = path.join(dir, name);
+                return {file, time: (await fsPromises.stat(file)).mtimeMs};
+            }));
+            files.sort((a, b) => b.time - a.time);
+            for (const {file} of files.filter(item => item.file !== keep).slice(2)) await fsPromises.unlink(file).catch(() => {});
+        } catch (_) {}
+    };
+
+    // Есть видео — играем его; нет — показываем живую сцену и записываем видео в фоне
     static ensureVideo = async (key) => {
         if (RxBackdrop.trialKey === key || key.startsWith("image:") || key === RxBackdrop.ART || !RxBackdrop.video) return;
         if (RxBackdrop.playVideo(key)) return;
