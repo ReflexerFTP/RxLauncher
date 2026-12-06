@@ -95,11 +95,43 @@ Rx5.Onboarding = class {
 
     static start = (step = 0, single = false) => {
         Rx5.closeAll();
+        // Окна поверх (люди, аккаунт, профиль) не должны висеть над знакомством
+        document.querySelectorAll(".modal.overlay.centered").forEach(modal => {
+            const name = modal.id.replace("modal-", "");
+            if (RxModals.isModalShown(name)) RxModals.hideModal(name);
+        });
         Rx5.Onboarding.single = single;
         document.body.classList.add("rx5-onboarding");
         Rx5.Onboarding.$().addClass("on").toggleClass("single", single);
         Rx5.Onboarding.go(step, true);
         if (step === 0) setTimeout(() => Rx5.sfx.hello(), 500);
+        if (step === 0) Rx5.Onboarding.helloCycle();
+    };
+
+    // «hello» на разных языках: слово дописывается, держится, растворяется вверх — и следующее
+    static HELLO = ["hello", "привет", "hola", "bonjour", "привіт", "ciao", "cześć", "hallo"];
+    static helloTimer = 0;
+    static helloCycle = () => {
+        clearInterval(Rx5.Onboarding.helloTimer);
+        const word = document.querySelector("[data-rx5-hello]");
+        if (!word) return;
+        let index = 0;
+        const write = () => {
+            word.classList.remove("write", "out");
+            void word.offsetWidth;
+            word.classList.add("write");
+        };
+        word.textContent = Rx5.Onboarding.HELLO[0];
+        write();
+        Rx5.Onboarding.helloTimer = setInterval(() => {
+            if (Rx5.Onboarding.step !== 0 || !document.body.classList.contains("rx5-onboarding")) return clearInterval(Rx5.Onboarding.helloTimer);
+            word.classList.add("out");
+            setTimeout(() => {
+                index = (index + 1) % Rx5.Onboarding.HELLO.length;
+                word.textContent = Rx5.Onboarding.HELLO[index];
+                write();
+            }, 700);
+        }, 5200);
     };
 
     static go = (step, instant = false) => {
