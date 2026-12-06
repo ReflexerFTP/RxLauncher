@@ -524,10 +524,38 @@ RxUI.startLoadScreenAnimation = () => {
     };
     if (Rx5.Onboarding.shouldRun()) return done();
     $screen.addClass("rx5-splash");
-    requestAnimationFrame(() => $screen.find(".rx5-splash-word").addClass("write"));
+    // Слово пишется и сменяется на другие языки, как на первом экране знакомства; дальше — по «Далее» или Enter
+    const word = $screen.find(".rx5-splash-word")[0];
+    let index = 0;
+    const write = () => {
+        word.classList.remove("write", "out");
+        void word.offsetWidth;
+        word.classList.add("write");
+    };
+    requestAnimationFrame(write);
+    const timer = setInterval(() => {
+        word.classList.add("out");
+        setTimeout(() => {
+            index = (index + 1) % Rx5.Onboarding.HELLO.length;
+            word.textContent = Rx5.Onboarding.HELLO[index];
+            write();
+        }, 700);
+    }, 5200);
     setTimeout(() => new Howl({src: "assets/sounds/start.mp3", volume: 0.2}).play(), 250);
-    setTimeout(() => {
+    let leaving = false;
+    const leave = () => {
+        if (leaving) return;
+        leaving = true;
+        clearInterval(timer);
+        window.removeEventListener("keydown", onKey, true);
         $screen.addClass("out");
-        setTimeout(done, 700);
-    }, 2400);
+        setTimeout(done, 650);
+    };
+    const onKey = (event) => {
+        if (event.key !== "Enter" || !$screen.is(":visible")) return;
+        event.preventDefault();
+        leave();
+    };
+    $screen.on("click", "[data-rx5-splash-next]", leave);
+    window.addEventListener("keydown", onKey, true);
 };

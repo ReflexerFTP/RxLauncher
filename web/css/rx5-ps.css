@@ -1183,3 +1183,9 @@ html body .loading-screen:not(.rx5-splash) .rx5-hello-glow, html body .loading-s
 html body .loading-screen.rx5-splash .rx5-splash-word.write { animation: rx5-hwrite 1.9s cubic-bezier(.55, 0, .2, 1) .15s forwards, rx5-hflow 9s ease-in-out 2s infinite alternate; }
 html body .loading-screen.rx5-splash.out { opacity: 0; }
 html body .loading-screen.rx5-splash.out .rx5-splash-word { transform: translateY(-16px) scale(.98); filter: blur(12px); transition: transform .7s var(--ease), filter .7s var(--ease); }
+/* Заставка: подпись и «Далее» проявляются как на первом экране знакомства */
+html body .loading-screen:not(.rx5-splash) .rx5-hello-dust, html body .loading-screen:not(.rx5-splash) .rx5-splash-sub, html body .loading-screen:not(.rx5-splash) .rx5-splash-next { display: none !important; }
+html body .loading-screen.rx5-splash { gap: 0 !important; }
+html body .loading-screen.rx5-splash .rx5-splash-sub { animation: rx5-hsub-in 1.2s var(--ease) 1.6s forwards; }
+html body .loading-screen.rx5-splash .rx5-splash-next { opacity: 0; transform: translateY(10px); animation: rx5-fadeup 1s var(--ease) 2.1s forwards, rx5-hbtn 3.2s ease-in-out 3.4s infinite; }
+html body .loading-screen.rx5-splash.out .rx5-splash-sub, html body .loading-screen.rx5-splash.out .rx5-splash-next { opacity: 0 !important; transition: opacity .4s; }
