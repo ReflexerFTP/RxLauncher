@@ -793,3 +793,10 @@ html.noAnimations .rx5-hello-glow, html.noAnimations .rx5-hello-dust { display: 
 /* Сетка фонов: запас под подъём карточки и обводку выбранной — при наведении верх не срезается */
 html body .rx5-bgs { padding: 14px 10px 10px !important; margin: -14px -10px -10px !important; }
 html body #modal-settings .settings-item:has(.rx5-bgs) { overflow: visible !important; }
+/* Значок «Оптимизировать»: квадрат не вращается (углы выходили за рамку и срезались) — дышит, а внутри бежит блик */
+html body .rx5-optico { position: relative; overflow: hidden; isolation: isolate; margin: 6px 0; animation: rx5-opt-breathe 3.2s ease-in-out infinite !important; box-shadow: 0 10px 40px rgba(255, 255, 255, .12); }
+html body .rx5-optico::before { content: ""; position: absolute; inset: -40%; z-index: -1; background: conic-gradient(from 0deg, transparent 0 62%, rgba(0, 0, 0, .14) 75%, transparent 88%); animation: rx5-spin 3.6s linear infinite; }
+html body .rx5-optico .material-symbols-outlined { font-variation-settings: "FILL" 1; animation: rx5-opt-bolt 3.2s ease-in-out infinite; }
+@keyframes rx5-opt-breathe { 50% { transform: scale(1.05); box-shadow: 0 14px 54px rgba(255, 255, 255, .2); } }
+@keyframes rx5-opt-bolt { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+html.rx5-lite .rx5-optico, html.rx5-lite .rx5-optico::before, html.rx5-lite .rx5-optico .material-symbols-outlined { animation: none !important; }
