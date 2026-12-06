@@ -238,7 +238,11 @@ class RxMediaIsland {
         set("artist", track.artist, value => $island.find("[data-mi-artist]").text(value));
         // Полоса — через transform: без пересчёта раскладки шапки
         const progress = track.durationMs ? Math.round(Math.min(1, RxMediaIsland.position() / track.durationMs) * 1000) / 1000 : 0;
-        set("progress", progress, value => $island.find("[data-mi-progress]").css("transform", `scaleX(${value})`));
+        set("progress", progress, value => {
+            $island.find("[data-mi-progress]").css("transform", `scaleX(${value})`);
+            // То же значение — для кольца прогресса вокруг значка на главной
+            $island[0].style.setProperty("--mi-p", `${Math.round(value * 1000) / 10}%`);
+        });
         const text = track.playing ? RxMediaIsland.currentLine() : RxMediaIsland.t("paused", "Пауза");
         if (text === shown.text) return;
         shown.text = text;
