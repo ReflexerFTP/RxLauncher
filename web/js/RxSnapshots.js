@@ -12,7 +12,9 @@ class RxSnapshots {
     // Путь из снимка — только внутри папки игры и не внутри самих снимков
     static target = (gameRoot, relative) => {
         const full = path.resolve(gameRoot, String(relative || ""));
-        if (!RxSnapshots.inside(gameRoot, full) || RxSnapshots.inside(RxSnapshots.root(gameRoot), full)) throw new Error("Unsafe snapshot path");
+        const snapshots = path.resolve(RxSnapshots.root(gameRoot));
+        if (!RxSnapshots.inside(gameRoot, full) || full.toLowerCase() === snapshots.toLowerCase() || RxSnapshots.inside(snapshots, full)) throw new Error("Unsafe snapshot path");
+        RxPacks.assertSafePackTarget(gameRoot, full);
         return full;
     };
 
@@ -64,10 +66,10 @@ class RxSnapshots {
 
     static isEmpty = (snap) => !snap.removed.length && !snap.replaced.length && !snap.added.length && !snap.meta.length;
 
-    static commit = (snap) => {
+    static commit = (snap, prune = true) => {
         const {dir, gameRoot, ...data} = snap;
         fs.writeFileSync(path.join(dir, "snapshot.json"), JSON.stringify(data, null, 2));
-        RxSnapshots.prune(gameRoot);
+        if (prune) RxSnapshots.prune(gameRoot);
         RxCollector.writeLog(`Snapshots: Saved ${snap.id} [kind=${snap.kind}] [removed=${snap.removed.length}] [added=${snap.added.length}]`);
         return snap.id;
     };
@@ -103,8 +105,26 @@ class RxSnapshots {
     static rollback = async (gameRoot, id) => {
         const snap = RxSnapshots.list(gameRoot).find(item => item.id === id);
         if (!snap) throw new Error("Snapshot not found");
-        if (RxSnapshots.isGameRunningIn(gameRoot)) throw new Error("Game is running");
         const work = async () => {
+            if (RxSnapshots.isGameRunningIn(gameRoot)) throw new Error("Game is running");
+            if (!fs.existsSync(path.join(snap.dir, "snapshot.json"))) throw new Error("Snapshot not found");
+            RxPacks.assertSafePackTarget(gameRoot, snap.dir);
+            const files = [...new Set([...snap.removed, ...snap.replaced])].map(relative => {
+                const full = RxSnapshots.target(gameRoot, relative);
+                const root = path.join(snap.dir, "files");
+                const source = path.join(root, relative);
+                if (!RxSnapshots.inside(root, source) || !fs.lstatSync(source).isFile()) throw new Error("Missing snapshot file: " + relative);
+                RxPacks.assertSafePackTarget(snap.dir, source);
+                if (fs.existsSync(full) && !fs.lstatSync(full).isFile()) throw new Error("Expected a file: " + relative);
+                return {source, full};
+            });
+            for (const name of snap.meta) {
+                if (!RxSnapshots.META.includes(name) || !fs.lstatSync(path.join(snap.dir, "meta", name)).isFile()) {
+                    throw new Error("Invalid snapshot metadata");
+                }
+                RxPacks.assertSafePackTarget(snap.dir, path.join(snap.dir, "meta", name));
+                RxSnapshots.target(gameRoot, name);
+            }
             const undo = RxSnapshots.begin(gameRoot, {kind: "rollback", label: snap.label, packId: snap.packId});
             try {
                 // Файлы, которые появились в манифесте сборки после обновления (их докачал запуск)
@@ -124,25 +144,39 @@ class RxSnapshots {
                     const full = RxSnapshots.target(gameRoot, relative);
                     if (fs.existsSync(full) && fs.lstatSync(full).isFile()) RxSnapshots.moveOut(undo, full);
                 }
-                for (const relative of [...snap.removed, ...snap.replaced]) {
-                    const source = path.join(snap.dir, "files", relative);
-                    const full = RxSnapshots.target(gameRoot, relative);
-                    if (!RxSnapshots.inside(path.join(snap.dir, "files"), source) || !fs.existsSync(source)) continue;
+                for (const {source, full} of files) {
                     if (fs.existsSync(full)) RxSnapshots.moveOut(undo, full);
                     fs.mkdirSync(path.dirname(full), {recursive: true});
-                    fs.renameSync(source, full);
                     RxSnapshots.added(undo, full);
+                    fs.copyFileSync(source, full);
                 }
                 for (const name of snap.meta) {
-                    if (!RxSnapshots.META.includes(name)) continue;
+                    if (!undo.meta.includes(name)) RxSnapshots.added(undo, path.join(gameRoot, name));
                     fs.copyFileSync(path.join(snap.dir, "meta", name), path.join(gameRoot, name));
-                    if (snap.packId) RxPacks.forgetManifest(snap.packId);
                 }
+                if (!RxSnapshots.isEmpty(undo)) RxSnapshots.commit(undo, false);
+            } catch (error) {
+                try {
+                    for (const relative of undo.added) {
+                        const full = RxSnapshots.target(gameRoot, relative);
+                        if (fs.existsSync(full)) fs.unlinkSync(full);
+                    }
+                    for (const relative of undo.removed) {
+                        fs.copyFileSync(path.join(undo.dir, "files", relative), RxSnapshots.target(gameRoot, relative));
+                    }
+                    for (const name of undo.meta) fs.copyFileSync(path.join(undo.dir, "meta", name), path.join(gameRoot, name));
+                } catch (recoveryError) {
+                    try { RxSnapshots.commit(undo, false); } catch (_) {}
+                    throw new Error(`Rollback failed: ${error.message}. Recovery data: ${undo.dir} (${recoveryError.message})`, {cause: error});
+                }
+                RxSnapshots.discard(undo);
+                throw error;
             } finally {
-                if (RxSnapshots.isEmpty(undo)) RxSnapshots.discard(undo);
-                else RxSnapshots.commit(undo);
+                if (snap.packId) RxPacks.forgetManifest(snap.packId);
             }
+            if (RxSnapshots.isEmpty(undo)) RxSnapshots.discard(undo);
             RxSnapshots.discard(snap);
+            RxSnapshots.prune(gameRoot);
             RxCollector.writeLog(`Snapshots: Rolled back ${snap.id} [kind=${snap.kind}]`);
             return true;
         };

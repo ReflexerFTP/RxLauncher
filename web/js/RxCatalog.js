@@ -106,13 +106,14 @@ class RxCatalog {
         try {
             const [result] = await Promise.all([RxCatalog.call("GET", `/search?${query}`), RxCatalog.loadInstalled(state.type)]);
             if (generation !== state.generation) return;
-            state.total = result.total_hits || 0;
-            state.offset += (result.hits || []).length;
-            (result.hits || []).forEach(hit => RxCatalog.hits.set(hit.project_id, hit));
+            const hits = result.hits || [];
+            state.offset += hits.length;
+            state.total = hits.length ? result.total_hits || 0 : state.offset;
+            hits.forEach(hit => RxCatalog.hits.set(hit.project_id, hit));
             if (!append) await RxCatalog.prependRecommended(generation);
             if (generation !== state.generation) return;
             const shownAbove = new Set(state.type === "modpack" && !state.query && !state.category ? RxCatalog.recommendedCache.hits.map(hit => hit.project_id) : []);
-            $modal.find("[data-catalog-list]").append((result.hits || []).filter(hit => !shownAbove.has(hit.project_id)).map(RxCatalog.cardHtml).join(""));
+            $modal.find("[data-catalog-list]").append(hits.filter(hit => !shownAbove.has(hit.project_id)).map(RxCatalog.cardHtml).join(""));
             if (!append) $modal.find("[data-catalog-scroll]").scrollTop(0);
             if (state.total === 0) RxCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
             else RxCatalog.setStatus(null);

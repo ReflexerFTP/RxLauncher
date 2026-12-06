@@ -90,13 +90,16 @@ class RxModrinthCatalog {
         $view.find("[data-catalog-target]").text(target?.loader
             ? `${RxVersionsUI.TYPE_LABELS[target.loader] || target.loader} · ${target.game}`
             : "");
+        const state = RxModrinthCatalog.state;
         if (!target?.loader || !target.game) {
+            state.generation++;
+            state.loading = false;
+            state.offset = state.total = 0;
             $view.find("[data-catalog-list]").empty();
             $view.find("[data-catalog-more]").prop("hidden", true);
             return RxModrinthCatalog.setStatus("block", MESSAGES.mods.catalogNoLoader, MESSAGES.mods.catalogNoLoaderText);
         }
 
-        const state = RxModrinthCatalog.state;
         if (append && (state.loading || state.failed || state.offset >= state.total)) return;
         if (!append) {
             state.offset = 0;
@@ -121,9 +124,10 @@ class RxModrinthCatalog {
         try {
             const [result] = await Promise.all([RxModrinthCatalog.call("GET", `/search?${query}`), RxModrinthCatalog.loadInstalled()]);
             if (generation !== state.generation) return;
-            state.total = result.total_hits || 0;
-            state.offset += (result.hits || []).length;
-            const html = (result.hits || []).map(RxModrinthCatalog.cardHtml).join("");
+            const hits = result.hits || [];
+            state.offset += hits.length;
+            state.total = hits.length ? result.total_hits || 0 : state.offset;
+            const html = hits.map(RxModrinthCatalog.cardHtml).join("");
             const $list = $view.find("[data-catalog-list]");
             append ? $list.append(html) : $list.html(html);
             if (!append) $view.find("[data-catalog-scroll]").scrollTop(0);

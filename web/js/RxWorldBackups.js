@@ -82,9 +82,7 @@ class RxWorldBackups {
         const dir = RxWorldBackups.dirFor(worldPath);
         fs.mkdirSync(dir, {recursive: true});
         // Две копии в одну секунду не должны затирать друг друга
-        const stamp = RxWorldBackups.stamp();
-        let target = path.join(dir, `${stamp}-${reason}.zip`);
-        for (let index = 2; fs.existsSync(target); index++) target = path.join(dir, `${stamp}_${index}-${reason}.zip`);
+        const target = path.join(dir, `${RxWorldBackups.stamp()}-${crypto.randomUUID()}-${reason}.zip`);
         const temp = `${target}.part`;
         try {
             await compressing.zip.compressDir(worldPath, temp);

@@ -46,6 +46,15 @@ body.rx5-bg-art #rx5Art { opacity: 1; }
 /* В разделах обложка стоит на месте, размыта и притушена — как фон меню на консоли */
 body:not([data-section="content"]) #rx5Art i { filter: blur(34px) brightness(.42) saturate(1.25); animation-play-state: paused; }
 body.rx5-bg-still #rx5Art i, html.noAnimations #rx5Art i { animation-play-state: paused; }
+body:not(.rx5-bg-art) #rx5Art i,
+body.rx5-bg-art #rx5BgLayers,
+body.rx5-bg-image #rx5BgLayers { animation-play-state: paused; }
+
+/* Закрытый экран знакомства содержит несколько бесконечных анимаций. */
+.rx5-onb:not(.on) .rx5-ob { display: none; }
+.rx5-onb.on .rx5-ob:not(.on) *,
+.rx5-onb.on .rx5-ob:not(.on) *::before,
+.rx5-onb.on .rx5-ob:not(.on) *::after { animation-play-state: paused !important; }
 
 /* Затемнение: слева и снизу под текст, сверху под шапку; справа обложка видна целиком */
 body.rx5-bg-art .rx5-shade {

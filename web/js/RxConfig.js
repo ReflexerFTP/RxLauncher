@@ -14,58 +14,58 @@ class RxConfig {
 
     // Прочитать конфиг-файл
     static readConfig() {
-        if (fs.existsSync(CONFIG_PATH)) {
+        try {
+            let contents;
             try {
-                const parsedConfig = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
-                if (!parsedConfig || typeof parsedConfig !== "object" || Array.isArray(parsedConfig)) {
-                    throw new Error("Config root must be an object");
-                }
-
-                const defaults = this.getDefaultConfig();
-                // FrogLauncher называл безопасный режим `multiplayerFix`.
-                // Переносим только его совместимую часть (IPv4/тайм-ауты),
-                // не перенося подмену серверов авторизации.
-                if (typeof parsedConfig.networkCompatibilityMode === "undefined" && parsedConfig.multiplayerFix === true) {
-                    parsedConfig.networkCompatibilityMode = true;
-                }
-                return {
-                    ...defaults,
-                    ...parsedConfig,
-                    theme: {
-                        ...defaults.theme,
-                        ...(parsedConfig.theme || {})
-                    }
-                };
+                contents = fs.readFileSync(CONFIG_PATH, "utf8");
             } catch (error) {
-                const backupPath = path.join(
-                    path.dirname(CONFIG_PATH),
-                    `config.corrupt-${Date.now()}.json`
-                );
+                if (error.code !== "ENOENT") throw error;
+            }
+            if (contents !== undefined) {
+                let parsedConfig;
                 try {
-                    fs.copyFileSync(CONFIG_PATH, backupPath);
-                    console.warn(`Corrupted config backed up to ${backupPath}`);
-                } catch (backupError) {
-                    console.warn("Failed to back up corrupted config", backupError);
+                    parsedConfig = JSON.parse(contents);
+                } catch (error) {
+                    if (!(error instanceof SyntaxError)) throw error;
+                }
+                if (!parsedConfig || typeof parsedConfig !== "object" || Array.isArray(parsedConfig)) {
+                    const backup = path.join(path.dirname(CONFIG_PATH), `config.corrupt-${crypto.randomUUID()}.json`);
+                    fs.copyFileSync(CONFIG_PATH, backup);
+                    console.warn(`Corrupted config backed up to ${backup}`);
+                } else {
+                    const defaults = this.getDefaultConfig();
+                    if (typeof parsedConfig.networkCompatibilityMode === "undefined" && parsedConfig.multiplayerFix === true) {
+                        parsedConfig.networkCompatibilityMode = true;
+                    }
+                    return {...defaults, ...parsedConfig, theme: {...defaults.theme, ...parsedConfig.theme}};
                 }
             }
+            const clean = this.getDefaultConfig();
+            this.writeConfig(clean);
+            return clean;
+        } catch (error) {
+            console.warn("Config unavailable", error);
+            return undefined;
         }
-
-        const cleanConfig = this.getDefaultConfig();
-        this.writeConfig(cleanConfig);
-        return cleanConfig;
     }
 
     // Записать конфиг-файл
     static writeConfig(config) {
-        fs.writeFileSync(
-            CONFIG_PATH,
-            JSON.stringify(config, null, "\t")
-        );
+        const data = JSON.stringify(config, null, "\t");
+        const temp = `${CONFIG_PATH}.${crypto.randomUUID()}.tmp`;
+        try {
+            fs.writeFileSync(temp, data);
+            fs.renameSync(temp, CONFIG_PATH);
+        } catch (error) {
+            try { fs.unlinkSync(temp); } catch (_) {}
+            throw error;
+        }
         return true;
     }
 
     // Прочитать переменную из конфига
     static read = (key, defaultValue = true) => {
+        if (!mainConfig) return this.getDefaultConfig()[key] ?? defaultValue;
         if (!this.isKeyExists(key)) {
             this.write(key, defaultValue);
             return defaultValue;
@@ -75,11 +75,12 @@ class RxConfig {
 
     // Записать переменную в конфиг
     static write = (key, value) => {
-        if (!mainConfig || typeof mainConfig !== "object") {
-            mainConfig = this.getDefaultConfig();
-        }
-        mainConfig[key] = value;
-        return this.writeConfig(mainConfig);
+        if (!mainConfig) mainConfig = this.readConfig();
+        if (!mainConfig) return false;
+        const next = {...mainConfig, [key]: value};
+        this.writeConfig(next);
+        mainConfig = next;
+        return true;
     }
 
     // Существует ли ключ в конфиге

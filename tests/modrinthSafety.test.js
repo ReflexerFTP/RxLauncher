@@ -101,7 +101,41 @@ const valid = {
         assert.equal(await RxSnapshots.rollback(pack, undo[0].id), true);
         assert.equal(fs.readFileSync(path.join(pack, 'config', 'settings.txt'), 'utf8'), 'new config');
         assert.equal(fs.existsSync(path.join(pack, 'mods', 'old.jar')), false);
-        // Путь из снимка не может выйти за папку сборки
+        // Неполный снимок и ошибка записи не должны менять текущие файлы.
+        const scratch = path.join(fixture, 'rollback-fault');
+        fs.mkdirSync(scratch);
+        const broken = RxSnapshots.begin(scratch, {kind: 'mods'});
+        const paths = ['first.jar', 'second.jar', 'added.jar'].map(name => path.join(scratch, name));
+        for (const file of paths.slice(0, 2)) {
+            fs.writeFileSync(file, 'previous');
+            RxSnapshots.keepCopy(broken, file);
+        }
+        for (const file of paths) fs.writeFileSync(file, 'current');
+        RxSnapshots.added(broken, paths[2]);
+        RxSnapshots.commit(broken);
+        const source = path.join(broken.dir, 'files', 'second.jar');
+        fs.unlinkSync(source);
+        await assert.rejects(RxSnapshots.rollback(scratch, broken.id));
+        for (const file of paths) assert.equal(fs.readFileSync(file, 'utf8'), 'current');
+        fs.writeFileSync(source, 'previous');
+        context.fs = {...fs, copyFileSync(from, to) {
+            if (from === source && to === paths[1]) {
+                fs.writeFileSync(to, 'partial');
+                throw new Error('simulated disk full');
+            }
+            return fs.copyFileSync(from, to);
+        }};
+        await assert.rejects(RxSnapshots.rollback(scratch, broken.id), /simulated disk full/);
+        for (const file of paths) assert.equal(fs.readFileSync(file, 'utf8'), 'current');
+        assert.equal(RxSnapshots.list(scratch).length, 1);
+        context.fs = fs;
+        assert.equal(await RxSnapshots.rollback(scratch, broken.id), true);
+        for (const file of paths.slice(0, 2)) assert.equal(fs.readFileSync(file, 'utf8'), 'previous');
+        assert.equal(fs.existsSync(paths[2]), false);
+        assert.equal(await RxSnapshots.rollback(scratch, RxSnapshots.list(scratch)[0].id), true);
+        for (const file of paths) assert.equal(fs.readFileSync(file, 'utf8'), 'current');
+
+        // Путь из снимка не может выйти за папку сборки.
         assert.throws(() => RxSnapshots.target(pack, '../outside.txt'), /Unsafe/);
         assert.throws(() => RxSnapshots.target(pack, 'rx-snapshots/x/snapshot.json'), /Unsafe/);
         // Заблокированный мод: ключ по ID мода, проекту Modrinth или имени файла

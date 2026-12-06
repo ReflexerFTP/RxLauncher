@@ -330,6 +330,20 @@ void main(){
         document.body.classList.remove("rx5-bg-video");
     };
 
+    // Вне склейки текущий кадр полностью непрозрачен: достаточно одного прохода шейдера.
+    static drawLoopFrame = (ctx, scene, draw, mode, start, t, loop) => {
+        const blend = Math.min(1, t / RxBackdrop.FADE);
+        ctx.globalAlpha = 1;
+        if (blend < 1) {
+            draw(mode, start + t + loop);
+            ctx.drawImage(scene, 0, 0);
+            if (blend === 0) return;
+            ctx.globalAlpha = blend * blend * (3 - 2 * blend);
+        }
+        draw(mode, start + t);
+        ctx.drawImage(scene, 0, 0);
+    };
+
     // Кодировать петлю сцены кадр за кадром быстрее реального времени, с постоянным качеством (WebCodecs → MP4).
     // null — кодировщика нет или запись прервали
     static encodeVideo = async (key, w, h) => {
@@ -367,15 +381,7 @@ void main(){
                 if (failed || RxBackdrop.key !== key || RxBackdrop.stillVideo()) return null;
                 // Бесшовно: первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t
                 const t = i / fps;
-                draw(mode, start + t + loop);
-                ctx.globalAlpha = 1;
-                ctx.drawImage(scene, 0, 0);
-                const a = Math.min(1, t / RxBackdrop.FADE);
-                if (a > 0) {
-                    draw(mode, start + t);
-                    ctx.globalAlpha = a * a * (3 - 2 * a);
-                    ctx.drawImage(scene, 0, 0);
-                }
+                RxBackdrop.drawLoopFrame(ctx, scene, draw, mode, start, t, loop);
                 const frame = new VideoFrame(out, {timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps)});
                 try {
                     encoder.encode(frame, {keyFrame: i % (fps * 2) === 0, avc: {quantizer: RxBackdrop.QUALITY}});
@@ -462,15 +468,7 @@ void main(){
                     const sample = Math.floor(t * RxBackdrop.FPS);
                     if (sample !== lastFrame) {
                         lastFrame = sample;
-                        draw(mode, start + t + total);
-                        ctx.globalAlpha = 1;
-                        ctx.drawImage(scene, 0, 0);
-                        const a = Math.min(1, t / RxBackdrop.FADE);
-                        if (a > 0) {
-                            draw(mode, start + t);
-                            ctx.globalAlpha = a * a * (3 - 2 * a);
-                            ctx.drawImage(scene, 0, 0);
-                        }
+                        RxBackdrop.drawLoopFrame(ctx, scene, draw, mode, start, t, total);
                     }
                     if (t < total) frameId = requestAnimationFrame(frame);
                     else resolve(true);
