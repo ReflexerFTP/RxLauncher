@@ -729,7 +729,19 @@
         },
         "homeLyricsFont": {
           "title": "Czcionka tekstu",
-          "description": "Jak wyglądają wersy na ekranie głównym"
+          "description": "U góry — ulubione RxLauncher, niżej — wszystkie czcionki z tego komputera z literami rosyjskimi i angielskimi"
+        },
+        "homeLyricsSize": {
+          "title": "Rozmiar wersów",
+          "description": "Jak duże są wersy na ekranie głównym"
+        },
+        "homeLyricsCurve": {
+          "title": "Wygięte i pochylone wersy",
+          "description": "Słowa idą łukiem, wers jest lekko pochylony. Wyłącz — wersy będą proste"
+        },
+        "homeLyricsKaraoke": {
+          "title": "Słowa zapalają się w rytm piosenki",
+          "description": "Jak karaoke: słowo rozjaśnia się, gdy jest śpiewane"
         }
       },
       "startup": {
@@ -2219,7 +2231,9 @@
           "mods": "Mody i światy",
           "discord": "Discord",
           "ingame": "W grze"
-        }
+        },
+        "music": "Muzyka",
+        "musicSub": "Tekst piosenki na ekranie głównym: czcionka, rozmiar i animacja"
       },
       "packs": {
         "newSub": "Wersja, loader, mody",
@@ -2268,7 +2282,16 @@
         "unbounded": "Wyrazisty",
         "script": "Odręczny",
         "calli": "Kaligrafia",
-        "serif": "Klasyczny"
+        "serif": "Klasyczny",
+        "top": "Top RxLauncher",
+        "all": "Wszystkie czcionki z rosyjskim i angielskim",
+        "search": "Znajdź czcionkę",
+        "empty": "Brak takich czcionek"
+      },
+      "lyricsSize": {
+        "s": "Mniejszy",
+        "m": "Zwykły",
+        "l": "Większy"
       }
     }
   }

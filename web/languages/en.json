@@ -616,7 +616,19 @@
         },
         "homeLyricsFont": {
           "title": "Lyrics font",
-          "description": "How song lines look on the home screen"
+          "description": "On top — RxLauncher's favourites, below — every font on this PC that has both Russian and English letters"
+        },
+        "homeLyricsSize": {
+          "title": "Line size",
+          "description": "How large the song lines are on the home screen"
+        },
+        "homeLyricsCurve": {
+          "title": "Curved, tilted lines",
+          "description": "Words follow an arc and the line is slightly tilted. Turn off for straight lines"
+        },
+        "homeLyricsKaraoke": {
+          "title": "Words light up as the song goes",
+          "description": "Like karaoke: a word brightens when it is sung"
         }
       },
       "startup": {
@@ -2218,7 +2230,9 @@
           "mods": "Mods and worlds",
           "discord": "Discord",
           "ingame": "In game"
-        }
+        },
+        "music": "Music",
+        "musicSub": "Lyrics on the home screen: font, size and animation"
       },
       "packs": {
         "newSub": "Version, loader, mods",
@@ -2267,7 +2281,16 @@
         "unbounded": "Bold",
         "script": "Handwritten",
         "calli": "Calligraphy",
-        "serif": "Classic"
+        "serif": "Classic",
+        "top": "RxLauncher top",
+        "all": "All fonts with Russian and English",
+        "search": "Find a font",
+        "empty": "No such fonts"
+      },
+      "lyricsSize": {
+        "s": "Smaller",
+        "m": "Normal",
+        "l": "Bigger"
       }
     }
   }

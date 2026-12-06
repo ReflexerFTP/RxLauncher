@@ -13,6 +13,8 @@ Rx5Pages.Settings = class {
             "h:ingame", "rxCapesInGame", "rxBadgeInGame", "horizonEnabled"]},
         {key: "java", icon: "coffee", rows: ["autoSelectJava", "#javaDirectoryInput", "#javaStartParams", "#gameStartParams"]},
         {key: "look", icon: "palette", from: "personalization"},
+        // Музыка: только пока включён текст песни на главной (строки помечены data-p5-cat="music")
+        {key: "music", icon: "music_note", pick: "music", when: () => RxConfig.read("homeLyrics", true) !== false},
         {key: "downloads", icon: "download", rows: ["#downloadSourceSelect", "autoDownloadUpdates", "#gameDirectoryInput", "networkCompatibilityMode"]},
         {key: "security", icon: "shield", rows: ["scanModsForStealers", "antiTheftCommandHistory", "stripCommandPasswords", "serverPrivacyMode", "lessDataCollection", "sendTechnicalStats"]},
         {key: "import", icon: "move_to_inbox", from: "import"},
@@ -34,8 +36,10 @@ Rx5Pages.Settings = class {
             const $cat = $(`<div class="layout-tab p5-cat" data-tab="${cat.key === "import" ? "import" : `p5-${cat.key}`}" data-p5cat="${cat.key}">
                 <h4><span>{{rx5.set.${cat.key}}}</span></h4><p class="p5-cat-sub"><span>{{rx5.set.${cat.key}Sub}}</span></p><div class="p5-rows"></div></div>`);
             const $rows = $cat.find(".p5-rows");
-            if (cat.from) {
-                $layout.children(`.layout-tab[data-tab="${cat.from}"]`).children().each(function () { used.add(this); $rows.append(this); });
+            if (cat.pick) {
+                $modal.find(`.settings-item[data-p5-cat="${cat.pick}"]`).each(function () { used.add(this); $rows.append(this); });
+            } else if (cat.from) {
+                $layout.children(`.layout-tab[data-tab="${cat.from}"]`).children().not("[data-p5-cat]").each(function () { used.add(this); $rows.append(this); });
             } else {
                 for (const ref of cat.rows) {
                     if (ref.startsWith("h:")) { $rows.append(`<div class="p5-shead"><span>{{rx5.set.h.${ref.slice(2)}}}</span></div>`); continue; }
@@ -58,6 +62,8 @@ Rx5Pages.Settings = class {
             `<div class="tab p5-sitem${i ? "" : " active"}" data-tab="${cat.key === "import" ? "import" : `p5-${cat.key}`}" data-p5go="${cat.key}">
                 <span class="material-symbols-outlined">${cat.icon}</span><span>{{rx5.set.${cat.key}}}</span></div>`).join(""));
         $modal.on("click", "[data-p5go]", function () { Rx5Pages.Settings.show(this.dataset.p5go); });
+        Rx5Pages.Settings.sync();
+        $modal.on("change", '[data-setting="homeLyrics"] input', () => setTimeout(Rx5Pages.Settings.sync));
         // Настройки — окно поверх всего, как на консоли: крестик возвращает туда, откуда пришли
         $modal.append(`<button type="button" class="rx5-cb p5-sclose" data-p5-sclose aria-label="${Rx5.esc(MESSAGES.commons?.close || "Close")}"><span class="material-symbols-outlined">close</span></button>`);
         // Закрыть плавно: окно гаснет, затем переход в раздел, откуда пришли
@@ -78,6 +84,23 @@ Rx5Pages.Settings = class {
     };
 
     static back = "content";
+
+    // Разделы с условием (when): пункт меню появляется, только пока условие выполнено
+    static sync = () => {
+        const $modal = $("#modal-settings");
+        for (const cat of Rx5Pages.Settings.CATS.filter(cat => cat.when)) {
+            const on = cat.when();
+            const $item = $modal.find(`[data-p5go="${cat.key}"]`);
+            if (on && $item.is("[hidden]")) {
+                $item.removeAttr("hidden").removeClass("p5-appear");
+                void $item[0].offsetWidth;
+                $item.addClass("p5-appear");
+            } else if (!on) {
+                $item.attr("hidden", "");
+                if ($item.hasClass("active")) Rx5Pages.Settings.show("look", false);
+            }
+        }
+    };
 
     static show = (key, animate = true) => {
         const $modal = $("#modal-settings");
@@ -603,26 +626,8 @@ Rx5Pages.Lyrics = class {
 
     static enabled = () => RxConfig.read("homeLyrics", true) !== false && RxMediaIsland.enabled();
 
-    static FONTS = ["unbounded", "script", "calli", "serif"];
-    static font = () => {
-        const font = RxConfig.read("homeLyricsFont", "unbounded");
-        return Rx5Pages.Lyrics.FONTS.includes(font) ? font : "unbounded";
-    };
-    static syncFont = () => {
-        const font = Rx5Pages.Lyrics.font();
-        $("[data-p5-lyrics]").attr("data-font", font);
-        $("[data-p5-lyrfont] button").each(function () { this.classList.toggle("on", this.dataset.font === font); });
-    };
-
     static mount = () => {
         $("#modal-content").prepend(`<div class="p5-lyrics" data-p5-lyrics aria-hidden="true"></div>`);
-        Rx5Pages.Lyrics.syncFont();
-        // Выбор шрифта в настройках: сразу показываем пример строки на главной, когда туда вернутся
-        $(document).on("click", "[data-p5-lyrfont] button", function () {
-            RxConfig.write("homeLyricsFont", this.dataset.font);
-            Rx5Pages.Lyrics.syncFont();
-            Rx5.sfx.swipe();
-        });
         setInterval(Rx5Pages.Lyrics.tick, 200);
         $(document).on("change", '[data-setting="homeLyrics"] input', () => Rx5Pages.Lyrics.clear());
     };
@@ -694,11 +699,13 @@ Rx5Pages.Lyrics = class {
 
         const words = line.text.split(/\s+/).filter(Boolean);
         const size = words.join(" ").length > 42 ? 36 : words.join(" ").length > 24 ? 44 : 54;
-        const tilt = (Math.random() * 12 - 6).toFixed(1);
-        const arc = (Math.random() < .5 ? -1 : 1) * (10 + Math.random() * 18);
+        const curve = RxConfig.read("homeLyricsCurve", true) !== false;
+        const scale = ({s: .8, m: 1, l: 1.22})[RxConfig.read("homeLyricsSize", "m")] || 1;
+        const tilt = curve ? (Math.random() * 12 - 6).toFixed(1) : 0;
+        const arc = curve ? (Math.random() < .5 ? -1 : 1) * (10 + Math.random() * 18) : 0;
         const el = document.createElement("div");
         el.className = "p5-lyr";
-        el.style.fontSize = `${size}px`;
+        el.style.fontSize = `${Math.round(size * scale * Number($layer.attr("data-scale") || 1))}px`;
         el.style.setProperty("--tilt", `${tilt}deg`);
         words.forEach((word, i) => {
             const t = words.length > 1 ? i / (words.length - 1) : .5;
@@ -716,9 +723,139 @@ Rx5Pages.Lyrics = class {
         const spot = Rx5Pages.Lyrics.place(width, el.offsetHeight);
         el.style.left = `${spot.x}px`;
         el.style.top = `${spot.y}px`;
-        // Слова загораются по ходу строки, как караоке
+        // Слова загораются по ходу строки, как караоке (выключено — вся строка горит сразу)
+        if (RxConfig.read("homeLyricsKaraoke", true) === false) return [...el.children].forEach(span => span.classList.add("lit"));
         const spans = el.children, step = line.duration * .85 / Math.max(1, spans.length);
         [...spans].forEach((span, i) => Rx5Pages.Lyrics.timers.push(setTimeout(() => span.classList.add("lit"), 160 + i * step)));
+    };
+};
+
+// ---------- Шрифт текста песни: «Топ RxLauncher» сверху и все шрифты компьютера с русским и английским ----------
+Rx5Pages.LyricsFont = class {
+    // Топ: шрифт → как он смотрится лучше всего (насыщенность, курсив, масштаб — у Gabriola маленький глаз букв)
+    static TOP = [
+        {family: "Unbounded", weight: 600},
+        {family: "Manrope", weight: 800},
+        {family: "Segoe Script", weight: 700},
+        {family: "Segoe Print", weight: 700},
+        {family: "Gabriola", weight: 400, scale: 1.8},
+        {family: "Georgia", weight: 700, style: "italic"},
+        {family: "Constantia", weight: 700, style: "italic"},
+        {family: "Bahnschrift", weight: 700},
+        {family: "Segoe UI Variable Display", weight: 700},
+        {family: "Candara", weight: 700},
+        {family: "Cambria", weight: 700, style: "italic"},
+        {family: "Comic Sans MS", weight: 700}
+    ];
+    // Старые значения настройки (до выбора конкретного шрифта)
+    static LEGACY = {unbounded: "Unbounded", script: "Segoe Script", calli: "Gabriola", serif: "Georgia"};
+    static SAMPLE = "Привет, ночь · Hello, night";
+    // Иероглифические и значковые шрифты: кириллица в них есть, но для текста песни они не годятся
+    static SKIP = /MingLiU|SimSun|SimHei|KaiTi|FangSong|DengXian|YaHei|JhengHei|Yu Gothic|Yu Mincho|Meiryo|MS Gothic|MS PGothic|MS UI Gothic|MS Mincho|Malgun|Gulim|Batang|Dotum|Gungsuh|Yi Baiti|ExtB|Symbol|Wingdings|Webdings|Marlett|Emoji|MDL2|Fluent Icons|HoloLens|Material|Fira Code|Himalaya|PhagsPa|Mongolian|Javanese|Myanmar|Tai Le|Tai Lue|Historic|Cambria Math/i;
+    static all = [];
+    static canvas = null;
+
+    static family = () => {
+        const saved = String(RxConfig.read("homeLyricsFont", "Unbounded") || "Unbounded");
+        return Rx5Pages.LyricsFont.LEGACY[saved] || saved;
+    };
+    static tune = (family) => Rx5Pages.LyricsFont.TOP.find(font => font.family === family) || {family, weight: 700};
+    static css = (family) => `"${String(family).replace(/["\\]/g, "")}", Manrope, sans-serif`;
+
+    // Есть ли в шрифте и кириллица, и латиница: текст в нём должен мериться иначе, чем в запасном шрифте
+    static supports = (family) => {
+        const ctx = (Rx5Pages.LyricsFont.canvas ||= document.createElement("canvas")).getContext("2d");
+        const differs = (text) => ["monospace", "serif"].some(fallback => {
+            ctx.font = `40px ${fallback}`;
+            const base = ctx.measureText(text).width;
+            ctx.font = `40px "${family}", ${fallback}`;
+            return Math.abs(ctx.measureText(text).width - base) > .5;
+        });
+        return differs("Жизнь щёлк ЮЯФЭ ёжик") && differs("Quick brown fox WAVY");
+    };
+
+    // Применить шрифт к строкам на главной
+    static apply = () => {
+        const font = Rx5Pages.LyricsFont.tune(Rx5Pages.LyricsFont.family());
+        const layer = document.querySelector("[data-p5-lyrics]");
+        if (!layer) return;
+        layer.style.setProperty("--lyr-font", Rx5Pages.LyricsFont.css(font.family));
+        layer.style.setProperty("--lyr-weight", String(font.weight || 700));
+        layer.style.setProperty("--lyr-style", font.style || "normal");
+        layer.dataset.scale = String(font.scale || 1);
+    };
+
+    static pick = (family) => {
+        RxConfig.write("homeLyricsFont", family);
+        Rx5Pages.LyricsFont.apply();
+        Rx5Pages.LyricsFont.mark();
+        Rx5.sfx.swipe();
+    };
+
+    static mark = () => {
+        const family = Rx5Pages.LyricsFont.family();
+        $("[data-p5-lyrfont] [data-lf]").each(function () { this.classList.toggle("on", this.dataset.lf === family); });
+    };
+
+    static card = (font, big) => `<button type="button" class="${big ? "p5-lf-card" : "p5-lf-row"}" data-lf="${Rx5.esc(font.family)}" title="${Rx5.esc(font.family)}">
+        <span class="p5-lf-name">${Rx5.esc(font.family)}</span>
+        <span class="p5-lf-sample" style="font-family:${Rx5.esc(Rx5Pages.LyricsFont.css(font.family))};font-weight:${font.weight || 700};font-style:${font.style || "normal"};--s:${font.scale ? Math.min(font.scale, 1.5) : 1}">${Rx5.esc(Rx5Pages.LyricsFont.SAMPLE)}</span>
+        <span class="material-symbols-outlined p5-lf-check">check</span>
+    </button>`;
+
+    static renderAll = () => {
+        const query = String($("[data-p5-lf-search]").val() || "").trim().toLowerCase();
+        const list = Rx5Pages.LyricsFont.all.filter(family => !query || family.toLowerCase().includes(query)).slice(0, 80);
+        $("[data-p5-lf-all]").html(list.length ? list.map(family => Rx5Pages.LyricsFont.card({family, weight: 700}, false)).join("")
+            : `<p class="p5-lf-empty">${Rx5.esc(Rx5.t("lyricsFont.empty"))}</p>`);
+        Rx5Pages.LyricsFont.mark();
+    };
+
+    static render = async () => {
+        const $root = $("[data-p5-lyrfont]");
+        if (!$root.length) return;
+        await document.fonts.load('40px "Unbounded"', "Жизнь Quick").catch(() => {});
+        const top = Rx5Pages.LyricsFont.TOP.filter(font => Rx5Pages.LyricsFont.supports(font.family));
+        $root.html(`<div class="p5-lf-sec"><span class="material-symbols-outlined">workspace_premium</span><span>${Rx5.esc(Rx5.t("lyricsFont.top"))}</span></div>
+            <div class="p5-lf-grid">${top.map(font => Rx5Pages.LyricsFont.card(font, true)).join("")}</div>
+            <div class="p5-lf-sec"><span class="material-symbols-outlined">font_download</span><span>${Rx5.esc(Rx5.t("lyricsFont.all"))}</span>
+                <label class="p5-lf-search"><span class="material-symbols-outlined">search</span><input type="text" spellcheck="false" data-p5-lf-search placeholder="${Rx5.esc(Rx5.t("lyricsFont.search"))}"/></label></div>
+            <div class="p5-lf-list" data-p5-lf-all><p class="p5-lf-empty">…</p></div>`);
+        Rx5Pages.LyricsFont.mark();
+        // Шрифты компьютера: только с русскими и английскими буквами, без повторов и без тех, что уже в топе
+        let fonts = [];
+        try { fonts = await RxUI.getFontsAvailable(); } catch (_) {}
+        const inTop = new Set(top.map(font => font.family));
+        Rx5Pages.LyricsFont.all = [...new Set(fonts)].filter(family => family && !inTop.has(family) && !Rx5Pages.LyricsFont.SKIP.test(family) && Rx5Pages.LyricsFont.supports(family))
+            .sort((a, b) => a.localeCompare(b));
+        Rx5Pages.LyricsFont.renderAll();
+    };
+
+    static mount = () => {
+        Rx5Pages.LyricsFont.apply();
+        $(document).on("click", "[data-p5-lyrfont] [data-lf]", function () { Rx5Pages.LyricsFont.pick(this.dataset.lf); });
+        $(document).on("input", "[data-p5-lf-search]", Rx5Pages.LyricsFont.renderAll);
+        const markSize = () => {
+            const size = RxConfig.read("homeLyricsSize", "m");
+            $("[data-p5-lyrsize] button").each(function () { this.classList.toggle("on", this.dataset.size === size); });
+        };
+        markSize();
+        $(document).on("click", "[data-p5-lyrsize] button", function () {
+            RxConfig.write("homeLyricsSize", this.dataset.size);
+            markSize();
+            Rx5.sfx.swipe();
+        });
+        // Список строится, когда открывают «Музыку» (шрифты компьютера запрашиваются один раз)
+        let rendered = false;
+        const show = Rx5Pages.Settings.show;
+        Rx5Pages.Settings.show = (key, ...rest) => {
+            const result = show(key, ...rest);
+            if (key === "music" && !rendered) {
+                rendered = true;
+                Rx5Pages.LyricsFont.render();
+            }
+            return result;
+        };
     };
 };
 
@@ -732,7 +869,7 @@ Rx5Pages.Island = class {
 };
 
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island", "Who", "Lyrics"]) {
+    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island", "Who", "Lyrics", "LyricsFont"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };

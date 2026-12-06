@@ -164,20 +164,57 @@
     </label>
 </div>
 
-<div class="flex flex-center flex-gap-8 settings-item">
+<!-- Раздел «Музыка» (data-p5-cat="music"): виден в настройках, пока включён текст песни на главной -->
+<div class="flex flex-center flex-gap-8 settings-item" data-p5-cat="music">
     <div class="icon">
-        <span class="material-symbols-outlined">font_download</span>
+        <span class="material-symbols-outlined">format_size</span>
     </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.personalization.homeLyricsSize.title}}</span>
+        <div class="description">{{settings.personalization.homeLyricsSize.description}}</div>
+    </div>
+    <div class="rx5-minis" data-p5-lyrsize>
+        <button type="button" data-size="s"><span>{{rx5.lyricsSize.s}}</span></button>
+        <button type="button" data-size="m"><span>{{rx5.lyricsSize.m}}</span></button>
+        <button type="button" data-size="l"><span>{{rx5.lyricsSize.l}}</span></button>
+    </div>
+</div>
+
+<div class="flex flex-center flex-gap-8 settings-item" data-p5-cat="music">
+    <div class="icon">
+        <span class="material-symbols-outlined">gesture</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.personalization.homeLyricsCurve.title}}</span>
+        <div class="description">{{settings.personalization.homeLyricsCurve.description}}</div>
+    </div>
+    <label class="switch" data-setting="homeLyricsCurve" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
+<div class="flex flex-center flex-gap-8 settings-item" data-p5-cat="music">
+    <div class="icon">
+        <span class="material-symbols-outlined">mic</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.personalization.homeLyricsKaraoke.title}}</span>
+        <div class="description">{{settings.personalization.homeLyricsKaraoke.description}}</div>
+    </div>
+    <label class="switch" data-setting="homeLyricsKaraoke" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
+<div class="flex flex-col flex-gap-8 settings-item p5-lyrfont-item" data-p5-cat="music">
     <div class="flex flex-grow flex-col flex-justify-center">
         <span class="name">{{settings.personalization.homeLyricsFont.title}}</span>
         <div class="description">{{settings.personalization.homeLyricsFont.description}}</div>
     </div>
-    <div class="rx5-minis p5-lyrfont" data-p5-lyrfont>
-        <button type="button" data-font="unbounded"><span>{{rx5.lyricsFont.unbounded}}</span></button>
-        <button type="button" data-font="script"><span>{{rx5.lyricsFont.script}}</span></button>
-        <button type="button" data-font="calli"><span>{{rx5.lyricsFont.calli}}</span></button>
-        <button type="button" data-font="serif"><span>{{rx5.lyricsFont.serif}}</span></button>
-    </div>
+    <!-- Заполняет Rx5Pages.LyricsFont: топ RxLauncher и все шрифты с русским и английским -->
+    <div class="p5-lyrfont" data-p5-lyrfont></div>
 </div>
 
 <div class="flex flex-center flex-gap-8 settings-item">
