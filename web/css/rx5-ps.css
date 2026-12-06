@@ -1084,3 +1084,5 @@ html body #modal-profile .fx-ach-grid { grid-auto-rows: 78px !important; max-hei
 html body #modal-profile .fx-ach-tile { aspect-ratio: auto !important; height: 78px !important; overflow: hidden; }
 html body #modal-profile [data-pf-body] { overflow: auto; max-height: calc(100vh - 260px); }
 html body #modal-profile .fx-ach-tile, html body #modal-friends .fx-ach-tile { width: 100% !important; min-width: 0 !important; max-width: none !important; justify-self: stretch; }
+/* Закрытый поиск не должен ловить клики: его список оставался невидимым поверх главной (не нажимался «+» и ряд) */
+html body .rx5-palette:not(.on), html body .rx5-palette:not(.on) * { pointer-events: none !important; visibility: hidden !important; }
