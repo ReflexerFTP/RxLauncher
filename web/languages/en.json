@@ -2248,6 +2248,10 @@
         "warn": "Warnings",
         "error": "Errors",
         "share": "Share log"
+      },
+      "who": {
+        "title": "Who's playing?",
+        "sub": "Pick a player profile or add a new nickname"
       }
     }
   }

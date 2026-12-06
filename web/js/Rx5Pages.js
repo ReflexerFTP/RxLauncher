@@ -523,6 +523,29 @@ Rx5Pages.Console = class {
     };
 };
 
+// ---------- Профили игроков: экран «Кто играет?», как на консоли — крупные лица сеткой ----------
+Rx5Pages.Who = class {
+    static mount = () => {
+        const $modal = $("#modal-accounts");
+        if (!$modal.length || $modal.hasClass("p5-who")) return;
+        $modal.addClass("p5-who");
+        $modal.find(".accounts-heading").html(`<div><h2>${Rx5.esc(Rx5.t("who.title"))}</h2><p>${Rx5.esc(Rx5.t("who.sub"))}</p></div>
+            <button type="button" class="rx5-cb p5-whoclose" aria-label="${Rx5.esc(MESSAGES.commons?.close || "Close")}"><span class="material-symbols-outlined">close</span></button>`);
+        $modal.on("click", ".p5-whoclose", () => RxModals.hideModal("accounts"));
+        // В сетке порядок не перетаскивается (он был для вертикального списка): нажатие просто выбирает профиль
+        RxAccountsUI.onPointerDown = (event) => {
+            if (event.button !== 0) return;
+            const row = event.currentTarget;
+            if ($(event.target).closest(".acc-actions, .acc-rename").length || row.classList.contains("editing")) return;
+            const up = (ev) => {
+                document.removeEventListener("pointerup", up);
+                if (Math.hypot(ev.clientX - event.clientX, ev.clientY - event.clientY) < 8) RxAccountsUI.selectAccount(row.dataset.uuid);
+            };
+            document.addEventListener("pointerup", up);
+        };
+    };
+};
+
 // Остров с музыкой — на главной, в ряду кнопок рядом с «⋯», а не в шапке
 Rx5Pages.Island = class {
     static mount = () => {
@@ -533,7 +556,7 @@ Rx5Pages.Island = class {
 };
 
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island"]) {
+    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island", "Who"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };

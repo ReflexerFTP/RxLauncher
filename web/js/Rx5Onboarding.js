@@ -106,6 +106,15 @@ Rx5.Onboarding = class {
         Rx5.Onboarding.go(step, true);
         if (step === 0) setTimeout(() => Rx5.sfx.hello(), 500);
         if (step === 0) Rx5.Onboarding.helloCycle();
+        if (step === 0) Rx5.Onboarding.renderLanguages();
+    };
+
+    // Языки на первом экране: выбор перезагружает лаунчер уже на нём, знакомство начинается заново
+    static renderLanguages = () => {
+        const current = RxTranslator.getCurrentLanguage();
+        const list = Object.values(RxTranslator.getAvailableLanguagesDetails());
+        $("[data-rx5-langs]").html(list.map(lang => `<button type="button" class="${lang.id === current ? "on" : ""}" data-rx5-lang="${Rx5.esc(lang.id)}">
+            <img src="assets/flags/${Rx5.esc(lang.id)}.svg" alt=""/><span>${Rx5.esc(lang.displayName)}</span></button>`).join(""));
     };
 
     // «hello» на разных языках: слово дописывается, держится, растворяется вверх — и следующее
@@ -400,6 +409,11 @@ Rx5.Onboarding = class {
         $(document).on("click", "[data-ob-next]", function () { Rx5.Onboarding.single ? Rx5.Onboarding.finish(null) : Rx5.Onboarding.go(Number(this.dataset.obNext)); });
         $(document).on("click", "[data-rx5-ob-skipall]", () => Rx5.Onboarding.finish(null));
         $(document).on("submit", "[data-rx5-auth]", (event) => { event.preventDefault(); Rx5.Onboarding.login(); });
+        $(document).on("click", "[data-rx5-lang]", function () {
+            if (this.classList.contains("on")) return;
+            Rx5.sfx.ok();
+            RxTranslator.setCurrentLanguage(this.dataset.rx5Lang);
+        });
         $(document).on("click", "[data-car-step]", function () { Rx5.Onboarding.carStep(Number(this.dataset.carStep)); });
         $(document).on("click", "[data-car-dot]", function () { Rx5.Onboarding.carStep(0, Number(this.dataset.carDot)); });
         $(document).on("click", "[data-rx5-bgcar] .rx5-car-card.prev", () => Rx5.Onboarding.carStep(-1));

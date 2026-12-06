@@ -2249,6 +2249,10 @@
         "warn": "Ostrzeżenia",
         "error": "Błędy",
         "share": "Udostępnij log"
+      },
+      "who": {
+        "title": "Kto gra?",
+        "sub": "Wybierz profil gracza lub dodaj nowy nick"
       }
     }
   }

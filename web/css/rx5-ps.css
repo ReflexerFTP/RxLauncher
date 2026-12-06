@@ -934,3 +934,153 @@ html body .title-wrapper.rx5-top .rx5-tr { margin-left: auto !important; }
 .rx5-car-dots i.on { width: 22px; background: #fff; }
 html body .rx5-ob[data-ob="2"], html body .rx5-ob[data-ob="2"] .rx5-obx { overflow: visible !important; }
 .rx5-car-stage { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%); margin: 0 -160px; }
+/* Языки на первом экране: тихие пилюли с флагами внизу, проявляются вместе с кнопкой */
+.rx5-langs { position: absolute; left: 0; right: 0; bottom: 40px; display: flex; justify-content: center; gap: 8px; opacity: 0; }
+.rx5-ob.on .rx5-langs { animation: rx5-fadeup 1s var(--ease) 3.2s forwards; }
+.rx5-langs button { display: flex !important; align-items: center; gap: 8px; height: 40px !important; padding: 0 16px 0 10px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .07) !important; color: var(--fg2) !important; font-size: 13.5px !important; font-weight: 600 !important; transition: background .2s, color .2s !important; }
+.rx5-langs button:hover { background: rgba(255, 255, 255, .14) !important; color: #fff !important; }
+.rx5-langs button.on { background: rgba(255, 255, 255, .16) !important; color: #fff !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .6) !important; }
+.rx5-langs button * { color: inherit !important; }
+.rx5-langs img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+
+/* ---------- «Кто играет?»: профили игроков на весь экран, крупные лица сеткой ---------- */
+html body:has(#modal-accounts.p5-who:not([style*="display: none"])) .rx5-top > :not(.windowButtons) { visibility: hidden; }
+html body:has(#modal-accounts.p5-who:not([style*="display: none"])) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
+html body:has(#modal-accounts.p5-who:not([style*="display: none"])) .rx5-top .windowButtons { pointer-events: auto; }
+html body #modal-accounts.p5-who.modal {
+    position: fixed !important;
+    inset: 0 !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 64px 72px 40px !important;
+    z-index: 25 !important;
+    flex-direction: column;
+    gap: 28px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .05), transparent 60%), rgba(8, 8, 10, .96) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+html body #modal-accounts.p5-who.modal:not([style*="display: none"]) { display: flex !important; }
+html body #modal-accounts.p5-who .accounts-heading { display: flex !important; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 0 !important; border: 0 !important; }
+html body #modal-accounts.p5-who .accounts-heading h2 { font-size: 40px; font-weight: 700; letter-spacing: -.035em; color: #fff; margin: 0 0 6px; }
+html body #modal-accounts.p5-who .accounts-heading p { color: var(--fg2); font-size: 15px; margin: 0; }
+html body #modal-accounts.p5-who .p5-whoclose { width: 52px !important; height: 52px !important; }
+html body #modal-accounts.p5-who .acc-list-wrapper { flex: 1; min-height: 0; overflow: auto; max-height: none !important; padding: 8px 6px !important; background: none !important; border: 0 !important; }
+html body #modal-accounts.p5-who .accounts-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 18px !important; }
+html body #modal-accounts.p5-who .acc-item {
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px !important;
+    height: auto !important;
+    padding: 18px 10px 16px !important;
+    border-radius: 24px !important;
+    background: rgba(255, 255, 255, .05) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    cursor: pointer;
+    transition: background .25s, transform .45s var(--spring) !important;
+    animation: p5-rise .5s var(--ease) both;
+}
+html body #modal-accounts.p5-who .acc-item:hover { background: rgba(255, 255, 255, .1) !important; transform: translateY(-4px); }
+html body #modal-accounts.p5-who .acc-item.active { background: rgba(255, 255, 255, .12) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85) !important; }
+html body #modal-accounts.p5-who .acc-handle { display: none !important; }
+html body #modal-accounts.p5-who .acc-avatar { position: relative; width: 96px !important; height: 96px !important; flex: none; }
+html body #modal-accounts.p5-who .acc-avatar .avatar { width: 96px !important; height: 96px !important; border-radius: 22px !important; image-rendering: pixelated; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); }
+html body #modal-accounts.p5-who .acc-avatar .type { position: absolute; right: -6px; bottom: -6px; width: 26px !important; height: 26px !important; border-radius: 8px; box-shadow: 0 0 0 3px #131316; }
+html body #modal-accounts.p5-who .acc-meta { display: flex; flex-direction: column; align-items: center; min-width: 0; max-width: 100%; text-align: center; }
+html body #modal-accounts.p5-who .acc-nick { font-size: 16px !important; font-weight: 650 !important; color: #fff !important; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-accounts.p5-who .acc-type { font-size: 12px !important; color: var(--fg3) !important; }
+html body #modal-accounts.p5-who .acc-side { position: absolute; top: 8px; right: 8px; }
+html body #modal-accounts.p5-who .acc-check { position: absolute; top: 2px; right: 2px; font-size: 22px !important; color: #fff !important; font-variation-settings: "FILL" 1; }
+html body #modal-accounts.p5-who .acc-item:not(.active) .acc-check { display: none !important; }
+html body #modal-accounts.p5-who .acc-actions { display: flex; flex-direction: column; gap: 4px; opacity: 0; transition: opacity .2s; }
+html body #modal-accounts.p5-who .acc-item:hover .acc-actions { opacity: 1; }
+html body #modal-accounts.p5-who .acc-item:hover .acc-check { display: none !important; }
+html body #modal-accounts.p5-who .acc-actions button { width: 30px !important; height: 30px !important; padding: 0 !important; border-radius: 50% !important; display: grid !important; place-items: center; background: rgba(0, 0, 0, .55) !important; border: 0 !important; }
+html body #modal-accounts.p5-who .acc-actions button .material-symbols-outlined { font-size: 16px !important; color: #fff !important; }
+html body #modal-accounts.p5-who .acc-item.confirm-delete .acc-actions { opacity: 1; }
+html body #modal-accounts.p5-who .acc-item.confirm-delete .acc-actions .delete { background: var(--bad) !important; }
+html body #modal-accounts.p5-who .acc-rename { width: 100%; text-align: center; }
+
+/* Добавить ник и Ely.by — одной строкой внизу по центру */
+html body #modal-accounts.p5-who .add-local { align-self: center; width: min(520px, 100%); height: 56px !important; display: flex !important; align-items: center; gap: 12px; padding: 0 6px 0 18px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; border: 0 !important; box-shadow: none !important; }
+html body #modal-accounts.p5-who .add-local:focus-within { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5) !important; }
+html body #modal-accounts.p5-who .add-local input { flex: 1; height: 100% !important; font-size: 16px !important; color: #fff !important; background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html body #modal-accounts.p5-who .add-local-icon { color: var(--fg2) !important; }
+html body #modal-accounts.p5-who .add-local-button { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: var(--acc) !important; }
+html body #modal-accounts.p5-who .acc-footer { align-self: center; display: flex !important; align-items: center; gap: 14px; max-width: 760px; padding: 0 !important; border: 0 !important; background: none !important; }
+html body #modal-accounts.p5-who .accounts-hint { color: var(--fg3) !important; font-size: 12.5px !important; line-height: 1.45; text-align: center; }
+html body #modal-accounts.p5-who .acc-elyby { height: 42px !important; padding: 0 16px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; flex: none; }
+html body #modal-accounts.p5-who.modal { background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, .05), transparent 60%), #08080a !important; }
+
+/* ---------- Админка: большое окно, вкладки одной пилюлей, игроки — строки без рамок ---------- */
+html body #modal-rxAdmin.modal { width: min(1160px, calc(100vw - 96px)) !important; height: min(780px, calc(100vh - 110px)) !important; max-height: none !important; padding: 30px 34px !important; flex-direction: column; gap: 16px; }
+html body #modal-rxAdmin.modal:not([style*="display: none"]) { display: flex !important; }
+html body #modal-rxAdmin .rxad-head { display: flex !important; align-items: center; gap: 14px; }
+html body #modal-rxAdmin .rxad-icon { display: none !important; }
+html body #modal-rxAdmin .rxad-title { flex: 1; min-width: 0; }
+html body #modal-rxAdmin .rxad-title h1 { font-size: 32px !important; font-weight: 700 !important; letter-spacing: -.03em; color: #fff !important; margin: 0 !important; }
+html body #modal-rxAdmin .rxad-title p { color: var(--fg3) !important; font-size: 14px !important; margin: 2px 0 0 !important; }
+html body #modal-rxAdmin .rxad-site { height: 44px !important; padding: 0 18px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; box-shadow: none !important; border: 0 !important; }
+html body #modal-rxAdmin .rxad-site, html body #modal-rxAdmin .rxad-site * { color: #fff !important; font-weight: 600 !important; }
+html body #modal-rxAdmin .rxad-tabs { display: inline-flex !important; align-self: flex-start; gap: 2px !important; padding: 4px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .08) !important; border: 0 !important; }
+html body #modal-rxAdmin .rxad-tabs button { height: 40px !important; padding: 0 18px !important; gap: 8px; border-radius: 10px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 14px !important; font-weight: 600 !important; width: auto !important; }
+html body #modal-rxAdmin .rxad-tabs button, html body #modal-rxAdmin .rxad-tabs button * { color: var(--fg2) !important; }
+html body #modal-rxAdmin .rxad-tabs button:hover, html body #modal-rxAdmin .rxad-tabs button:hover * { color: #fff !important; }
+html body #modal-rxAdmin .rxad-tabs button.active { background: var(--acc) !important; }
+html body #modal-rxAdmin .rxad-tabs button.active, html body #modal-rxAdmin .rxad-tabs button.active * { color: var(--acc-ink) !important; }
+html body #modal-rxAdmin .rxad-pane:not([hidden]) { flex: 1; min-height: 0; display: flex !important; flex-direction: column; gap: 14px; }
+html body #modal-rxAdmin .rxad-pane[hidden] { display: none !important; }
+html body #modal-rxAdmin .rxad-stats { display: flex !important; flex-wrap: wrap; gap: 8px !important; }
+html body #modal-rxAdmin .rxad-stat { display: inline-flex; align-items: baseline; gap: 6px; height: 36px; padding: 0 14px !important; border-radius: 99px !important; background: rgba(255, 255, 255, .06) !important; color: var(--fg2) !important; font-size: 13px !important; border: 0 !important; }
+html body #modal-rxAdmin .rxad-stat b { color: #fff !important; font-size: 15px; font-weight: 700; }
+html body #modal-rxAdmin [class*="search"]:not(input) { height: 50px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .08) !important; border: 0 !important; box-shadow: none !important; }
+html body #modal-rxAdmin [class*="search"] input { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #fff !important; font-size: 15px !important; }
+html body #modal-rxAdmin [class*="list"]:not(.rx-select-menu) { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+html body #modal-rxAdmin [class*="row"]:not(input):not(select):not([class*="rows"]) { border-radius: 16px !important; background: rgba(255, 255, 255, .05) !important; border: 0 !important; box-shadow: none !important; }
+html body #modal-rxAdmin [class*="row"]:not(input):not(select):not([class*="rows"]):hover { background: rgba(255, 255, 255, .09) !important; }
+html body #modal-rxAdmin .rx-select-trigger, html body #modal-rxAdmin select { border-radius: 12px !important; background: rgba(255, 255, 255, .08) !important; border: 0 !important; box-shadow: none !important; color: #fff !important; }
+html body #modal-rxAdmin button.square, html body #modal-rxAdmin [class*="row"] button { border-radius: 50% !important; }
+
+/* ---------- Профиль игрока: голова целиком, без чёрной подложки и обрезки сверху ---------- */
+html body #modal-profile.modal { overflow: hidden !important; }
+html body #modal-profile [class*="avatar"], html body #modal-profile [class*="head"] img { background: transparent !important; box-shadow: none !important; border: 0 !important; overflow: visible !important; }
+html body #modal-profile [class*="avatar"] img { border-radius: 18px !important; image-rendering: pixelated; box-shadow: 0 16px 44px rgba(0, 0, 0, .55), 0 0 0 4px #131316 !important; }
+html body #modal-rxAdmin .rxad-stat { align-items: center !important; }
+/* ---------- Достижения в профиле: та же ровная сетка, 7 в ряд, плитка — иконка и подпись целиком ---------- */
+html body #modal-profile .fx-ach-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 8px !important; }
+html body #modal-profile .fx-ach-tile {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    height: auto !important;
+    padding: 8px 4px !important;
+    border-radius: 16px !important;
+    border: 0 !important;
+    background: rgba(255, 255, 255, .05) !important;
+    box-shadow: none !important;
+    opacity: .55;
+}
+html body #modal-profile .fx-ach-tile.got { opacity: 1; background: rgba(255, 255, 255, .1) !important; box-shadow: none !important; }
+html body #modal-profile .fx-ach-icon { width: 34px !important; height: 34px !important; }
+html body #modal-profile .fx-ach-name { max-width: 100%; font-size: 11.5px !important; font-weight: 600 !important; line-height: 1.2; text-align: center; color: var(--fg2) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-profile .fx-ach-tile.got .fx-ach-name { color: #fff !important; }
+html body #modal-profile .fx-ach-bar { width: 70% !important; }
+
+html body #modal-profile .fx-ach-grid { grid-auto-rows: 78px !important; max-height: none !important; overflow: visible !important; }
+html body #modal-profile .fx-ach-tile { aspect-ratio: auto !important; height: 78px !important; overflow: hidden; }
+html body #modal-profile [data-pf-body] { overflow: auto; max-height: calc(100vh - 260px); }
+html body #modal-profile .fx-ach-tile, html body #modal-friends .fx-ach-tile { width: 100% !important; min-width: 0 !important; max-width: none !important; justify-self: stretch; }
