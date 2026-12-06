@@ -1103,6 +1103,17 @@ class Rx5 {
         Rx5.bind();
         Rx5.tickClock();
         document.addEventListener("visibilitychange", Rx5.tickClock);
+        // Мелкие пиксельные иконки модов (16–32 px) при растяжении размывались в кашу — рисуем их чёткими пикселями
+        // Только иконки модов, сборок и каталога: логотипы (Ely.by и т. п.) остаются сглаженными
+        const crisp = (img) => {
+            if (img.naturalWidth && img.naturalWidth <= 32 && img.closest("#modal-mods, #modal-catalog, #modal-instances, #modal-content")) img.classList.add("rx5-px");
+        };
+        document.addEventListener("load", (e) => { if (e.target.tagName === "IMG") crisp(e.target); }, true);
+        // Картинки из data: и кэша бывают готовы раньше, чем придёт load, — проверяем их при вставке
+        new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+            if (node.nodeType !== 1) return;
+            (node.tagName === "IMG" ? [node] : node.querySelectorAll("img")).forEach(img => img.complete && crisp(img));
+        }))).observe(document.body, {childList: true, subtree: true});
         Rx5.renderAccents();
         // Переход между разделами: старый скрывается сразу, новый появляется короткой анимацией (было ~600 мс ожидания)
         RxModals.switchModal = (modalName) => {

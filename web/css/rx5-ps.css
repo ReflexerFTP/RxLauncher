@@ -1222,7 +1222,7 @@ html body #modal-instances .worlds-toolbar .rx-select-label { font-weight: 600 !
 
 /* ---------- Значок сервиса в «Сейчас играет»: крупнее и чётче ---------- */
 html body .rx5-acts .media-island .mi-source svg { width: 22px !important; height: 22px !important; shape-rendering: geometricPrecision; }
-html body .rx5-acts .media-island .mi-source svg path { stroke-width: 2 !important; stroke-linecap: round; }
+
 html body #modal-instances .worlds-toolbar > .rx-select { background: rgba(255, 255, 255, .08) !important; border-radius: 12px !important; padding: 0 8px !important; flex: none; }
 html body #modal-instances .worlds-toolbar [class*="search"]:not(input) { flex: 1 1 auto !important; min-width: 200px; }
 html body #modal-instances .worlds-toolbar > .rx-select { height: 44px !important; display: inline-flex !important; align-items: center; }
@@ -1342,3 +1342,8 @@ html body #modal-settings#modal-settings .p5-lf-search input { height: 24px !imp
 html body #modal-settings .p5-sitem[hidden] { display: none !important; }
 html body #modal-settings .p5-sitem.p5-appear { animation: p5-sitem-in .5s cubic-bezier(.2, .9, .25, 1.2) both; }
 @keyframes p5-sitem-in { from { opacity: 0; transform: translateX(-14px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* Знак сервиса — точный контур, крупнее, в кольце прогресса */
+html body .media-island .mi-source svg { width: 24px !important; height: 24px !important; shape-rendering: geometricPrecision; }
+html body .rx5-acts .media-island .mi-source svg { width: 26px !important; height: 26px !important; }
+img.rx5-px { image-rendering: pixelated; }
