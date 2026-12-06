@@ -722,6 +722,10 @@
         "sidebarLabels": {
           "title": "Podpisy w menu bocznym",
           "description": "Menu z nazwami sekcji. Wyłącz, aby zostawić tylko ikony"
+        },
+        "homeLyrics": {
+          "title": "Tekst piosenki na ekranie głównym",
+          "description": "Gdy gra muzyka z tekstem, wersy pojawiają się w wolnym miejscu ekranu głównego słowo po słowie, jak w Apple Music"
         }
       },
       "startup": {

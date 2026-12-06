@@ -1232,3 +1232,43 @@ html body .rx5-row-wrap.dragging { cursor: grabbing; }
 html body .rx5-row-wrap.dragging * { user-select: none; }
 html body .rx5-row .rx5-tw, html body .rx5-row > .rx5-tile.add { transform-origin: 50% -30%; transform: rotate(var(--lean, 0deg)); transition: transform .75s cubic-bezier(.34, 1.7, .5, 1); }
 html body .rx5-row-wrap.dragging .rx5-row .rx5-tw, html body .rx5-row-wrap.dragging .rx5-row > .rx5-tile.add { transition: transform .18s ease-out; }
+
+/* Ряд сборок: плитки больше не качаются при перетаскивании */
+html body .rx5-row .rx5-tw, html body .rx5-row > .rx5-tile.add { transform: none !important; }
+
+/* ---------- Текст песни на главной: строки свободно по пустому месту, слова появляются и загораются ---------- */
+.p5-lyrics { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.p5-lyr {
+    position: absolute;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: .08em .28em;
+    font-family: Manrope, sans-serif;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    transform: rotate(var(--tilt, 0deg));
+    transform-origin: 0 50%;
+    transition: opacity .8s var(--ease), filter .8s var(--ease), transform 1s var(--ease);
+}
+.p5-lyr span {
+    display: inline-block;
+    color: rgba(255, 255, 255, .34);
+    transform: translateY(var(--y, 0)) rotate(var(--r, 0deg));
+    text-shadow: 0 4px 30px rgba(0, 0, 0, .35);
+    animation: p5-lyr-in .9s cubic-bezier(.2, .9, .25, 1) both;
+    transition: color .45s ease, text-shadow .45s ease, transform .6s var(--spring);
+}
+.p5-lyr span.lit {
+    color: #fff;
+    text-shadow: 0 0 22px rgba(170, 200, 255, .55), 0 0 60px rgba(120, 160, 255, .3), 0 4px 30px rgba(0, 0, 0, .35);
+    transform: translateY(calc(var(--y, 0px) - 3px)) rotate(var(--r, 0deg)) scale(1.04);
+}
+.p5-lyr.out { opacity: 0; filter: blur(14px); transform: rotate(var(--tilt, 0deg)) translateY(-34px) scale(1.06); }
+@keyframes p5-lyr-in {
+    from { opacity: 0; filter: blur(12px); transform: translateY(calc(var(--y, 0px) + 22px)) rotate(var(--r, 0deg)) scale(.88); }
+    to { opacity: 1; filter: blur(0); transform: translateY(var(--y, 0px)) rotate(var(--r, 0deg)); }
+}
+html.noAnimations .p5-lyr span { animation: none; }
+html body .p5-lyr, html body .p5-lyrics .p5-lyr span { overflow: visible !important; }

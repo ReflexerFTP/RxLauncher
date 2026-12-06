@@ -592,6 +592,118 @@ Rx5Pages.Who = class {
     };
 };
 
+// ---------- Текст песни на главной: строки как в Apple Music, но свободно по пустому месту экрана ----------
+// Каждая новая строка встаёт в новое свободное место, с наклоном и изгибом; слова появляются по одному
+// и загораются по ходу строки; старая строка растворяется вверх. Включается в настройках (homeLyrics)
+Rx5Pages.Lyrics = class {
+    static index = -1;
+    static key = "";
+    static last = null;
+    static timers = [];
+
+    static enabled = () => RxConfig.read("homeLyrics", true) !== false && RxMediaIsland.enabled();
+
+    static mount = () => {
+        $("#modal-content").prepend(`<div class="p5-lyrics" data-p5-lyrics aria-hidden="true"></div>`);
+        setInterval(Rx5Pages.Lyrics.tick, 200);
+        $(document).on("change", '[data-setting="homeLyrics"] input', () => Rx5Pages.Lyrics.clear());
+    };
+
+    // Текущая строка: та же логика, что у острова (двоичный поиск по времени)
+    static current = () => {
+        const track = RxMediaIsland.track;
+        if (!track || !track.playing) return null;
+        const lines = RxMediaIsland.lyrics.get(track.key)?.lines || [];
+        if (!lines.length) return null;
+        const position = RxMediaIsland.position() + RxMediaIsland.LEAD_MS;
+        let low = 0, high = lines.length - 1, found = -1;
+        while (low <= high) {
+            const middle = (low + high) >> 1;
+            if (lines[middle].ms <= position) { found = middle; low = middle + 1; } else high = middle - 1;
+        }
+        if (found < 0) return null;
+        const next = lines[found + 1];
+        return {key: track.key, index: found, text: String(lines[found].text || "").trim(), duration: next ? Math.max(1200, next.ms - lines[found].ms) : 4000};
+    };
+
+    static tick = () => {
+        const visible = Rx5Pages.Lyrics.enabled() && !document.hidden && RxModals.currentModalName() === "content"
+            && !document.body.classList.contains("rx5-onboarding");
+        const line = visible ? Rx5Pages.Lyrics.current() : null;
+        if (!line || !line.text || line.text === "♪") {
+            if (Rx5Pages.Lyrics.index !== -1) Rx5Pages.Lyrics.clear();
+            return;
+        }
+        if (line.key === Rx5Pages.Lyrics.key && line.index === Rx5Pages.Lyrics.index) return;
+        Rx5Pages.Lyrics.key = line.key;
+        Rx5Pages.Lyrics.index = line.index;
+        Rx5Pages.Lyrics.show(line);
+    };
+
+    static clear = () => {
+        Rx5Pages.Lyrics.index = -1;
+        Rx5Pages.Lyrics.timers.forEach(clearTimeout);
+        Rx5Pages.Lyrics.timers = [];
+        $("[data-p5-lyrics] .p5-lyr").addClass("out");
+        setTimeout(() => $("[data-p5-lyrics] .p5-lyr.out").remove(), 900);
+        Rx5Pages.Lyrics.last = null;
+    };
+
+    // Свободное место главной: справа от названия сборки, между рядом плиток и карточками; новое место — подальше от прошлого
+    static place = (width, height) => {
+        const box = document.querySelector("[data-p5-lyrics]").getBoundingClientRect();
+        // Над названием сборки: нижняя граница — верх блока с названием, с запасом под изгиб строки
+        const hero = document.querySelector("#modal-content [data-rx5-hero]")?.getBoundingClientRect();
+        const floor = hero ? hero.top - box.top - 30 : box.height * .55;
+        const left = box.width * .34, right = box.width - 60 - width, top = box.height * .22, bottom = Math.max(top, floor - height);
+        let best = null;
+        for (let i = 0; i < 12; i++) {
+            const spot = {x: left + Math.random() * Math.max(1, right - left), y: top + Math.random() * Math.max(1, bottom - top)};
+            const far = Rx5Pages.Lyrics.last ? Math.hypot(spot.x - Rx5Pages.Lyrics.last.x, spot.y - Rx5Pages.Lyrics.last.y) : 999;
+            if (!best || far > best.far) best = {...spot, far};
+            if (far > 260) break;
+        }
+        Rx5Pages.Lyrics.last = best;
+        return best;
+    };
+
+    static show = (line) => {
+        const $layer = $("[data-p5-lyrics]");
+        Rx5Pages.Lyrics.timers.forEach(clearTimeout);
+        Rx5Pages.Lyrics.timers = [];
+        $layer.find(".p5-lyr").addClass("out");
+        setTimeout(() => $layer.find(".p5-lyr.out").remove(), 900);
+
+        const words = line.text.split(/\s+/).filter(Boolean);
+        const size = words.join(" ").length > 42 ? 36 : words.join(" ").length > 24 ? 44 : 54;
+        const tilt = (Math.random() * 12 - 6).toFixed(1);
+        const arc = (Math.random() < .5 ? -1 : 1) * (10 + Math.random() * 18);
+        const el = document.createElement("div");
+        el.className = "p5-lyr";
+        el.style.fontSize = `${size}px`;
+        el.style.setProperty("--tilt", `${tilt}deg`);
+        words.forEach((word, i) => {
+            const t = words.length > 1 ? i / (words.length - 1) : .5;
+            const span = document.createElement("span");
+            span.textContent = word;
+            // Изгиб: слова идут по дуге, каждое чуть повёрнуто вдоль неё
+            span.style.setProperty("--y", `${(Math.sin(t * Math.PI) * arc).toFixed(1)}px`);
+            span.style.setProperty("--r", `${(Math.cos(t * Math.PI) * arc * -.18).toFixed(1)}deg`);
+            span.style.animationDelay = `${i * 70}ms`;
+            el.appendChild(span);
+        });
+        $layer.append(el);
+        el.style.maxWidth = `${$layer.width() * .52}px`;
+        const width = Math.min(el.offsetWidth, $layer.width() * .52);
+        const spot = Rx5Pages.Lyrics.place(width, el.offsetHeight);
+        el.style.left = `${spot.x}px`;
+        el.style.top = `${spot.y}px`;
+        // Слова загораются по ходу строки, как караоке
+        const spans = el.children, step = line.duration * .85 / Math.max(1, spans.length);
+        [...spans].forEach((span, i) => Rx5Pages.Lyrics.timers.push(setTimeout(() => span.classList.add("lit"), 160 + i * step)));
+    };
+};
+
 // Остров с музыкой — на главной, в ряду кнопок рядом с «⋯», а не в шапке
 Rx5Pages.Island = class {
     static mount = () => {
@@ -602,7 +714,7 @@ Rx5Pages.Island = class {
 };
 
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island", "Who"]) {
+    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island", "Who", "Lyrics"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };

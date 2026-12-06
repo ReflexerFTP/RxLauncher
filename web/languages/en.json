@@ -609,6 +609,10 @@
         "sidebarLabels": {
           "title": "Labels in the side menu",
           "description": "Menu with section names. Turn off to keep icons only"
+        },
+        "homeLyrics": {
+          "title": "Song lyrics on the home screen",
+          "description": "While music with lyrics is playing, lines appear in the free space of the home screen word by word, like Apple Music"
         }
       },
       "startup": {

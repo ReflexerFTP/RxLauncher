@@ -488,7 +488,6 @@ class Rx5 {
             velocity = velocity * .4 + (event.clientX - lastX) / Math.max(1, now - lastT) * .6;
             lastX = event.clientX;
             lastT = now;
-            row.style.setProperty("--lean", `${clamp(-velocity * 9, -14, 14)}deg`);
         });
         window.addEventListener("pointerup", () => {
             if (start === null) return;
@@ -496,9 +495,22 @@ class Rx5 {
             if (!moved) return;
             wrap.classList.remove("dragging");
             const [min, max] = bounds();
-            place(clamp(Rx5.rowX + velocity * 320, min, max), true);
-            row.style.setProperty("--lean", "0deg");
+            const intent = Rx5.rowX + velocity * 320;
+            const target = clamp(intent, min, max);
             Rx5.rowDragged = performance.now();
+            // Как колесо выбора: выбирается плитка, которая остановится на месте выбранной, и ряд встаёт по ней
+            const tiles = [...row.querySelectorAll(".rx5-tw")];
+            const current = row.querySelector(".rx5-tw.on");
+            if (!tiles.length || !current) return place(target, true);
+            const slot = current.offsetLeft + base;
+            let pick = tiles[0], distance = Infinity;
+            for (const tile of tiles) {
+                // По тому, куда протянули (а не где ряд упёрся в край): короткий ряд тоже листается по плиткам
+                const gap = Math.abs(tile.offsetLeft + intent - slot);
+                if (gap < distance) { distance = gap; pick = tile; }
+            }
+            if (pick === current) return place(base, true);
+            Rx5.selectTile(pick.dataset.rx5Tile);
         });
         // Отпустили после перетаскивания — это не клик по плитке
         wrap.addEventListener("click", (event) => {
@@ -511,9 +523,6 @@ class Rx5 {
             event.preventDefault();
             const [min, max] = bounds();
             const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-            row.style.setProperty("--lean", `${clamp(delta / 12, -10, 10)}deg`);
-            clearTimeout(Rx5.wheelTimer);
-            Rx5.wheelTimer = setTimeout(() => row.style.setProperty("--lean", "0deg"), 120);
             place(clamp(Rx5.rowX - delta * 1.2, min, max), true);
         }, {passive: false});
     };
