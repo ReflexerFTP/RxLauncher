@@ -157,7 +157,10 @@ Rx5.Onboarding = class {
             $("[data-rx5-auth-skip]").text(logged ? Rx5.t("onb.next") : Rx5.t("onb.skip"));
             RxAccount.discordEnabled().then(on => $("[data-rx5-act='discordLogin']").prop("hidden", !on)).catch(() => {});
         }
-        if (step === 2) Rx5.renderBgPickers();
+        if (step === 2) {
+            Rx5.Onboarding.carIndex = -1;
+            Rx5.Onboarding.renderCarousel();
+        }
         if (step === 3) { Rx5.renderAccents(); Rx5.setAnimLevel(Rx5.animLevel() === "off" ? "lite" : Rx5.animLevel()); }
         if (step === 4) Rx5.Onboarding.prepareNick();
         if (step === 5) Rx5.Onboarding.renderSpecs();
@@ -167,6 +170,55 @@ Rx5.Onboarding = class {
         if (Rx5.Onboarding.single) return Rx5.Onboarding.finish(null);
         if (Rx5.Onboarding.step >= Rx5.Onboarding.STEPS - 1) return Rx5.Onboarding.finish(null);
         Rx5.Onboarding.go(Rx5.Onboarding.step + 1);
+    };
+
+
+    // ---------- выбор фона: одна большая обоя, по бокам соседние, листать стрелками или ← → ----------
+    static carIndex = -1;
+
+    static carKeys = () => Rx5.bgKeys();
+
+    static renderCarousel = (direction = 0) => {
+        const $car = $("[data-rx5-bgcar]");
+        if (!$car.length) return;
+        const keys = Rx5.Onboarding.carKeys();
+        if (Rx5.Onboarding.carIndex < 0) Rx5.Onboarding.carIndex = Math.max(0, keys.indexOf(RxBackdrop.trialKey || RxBackdrop.current()));
+        const at = (offset) => keys[(Rx5.Onboarding.carIndex + offset + keys.length) % keys.length];
+        const locked = (key) => RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus();
+        const card = (key, cls) => {
+            const thumb = RxBackdrop.thumb(key);
+            const own = key === "image:custom" && !thumb;
+            return `<div class="rx5-car-card ${cls}${locked(key) ? " plus" : ""}${own ? " own" : ""}" data-car-key="${Rx5.esc(key)}" style="${thumb ? `background-image:url('${Rx5.esc(thumb)}')` : ""}">
+                ${own ? `<span class="material-symbols-outlined">add_photo_alternate</span>` : ""}
+                ${locked(key) ? `<span class="rx5-car-lock"><span class="material-symbols-outlined">lock</span><span>Игрок+</span></span>` : ""}
+            </div>`;
+        };
+        const key = at(0);
+        $car.find("[data-car-stage]").html(card(at(-1), "prev") + card(key, `cur${direction ? (direction > 0 ? " in-r" : " in-l") : ""}`) + card(at(1), "next"));
+        $car.find("[data-car-name]").text(RxBackdrop.label(key));
+        $car.find("[data-car-pos]").text(`${Rx5.Onboarding.carIndex + 1} / ${keys.length}`);
+        $car.find("[data-car-dots]").html(keys.map((_, i) => `<i class="${i === Rx5.Onboarding.carIndex ? "on" : ""}" data-car-dot="${i}"></i>`).join(""));
+    };
+
+    // Перелистнуть: доступный фон сразу ставится за интерфейс, «Игрок+» — только показывается с замком
+    static carStep = (delta, absolute = null) => {
+        const keys = Rx5.Onboarding.carKeys();
+        const from = Rx5.Onboarding.carIndex;
+        Rx5.Onboarding.carIndex = absolute !== null ? absolute : (from + delta + keys.length) % keys.length;
+        if (Rx5.Onboarding.carIndex === from) return;
+        Rx5.Onboarding.renderCarousel(absolute !== null ? Math.sign(absolute - from) : delta);
+        Rx5.sfx.swipe();
+        const key = keys[Rx5.Onboarding.carIndex];
+        if (key === "image:custom" && !RxBackdrop.thumb(key)) return;
+        if (!(RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus())) RxBackdrop.set(key);
+    };
+
+    static carPick = async (key) => {
+        if (key === "image:custom") {
+            await RxBackdrop.chooseImage();
+            return Rx5.Onboarding.renderCarousel();
+        }
+        if (RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus()) Rx5.plusOffer(key);
     };
 
     // ---------- аккаунт RxLauncher ----------
@@ -348,6 +400,11 @@ Rx5.Onboarding = class {
         $(document).on("click", "[data-ob-next]", function () { Rx5.Onboarding.single ? Rx5.Onboarding.finish(null) : Rx5.Onboarding.go(Number(this.dataset.obNext)); });
         $(document).on("click", "[data-rx5-ob-skipall]", () => Rx5.Onboarding.finish(null));
         $(document).on("submit", "[data-rx5-auth]", (event) => { event.preventDefault(); Rx5.Onboarding.login(); });
+        $(document).on("click", "[data-car-step]", function () { Rx5.Onboarding.carStep(Number(this.dataset.carStep)); });
+        $(document).on("click", "[data-car-dot]", function () { Rx5.Onboarding.carStep(0, Number(this.dataset.carDot)); });
+        $(document).on("click", "[data-rx5-bgcar] .rx5-car-card.prev", () => Rx5.Onboarding.carStep(-1));
+        $(document).on("click", "[data-rx5-bgcar] .rx5-car-card.next", () => Rx5.Onboarding.carStep(1));
+        $(document).on("click", "[data-rx5-bgcar] .rx5-car-card.cur", function () { Rx5.Onboarding.carPick(this.dataset.carKey); });
         $(document).on("click", "[data-auth-tab]", function () { Rx5.Onboarding.authMode(this.dataset.authTab); });
         $(document).on("click", "[data-rx5-nick-seg] button", function () { Rx5.Onboarding.setNickKind(this.dataset.kind); });
         $(document).on("input", "[data-rx5-nick-in]", Rx5.Onboarding.checkNick);
@@ -366,6 +423,10 @@ Rx5.Onboarding = class {
             if (!document.body.classList.contains("rx5-onboarding")) return;
             if (event.key === "Escape" && Rx5.Onboarding.single && !RxModals.shownOverlays().length) { event.stopPropagation(); Rx5.Onboarding.finish(null); }
             if (event.key === "Enter" && Rx5.Onboarding.step === 0 && !Rx5.Onboarding.single) Rx5.Onboarding.go(1);
+            if (Rx5.Onboarding.step === 2 && (event.key === "ArrowLeft" || event.key === "ArrowRight") && !$(event.target).is("input, textarea")) {
+                event.preventDefault();
+                Rx5.Onboarding.carStep(event.key === "ArrowLeft" ? -1 : 1);
+            }
         }, true);
     };
 };

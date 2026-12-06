@@ -172,7 +172,7 @@ void main(){
     // видеокарте сцена обходится в 0.3 мс. Поэтому сцена рисуется кадром раз в несколько секунд, кадры плавно
     // перетекают друг в друга, а между ними слой медленно дрейфует CSS-анимацией — это делает только видеокарта
     static PERIOD = 7000;
-    static scale = () => Rx5.animLevel() === "full" ? .6 : .45;
+    static scale = () => Rx5.animLevel() === "full" ? 1 : .6;
     static layers = [];
     static front = 0;
     static urls = [null, null];
@@ -203,6 +203,10 @@ void main(){
 
     // Сцена стоит на месте: окно не в фокусе или свёрнуто, идёт игра, слабый ПК или анимации выключены
     static still = () => document.hidden || !document.hasFocus()
+        || RxConfig.read("lowEndMode", false) === true
+        || Rx5.animLevel() === "off"
+        || RxStarter.isRunning();
+    static stillVideo = () => document.hidden
         || RxConfig.read("lowEndMode", false) === true
         || Rx5.animLevel() === "off"
         || RxStarter.isRunning();
@@ -263,11 +267,12 @@ void main(){
     // Видео H.264 декодирует видеокарта: плавные 30 кадров в полном разрешении за ~10% одного ядра
     // (живой холст стоил ~140%). Петля бесшовная: в первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t,
     // поэтому последний кадр совпадает с первым
-    static VIDEO_VERSION = 3;
+    static VIDEO_VERSION = 4;
     // Квантователь H.264 (0 — без потерь, 51 — хуже всего): 16 сохраняет звёзды и плавные тёмные переходы
     static QUALITY = 16;
-    static LOOP = 16;
-    static FADE = 4;
+    // Петля 30 с, склейка 2,5 с: две сцены просвечивают друг через друга лишь 8% времени (было 25% — выглядело как просадка качества)
+    static LOOP = 30;
+    static FADE = 2.5;
     static FPS = 30;
     static video = null;
     static recording = null;
@@ -294,7 +299,7 @@ void main(){
             if (video.dataset.key !== RxBackdrop.key) return;
             video.classList.add("on");
             document.body.classList.add("rx5-bg-video");
-            if (!RxBackdrop.still()) video.play().catch(() => {});
+            if (!RxBackdrop.stillVideo()) video.play().catch(() => {});
         };
         video.onerror = () => {
             RxCollector.writeLog(`Backdrop: video failed, back to frames [file=${path.basename(file)}]`);
@@ -484,7 +489,7 @@ void main(){
 
     // Есть видео — играем его; нет — показываем живую сцену и записываем видео в фоне
     static ensureVideo = async (key) => {
-        if (RxBackdrop.trialKey === key || key.startsWith("image:") || key === RxBackdrop.ART || !RxBackdrop.video) return;
+        if (key.startsWith("image:") || key === RxBackdrop.ART || !RxBackdrop.video) return;
         if (RxBackdrop.playVideo(key)) return;
         if (await RxBackdrop.recordVideo(key) && RxBackdrop.key === key) RxBackdrop.playVideo(key);
     };
@@ -513,17 +518,21 @@ void main(){
                 RxBackdrop.front = next;
             };
             image.src = url;
-        }, "image/jpeg", .92);
+        }, "image/jpeg", .95);
     };
 
     // Раз в PERIOD мс — следующий кадр сцены, если окно активно
     static tick = () => {
         const still = RxBackdrop.still();
-        document.body.classList.toggle("rx5-bg-still", still);
         const video = RxBackdrop.video;
+        // Обложка и ролик дёшевы — их движение останавливается только в свёрнутом окне, во время игры и т. п.
+        const cheap = RxBackdrop.key === RxBackdrop.ART || Boolean(video?.classList.contains("on"));
+        document.body.classList.toggle("rx5-bg-still", cheap ? RxBackdrop.stillVideo() : still);
         if (video && video.classList.contains("on")) {
-            if (still && !video.paused) video.pause();
-            else if (!still && video.paused) video.play().catch(() => {});
+            // Ролик дёшев: играет и без фокуса окна — останавливается, только когда окно свёрнуто, идёт игра или анимации выключены
+            const stop = RxBackdrop.stillVideo();
+            if (stop && !video.paused) video.pause();
+            else if (!stop && video.paused) video.play().catch(() => {});
             return;
         }
         if (still || RxBackdrop.key.startsWith("image:") || RxBackdrop.key === RxBackdrop.ART) return;

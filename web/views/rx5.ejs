@@ -157,7 +157,13 @@
     <div class="rx5-ob" data-ob="2"><div class="rx5-obx">
         <h1><span>{{rx5.onb.bgTitle}}</span></h1>
         <p class="rx5-sub"><span>{{rx5.onb.bgText}}</span></p>
-        <div class="rx5-bgs" data-rx5-bgs></div>
+        <div class="rx5-bgcar" data-rx5-bgcar>
+            <button type="button" class="rx5-cb rx5-car-arrow" data-car-step="-1" aria-label="prev"><span class="material-symbols-outlined">chevron_left</span></button>
+            <div class="rx5-car-stage" data-car-stage></div>
+            <button type="button" class="rx5-cb rx5-car-arrow" data-car-step="1" aria-label="next"><span class="material-symbols-outlined">chevron_right</span></button>
+            <div class="rx5-car-meta"><b data-car-name></b><small data-car-pos></small></div>
+            <div class="rx5-car-dots" data-car-dots></div>
+        </div>
         <button class="rx5-pill" data-ob-next="3"><span>{{rx5.onb.next}}</span><span class="material-symbols-outlined">chevron_right</span></button>
     </div></div>
 

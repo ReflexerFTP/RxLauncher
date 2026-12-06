@@ -800,3 +800,137 @@ html body .rx5-optico .material-symbols-outlined { font-variation-settings: "FIL
 @keyframes rx5-opt-breathe { 50% { transform: scale(1.05); box-shadow: 0 14px 54px rgba(255, 255, 255, .2); } }
 @keyframes rx5-opt-bolt { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 html.rx5-lite .rx5-optico, html.rx5-lite .rx5-optico::before, html.rx5-lite .rx5-optico .material-symbols-outlined { animation: none !important; }
+
+/* ---------- Язык: три карточки одним рядом, без пустоты; значок строки как у остальных — скрыт ---------- */
+html body #modal-settings #languages-list { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; margin-top: 12px; }
+html body #modal-settings .settings-item:has(#languages-list) .icon { display: none !important; }
+html body #modal-settings #languages-list .item:not(.placeholder) { display: flex !important; align-items: center; gap: 12px; height: 64px; padding: 0 16px !important; border-radius: 16px !important; border: 0 !important; background: rgba(255, 255, 255, .06) !important; box-shadow: none !important; cursor: pointer; transition: background .2s !important; }
+html body #modal-settings #languages-list .item:hover { background: rgba(255, 255, 255, .11) !important; }
+html body #modal-settings #languages-list .item.active { background: rgba(255, 255, 255, .12) !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7) !important; }
+html body #modal-settings #languages-list .item .icon { display: block !important; width: 32px !important; height: 32px !important; border-radius: 50% !important; object-fit: cover; flex: none; }
+html body #modal-settings #languages-list .item .text span:first-child { font-size: 15px !important; font-weight: 600 !important; color: #fff !important; }
+html body #modal-settings #languages-list .item .text span:last-child { font-size: 12.5px !important; color: var(--fg3) !important; }
+html body #modal-settings #languages-list .item .check { margin-left: auto; }
+
+/* ---------- Друзья: кнопки профиля одной колонкой во всю ширину — подписи целиком ---------- */
+html body #modal-friends .fx-me-actions { grid-template-columns: 1fr !important; gap: 6px !important; }
+html body #modal-friends .fx-me-actions button { height: 44px !important; padding: 0 14px !important; font-size: 14px !important; gap: 12px !important; }
+html body #modal-friends .fx-me-actions button > span:not(.material-symbols-outlined) { overflow: visible !important; }
+
+/* ---------- Достижения: ровная сетка 4 в ряд, плитка — иконка и подпись целиком ---------- */
+html body #modal-friends .fx-ach-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px !important; }
+html body #modal-friends .fx-ach-tile {
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    height: auto !important;
+    padding: 8px 4px !important;
+    border-radius: 16px !important;
+    border: 0 !important;
+    background: rgba(255, 255, 255, .05) !important;
+    box-shadow: none !important;
+    opacity: .55;
+}
+html body #modal-friends .fx-ach-tile.got { opacity: 1; background: rgba(255, 255, 255, .1) !important; box-shadow: none !important; }
+html body #modal-friends .fx-ach-icon { width: 34px !important; height: 34px !important; }
+html body #modal-friends .fx-ach-name { max-width: 100%; font-size: 11.5px !important; font-weight: 600 !important; line-height: 1.2; text-align: center; color: var(--fg2) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-friends .fx-ach-tile.got .fx-ach-name { color: #fff !important; }
+html body #modal-friends .fx-ach-bar { width: 70% !important; }
+
+/* ---------- Версии: выбранный загрузчик при наведении остаётся белым ---------- */
+html body #modal-versions .vp-tab.active, html body #modal-versions .vp-tab.active:hover { background: var(--acc) !important; transform: none; }
+
+/* ---------- Главная: плитка блока ровная, без светлой полосы сверху ---------- */
+html body .rx5-tile.block { background-image: var(--blk) !important; background-color: rgba(255, 255, 255, .07) !important; background-size: 76% !important; }
+html body .rx5-tw.on .rx5-tile.block { background-color: rgba(255, 255, 255, .1) !important; }
+
+/* ---------- Яркие обои (картинки): ровное мягкое затемнение вместо полос, без резких теней ---------- */
+body.rx5-bg-image .rx5-shade { background: linear-gradient(0deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .18) 45%, rgba(0, 0, 0, .25) 100%) !important; }
+body.rx5-bg-image:not([data-section="content"]) .rx5-shade { background: rgba(0, 0, 0, .6) !important; }
+body.rx5-bg-image .rx5-tw.on .rx5-tile, body.rx5-bg-image .rx5-tile { box-shadow: none !important; }
+body.rx5-bg-image .rx5-hero h1 { text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
+body.rx5-bg-image .rx5-card, body.rx5-bg-image .rx5-cb, body.rx5-bg-image .rx5-tile.add { background: rgba(14, 14, 18, .55) !important; }
+
+/* ---------- Выход из настроек: окно гаснет, шапка проявляется плавно ---------- */
+html body #modal-settings.p5-closing { animation: p5-sfade .22s var(--ease) forwards; }
+@keyframes p5-sfade { to { opacity: 0; transform: scale(1.015); } }
+.rx5-top > * { transition: opacity .3s var(--ease); }
+body[data-section="settings"] .rx5-top > :not(.windowButtons) { opacity: 0; }
+/* ---------- Остров с музыкой на главной: пилюля в ряду «Играть», видна только когда играет музыка ---------- */
+html body .rx5-acts .media-island {
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    transform: none !important;
+    display: none !important;
+    align-items: center;
+    gap: 12px;
+    height: 52px !important;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 340px !important;
+    flex: 0 1 auto !important;
+    margin: 0 0 0 4px !important;
+    padding: 0 22px 0 18px !important;
+    border-radius: 99px !important;
+    background: rgba(255, 255, 255, .1) !important;
+    backdrop-filter: blur(30px) saturate(1.4);
+    box-shadow: none !important;
+    opacity: 1 !important;
+    overflow: hidden;
+    cursor: pointer;
+}
+html body .rx5-acts .media-island.visible { display: flex !important; pointer-events: auto; animation: p5-rise .45s var(--ease) both; }
+html body .rx5-acts .media-island:hover, html body .rx5-acts .media-island.pinned { height: 52px !important; max-width: 380px !important; background: rgba(255, 255, 255, .16) !important; }
+html body .rx5-acts .media-island .mi-body { min-width: 0; }
+html body .rx5-acts .media-island .mi-line { font-size: 14px !important; font-weight: 600 !important; }
+html body .rx5-acts .media-island .mi-sub { max-height: 16px !important; opacity: 1 !important; font-size: 12px !important; }
+html body .rx5-acts .media-island .mi-progress { left: 20px; right: 20px; bottom: 6px; opacity: .9; }
+html body .title-wrapper.rx5-top .rx5-tr { margin-left: auto !important; }
+
+/* ---------- Выбор фона в знакомстве: одна большая обоя, соседние выглядывают по бокам ---------- */
+.rx5-bgcar { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 18px; width: min(940px, 86vw); margin: 4px 0 6px; }
+.rx5-car-stage { position: relative; height: 330px; }
+.rx5-car-card {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 560px;
+    height: 315px;
+    margin-left: -280px;
+    border-radius: 26px;
+    background: center / cover #15151a;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform .55s var(--ease), opacity .45s var(--ease), filter .45s var(--ease);
+}
+.rx5-car-card.cur { z-index: 3; }
+.rx5-car-card.cur:hover { transform: scale(1.015); }
+.rx5-car-card.prev, .rx5-car-card.next { z-index: 1; opacity: .38; filter: saturate(.7) brightness(.7); }
+.rx5-car-card.prev { transform: translateX(-330px) scale(.74); }
+.rx5-car-card.next { transform: translateX(330px) scale(.74); }
+.rx5-car-card.prev:hover, .rx5-car-card.next:hover { opacity: .6; }
+.rx5-car-card.cur.in-r { animation: rx5-car-in-r .55s var(--ease); }
+.rx5-car-card.cur.in-l { animation: rx5-car-in-l .55s var(--ease); }
+@keyframes rx5-car-in-r { from { transform: translateX(330px) scale(.74); opacity: .4; } }
+@keyframes rx5-car-in-l { from { transform: translateX(-330px) scale(.74); opacity: .4; } }
+.rx5-car-card.own { display: grid; place-items: center; background: rgba(255, 255, 255, .06); }
+.rx5-car-card.own .material-symbols-outlined { font-size: 54px; color: var(--fg2); }
+.rx5-car-lock { position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 99px; background: linear-gradient(135deg, #f2c14e, #ff8a5b); color: #1a1000; font-weight: 700; font-size: 13px; }
+.rx5-car-lock .material-symbols-outlined { font-size: 16px; color: inherit; }
+.rx5-car-arrow { width: 56px !important; height: 56px !important; z-index: 4; background: rgba(255, 255, 255, .1) !important; }
+.rx5-car-arrow:hover { background: rgba(255, 255, 255, .2) !important; }
+.rx5-car-arrow .material-symbols-outlined { font-size: 30px; }
+.rx5-car-meta { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: center; gap: 12px; margin-top: 2px; }
+.rx5-car-meta b { font-size: 22px; font-weight: 650; color: #fff; letter-spacing: -.01em; }
+.rx5-car-meta small { font-size: 13px; color: var(--fg3); font-variant-numeric: tabular-nums; }
+.rx5-car-dots { grid-column: 1 / -1; display: flex; justify-content: center; gap: 6px; }
+.rx5-car-dots i { width: 6px; height: 6px; border-radius: 9px; background: rgba(255, 255, 255, .22); cursor: pointer; transition: width .35s var(--ease), background .25s; }
+.rx5-car-dots i.on { width: 22px; background: #fff; }
+html body .rx5-ob[data-ob="2"], html body .rx5-ob[data-ob="2"] .rx5-obx { overflow: visible !important; }
+.rx5-car-stage { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22%, #000 78%, transparent 100%); margin: 0 -160px; }

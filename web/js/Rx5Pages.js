@@ -60,7 +60,14 @@ Rx5Pages.Settings = class {
         $modal.on("click", "[data-p5go]", function () { Rx5Pages.Settings.show(this.dataset.p5go); });
         // Настройки — окно поверх всего, как на консоли: крестик возвращает туда, откуда пришли
         $modal.append(`<button type="button" class="rx5-cb p5-sclose" data-p5-sclose aria-label="${Rx5.esc(MESSAGES.commons?.close || "Close")}"><span class="material-symbols-outlined">close</span></button>`);
-        $modal.on("click", "[data-p5-sclose]", () => Rx5.go(Rx5Pages.Settings.back || "content"));
+        // Закрыть плавно: окно гаснет, затем переход в раздел, откуда пришли
+        $modal.on("click", "[data-p5-sclose]", () => {
+            $modal.addClass("p5-closing");
+            setTimeout(async () => {
+                await Rx5.go(Rx5Pages.Settings.back || "content");
+                $modal.removeClass("p5-closing");
+            }, 200);
+        });
         const go = Rx5.go;
         Rx5.go = async (name) => {
             if (name === "settings" && Rx5.current !== "settings") Rx5Pages.Settings.back = Rx5.current === "more" ? "content" : Rx5.current;
@@ -516,8 +523,17 @@ Rx5Pages.Console = class {
     };
 };
 
+// Остров с музыкой — на главной, в ряду кнопок рядом с «⋯», а не в шапке
+Rx5Pages.Island = class {
+    static mount = () => {
+        const $island = $("[data-media-island]");
+        const $acts = $(".rx5-acts");
+        if ($island.length && $acts.length) $acts.append($island);
+    };
+};
+
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console"]) {
+    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console", "Island"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };
