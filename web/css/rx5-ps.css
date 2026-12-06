@@ -1347,3 +1347,14 @@ html body #modal-settings .p5-sitem.p5-appear { animation: p5-sitem-in .5s cubic
 html body .media-island .mi-source svg { width: 24px !important; height: 24px !important; shape-rendering: geometricPrecision; }
 html body .rx5-acts .media-island .mi-source svg { width: 26px !important; height: 26px !important; }
 img.rx5-px { image-rendering: pixelated; }
+
+/* «Кто играет?»: карточка при наведении приподнимается — не обрезаем её сверху; кнопки «изменить/удалить»
+   — маленький столбик в правом углу, рядом с головой, а не поверх неё */
+html body #modal-accounts.p5-who .accounts-list { overflow: visible !important; padding-top: 6px !important; }
+html body #modal-accounts.p5-who .acc-list-wrapper { padding: 12px 10px !important; }
+html body #modal-accounts.p5-who .acc-side { top: 10px !important; right: 6px !important; }
+html body #modal-accounts.p5-who .acc-actions { gap: 6px !important; transform: translateX(4px); transition: opacity .2s ease, transform .25s ease !important; }
+html body #modal-accounts.p5-who .acc-item:hover .acc-actions, html body #modal-accounts.p5-who .acc-item.confirm-delete .acc-actions { transform: none; }
+html body #modal-accounts.p5-who .acc-actions button { width: 26px !important; height: 26px !important; min-width: 0 !important; background: rgba(255, 255, 255, .1) !important; box-shadow: none !important; border: 0 !important; }
+html body #modal-accounts.p5-who .acc-actions button:hover { background: rgba(255, 255, 255, .22) !important; }
+html body #modal-accounts.p5-who .acc-actions button .material-symbols-outlined { font-size: 15px !important; }
