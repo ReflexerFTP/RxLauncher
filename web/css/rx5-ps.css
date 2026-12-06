@@ -759,6 +759,10 @@ body.rx5-onboarding #rx5BgVideo, body.rx5-onboarding #rx5BgLayers { filter: brig
 html body .rx5-hello {
     font-size: 176px;
     padding: 0 60px;
+    /* Одни и те же формы букв всё время: иначе рукописный шрифт в конце анимации перерисовывает буквы (пропадал хвостик) */
+    letter-spacing: 0;
+    font-variant-ligatures: none;
+    font-feature-settings: "calt" 0, "liga" 0, "clig" 0;
     background: linear-gradient(100deg, #ffffff 0%, #e4e9ff 22%, #cfc4ff 40%, #ffffff 52%, #c9e9ff 68%, #f1ecff 84%, #ffffff 100%);
     background-size: 300% 100%;
     -webkit-background-clip: text;
@@ -774,9 +778,9 @@ html body .rx5-ob.on .rx5-hello { animation: none; }
 html body .rx5-ob.on .rx5-hello.write { animation: rx5-hwrite 2.6s cubic-bezier(.55, 0, .2, 1) .2s forwards, rx5-hflow 9s ease-in-out 2.8s infinite alternate; }
 html body .rx5-hello.out { opacity: 0; transform: translateY(-18px) scale(.98); filter: blur(14px) drop-shadow(0 0 28px rgba(170, 180, 255, 0)); }
 @keyframes rx5-hwrite {
-    0% { -webkit-mask-position: 100% 0; transform: translateY(14px); letter-spacing: .02em; filter: blur(8px) drop-shadow(0 0 28px rgba(170, 180, 255, .1)); }
+    0% { -webkit-mask-position: 100% 0; transform: translateY(14px); filter: blur(8px) drop-shadow(0 0 28px rgba(170, 180, 255, .1)); }
     60% { filter: blur(0) drop-shadow(0 0 34px rgba(170, 180, 255, .4)); }
-    100% { -webkit-mask-position: 0 0; transform: none; letter-spacing: 0; filter: blur(0) drop-shadow(0 0 28px rgba(170, 180, 255, .28)) drop-shadow(0 6px 40px rgba(120, 140, 255, .18)); }
+    100% { -webkit-mask-position: 0 0; transform: none; filter: blur(0) drop-shadow(0 0 28px rgba(170, 180, 255, .28)) drop-shadow(0 6px 40px rgba(120, 140, 255, .18)); }
 }
 @keyframes rx5-hflow { from { background-position: 0% 0; } to { background-position: 100% 0; } }
 
