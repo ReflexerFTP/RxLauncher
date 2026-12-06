@@ -230,6 +230,13 @@ class RxVersionsUI {
 
     static iconFor = (ver) => {
         if (ver.type === "custom") return "assets/versions/3rdparty.webp";
+        // У сборки — её собственная картинка (блок), а не блок загрузчика
+        if (ver.type === "pack") {
+            try {
+                const id = ver.id.replace("pack-", "");
+                return RxInstancesUI.iconFor({...RxPacks.getModpackManifest(id), id});
+            } catch (_) {}
+        }
         if (RxBlockIcons.has(RxBlockIcons.forLoader(ver.type))) return RxBlockIcons.url(RxBlockIcons.forLoader(ver.type));
         if (ver.type === "horizon") return "assets/versions/vanilla.webp";
         if (ver.type !== "pack") return `assets/versions/${ver.type}.webp`;

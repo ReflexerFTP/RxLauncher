@@ -2170,7 +2170,9 @@
       },
       "versions": {
         "pick": "Wybierz",
-        "pack": "Paczka na tej wersji"
+        "pack": "Paczka na tej wersji",
+        "installedGroup": "Zainstalowane",
+        "availableGroup": "Dostępne"
       },
       "packIcon": "Obrazek",
       "set": {

@@ -2,7 +2,7 @@
 // (в лаунчер они не вшиты: раздавать файлы игры нельзя), из них один раз рисуются объёмные иконки 256×256
 // в userData/block-icons. Пока ни одной версии нет — на главной блоки, нарисованные кодом (Rx5Art)
 class RxBlockIcons {
-    static VERSION = 1;
+    static VERSION = 2;
     // ключ → текстуры граней: [верх, левая, правая]; tint — цвет травы для серой текстуры
     static BLOCKS = {
         grass_block: {top: "grass_block_top", left: "grass_block_side", tint: "#91bd59"},
@@ -140,9 +140,12 @@ class RxBlockIcons {
         return canvas;
     };
 
-    // Изометрический блок как в инвентаре: верх светлый, левая грань темнее, правая — ещё темнее
+    // Изометрический блок как в инвентаре: верх светлый, левая грань темнее, правая — ещё темнее.
+    // Пропорции как у иконок в игре (камера под 30°): боковые грани выше половины ширины, куб чуть выше, чем шире.
+    // Рисуем вчетверо крупнее и уменьшаем со сглаживанием: пиксели текстуры чёткие, а края граней без лесенки
+    static SIZE = 512;
     static render = (top, left, right) => {
-        const S = 256, k = 7, cx = S / 2, y0 = (S - 32 * k) / 2, n = top.width;
+        const S = RxBlockIcons.SIZE * 4, k = S / 36.5, v = k * 1.225, cx = S / 2, y0 = (S - 16 * k - 16 * v) / 2, n = top.width;
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = S;
         const ctx = canvas.getContext("2d");
@@ -158,10 +161,16 @@ class RxBlockIcons {
             }
             ctx.restore();
         };
-        draw(left, [k, k / 2, 0, k, cx - 16 * k, y0 + 8 * k], .22);
-        draw(right, [k, -k / 2, 0, k, cx, y0 + 16 * k], .42);
+        draw(left, [k, k / 2, 0, v, cx - 16 * k, y0 + 8 * k], .2);
+        draw(right, [k, -k / 2, 0, v, cx, y0 + 16 * k], .4);
         draw(top, [k, k / 2, -k, k / 2, cx, y0], 0);
-        return canvas;
+        const out = document.createElement("canvas");
+        out.width = out.height = RxBlockIcons.SIZE;
+        const small = out.getContext("2d");
+        small.imageSmoothingEnabled = true;
+        small.imageSmoothingQuality = "high";
+        small.drawImage(canvas, 0, 0, out.width, out.height);
+        return out;
     };
 
     static build = async () => {

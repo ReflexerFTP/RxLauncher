@@ -1019,6 +1019,15 @@ class Rx5 {
                 ${isPack ? "" : `<button type="button" class="rx5-cb sm" data-rx5-vact="pack" title="${pack}"><span class="material-symbols-outlined">add</span></button>`}
             </div>`);
         });
+        // Как на консоли: сначала установленные, ниже — доступные для скачивания
+        const $list = $("#modal-versions .versions-list");
+        $list.children(".rx5-vgroup").remove();
+        const items = $list.children(".item").get();
+        const installed = items.filter(item => item.dataset.installed === "true");
+        if (installed.length && installed.length < items.length) {
+            $list.prepend(`<div class="rx5-vgroup">${Rx5.esc(Rx5.t("versions.installedGroup"))}</div>`, installed,
+                `<div class="rx5-vgroup">${Rx5.esc(Rx5.t("versions.availableGroup"))}</div>`);
+        }
     };
 
     static renderAccents = () => {

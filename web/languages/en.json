@@ -2169,7 +2169,9 @@
       },
       "versions": {
         "pick": "Select",
-        "pack": "Instance on this version"
+        "pack": "Instance on this version",
+        "installedGroup": "Installed",
+        "availableGroup": "Available"
       },
       "packIcon": "Picture",
       "set": {
