@@ -707,7 +707,8 @@ class Rx5 {
         const current = RxBackdrop.trialKey || RxBackdrop.current();
         const locked = (key) => RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus();
         const thumb = (key) => {
-            const url = RxBackdrop.thumb(key);
+            // Крупная картинка сцены: маленькая (320×200) пикселится на больших карточках
+            const url = RxBackdrop.bigThumb(key);
             return url ? `background-image:url('${Rx5.esc(url)}')` : "";
         };
         $("[data-rx5-bgmini]").html(Rx5.bgKeys().map(key => `<button type="button" class="${key === current ? "on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
@@ -749,7 +750,7 @@ class Rx5 {
     static plusOffer = (key) => {
         Rx5.plusKey = key;
         const $modal = $("[data-rx5-plus]");
-        $modal.find("[data-rx5-plus-art]").css("background-image", `url('${RxBackdrop.thumb(key, 40)}')`);
+        $modal.find("[data-rx5-plus-art]").css("background-image", `url('${RxBackdrop.bigThumb(key)}')`);
         $modal.find("[data-rx5-plus-title]").text(Rx5.fmt(Rx5.t("plus.title"), RxBackdrop.label(key)));
         $modal.addClass("on");
         Rx5.sfx.open();

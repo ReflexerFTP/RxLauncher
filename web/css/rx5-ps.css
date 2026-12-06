@@ -1126,3 +1126,4 @@ html body .rx5-tile { box-shadow: none; }
 /* Плитки без теней совсем: выбранная выделяется размером и яркостью, как на консоли — срезаться нечему */
 html body .rx5-tw .rx5-tile, html body .rx5-tw.on .rx5-tile, html body .rx5-tw:hover .rx5-tile, html body .rx5-tile.add { box-shadow: none !important; filter: none !important; }
 html body .rx5-tw.on .rx5-tile.block { background-color: rgba(255, 255, 255, .13) !important; }
+html body .rx5-plus { overflow: hidden !important; }
