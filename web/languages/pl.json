@@ -2225,6 +2225,16 @@
         "loader": "Loader",
         "memory": "Pamięć",
         "unnamed": "Nowa paczka"
+      },
+      "console": {
+        "game": "Gra",
+        "launcher": "Launcher",
+        "history": "Poprzednie uruchomienia",
+        "all": "Wszystko",
+        "gameOnly": "Gra",
+        "warn": "Ostrzeżenia",
+        "error": "Błędy",
+        "share": "Udostępnij log"
       }
     }
   }

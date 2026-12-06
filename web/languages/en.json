@@ -2224,6 +2224,16 @@
         "loader": "Loader",
         "memory": "Memory",
         "unnamed": "New instance"
+      },
+      "console": {
+        "game": "Game",
+        "launcher": "Launcher",
+        "history": "Past runs",
+        "all": "All",
+        "gameOnly": "Game",
+        "warn": "Warnings",
+        "error": "Errors",
+        "share": "Share log"
       }
     }
   }

@@ -447,8 +447,77 @@ Rx5Pages.CreatePack = class {
     };
 };
 
+// ---------- Консоль как в прототипе: «Игра / Лаунчер / Прошлые запуски», фильтр уровнями, ровный лог ----------
+Rx5Pages.Console = class {
+    static mount = () => {
+        const $modal = $("#modal-console");
+        if (!$modal.length || $modal.hasClass("p5-console")) return;
+        $modal.addClass("p5-console");
+        const t = (key) => Rx5.esc(Rx5.t(`console.${key}`));
+        $modal.find(".console-header").append(`<div class="rx5-minis p5-csrc" data-p5-csrc>
+            <button type="button" data-src="game"><span>${t("game")}</span></button>
+            <button type="button" data-src="launcher"><span>${t("launcher")}</span></button>
+            <button type="button" data-src="history"><span>${t("history")}</span></button>
+        </div>`);
+        $modal.find(".console-search").after(`<div class="rx5-minis p5-cfilt" data-p5-cfilt>
+            <button type="button" data-f="all" class="on"><span>${t("all")}</span></button>
+            <button type="button" data-f="game"><span>${t("gameOnly")}</span></button>
+            <button type="button" data-f="warn"><span>${t("warn")}</span></button>
+            <button type="button" data-f="error"><span>${t("error")}</span></button>
+        </div><i class="p5-cspacer"></i>`);
+        // «Поделиться логом» (mclo.gs) — главная кнопка справа, как в прототипе
+        $modal.find('[data-console-action="mclogs"]').addClass("p5-cshare").find("span:last-child").text(Rx5.t("console.share"));
+        $modal.find('[data-console-action="copy"]').after($modal.find('[data-console-action="mclogs"]'));
+
+        const pick = (value) => {
+            const select = $modal.find("[data-console-source]")[0];
+            if (!select || ![...select.options].some(option => option.value === value)) return;
+            select.value = value;
+            RxSelect.refresh(select);
+            $(select).trigger("change");
+        };
+        $modal.on("click", "[data-p5-csrc] button", function () {
+            const running = [...RxGameLogs.running.values()];
+            const history = RxGameLogs.history(RxConsoleUI.sort);
+            if (this.dataset.src === "launcher") pick("launcher");
+            else if (this.dataset.src === "game") pick((running[running.length - 1] || history[0])?.id);
+            else if (history[0]) pick(RxConsoleUI.current() !== "launcher" && !RxGameLogs.running.has(RxConsoleUI.current()) ? RxConsoleUI.current() : history[0].id);
+        });
+        $modal.on("click", "[data-p5-cfilt] button", function () {
+            $(this).addClass("on").siblings().removeClass("on");
+            const select = $modal.find("[data-console-filter]")[0];
+            select.value = this.dataset.f;
+            RxSelect.refresh(select);
+            $(select).trigger("change");
+        });
+        const renderSources = RxConsoleUI.renderSources;
+        RxConsoleUI.renderSources = (...args) => {
+            const result = renderSources(...args);
+            Rx5Pages.Console.sync();
+            return result;
+        };
+        Rx5Pages.Console.sync();
+    };
+
+    // Подсветить источник; список прошлых запусков виден только в режиме «Прошлые запуски»
+    static sync = () => {
+        const $modal = $("#modal-console");
+        const current = RxConsoleUI.current();
+        const running = RxGameLogs.running.has(current);
+        const mode = current === "launcher" ? "launcher" : running ? "game" : "history";
+        const hasHistory = RxGameLogs.history(RxConsoleUI.sort).length > 0;
+        $modal.find("[data-p5-csrc] button").each(function () {
+            this.classList.toggle("on", this.dataset.src === mode);
+            this.disabled = this.dataset.src === "game" ? !RxGameLogs.running.size && !hasHistory : this.dataset.src === "history" ? !hasHistory : false;
+        });
+        $modal.attr("data-p5-mode", mode);
+        const filter = String($modal.find("[data-console-filter]").val() || "all");
+        $modal.find("[data-p5-cfilt] button").each(function () { this.classList.toggle("on", this.dataset.f === filter); });
+    };
+};
+
 Rx5Pages.mount = () => {
-    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About"]) {
+    for (const page of ["Settings", "Packs", "CreatePack", "Mods", "Catalog", "About", "Console"]) {
         try { Rx5Pages[page].mount(); } catch (error) { RxCollector.writeLog(`Rx5Pages: ${page} mount failed [error=${error?.stack || error}]`); }
     }
 };
