@@ -1119,3 +1119,7 @@ html body .rx5-ob.on[data-ob="0"] .rx5-langstep .rx5-pill { opacity: 1; transfor
 html body .rx5-langstep, html body .rx5-langs, html body .rx5-langs button, html body .rx5-lang-circle { overflow: visible !important; }
 html body .rx5-langs { padding-top: 12px; margin-top: 6px !important; }
 html body .rx5-langs .rx5-lang-circle i.material-symbols-outlined { color: #000 !important; font-size: 24px !important; font-variation-settings: "wght" 600; }
+/* Ряд плиток: тень выбранной — мягкая и компактная, запас вокруг ряда её вмещает (раньше срезалась прямой линией) */
+html body .rx5-row-wrap { padding: 20px 4px 40px 56px !important; margin: 0 0 0 -56px !important; }
+html body .rx5-tw.on .rx5-tile, html body body.rx5-bg-image .rx5-tw.on .rx5-tile { box-shadow: 0 14px 30px -10px rgba(0, 0, 0, .55) !important; }
+html body .rx5-tile { box-shadow: none; }
