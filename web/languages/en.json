@@ -613,6 +613,10 @@
         "homeLyrics": {
           "title": "Song lyrics on the home screen",
           "description": "While music with lyrics is playing, lines appear in the free space of the home screen word by word, like Apple Music"
+        },
+        "homeLyricsFont": {
+          "title": "Lyrics font",
+          "description": "How song lines look on the home screen"
         }
       },
       "startup": {
@@ -2258,6 +2262,12 @@
       "who": {
         "title": "Who's playing?",
         "sub": "Pick a player profile or add a new nickname"
+      },
+      "lyricsFont": {
+        "unbounded": "Bold",
+        "script": "Handwritten",
+        "calli": "Calligraphy",
+        "serif": "Classic"
       }
     }
   }

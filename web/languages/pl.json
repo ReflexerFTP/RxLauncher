@@ -726,6 +726,10 @@
         "homeLyrics": {
           "title": "Tekst piosenki na ekranie głównym",
           "description": "Gdy gra muzyka z tekstem, wersy pojawiają się w wolnym miejscu ekranu głównego słowo po słowie, jak w Apple Music"
+        },
+        "homeLyricsFont": {
+          "title": "Czcionka tekstu",
+          "description": "Jak wyglądają wersy na ekranie głównym"
         }
       },
       "startup": {
@@ -2259,6 +2263,12 @@
       "who": {
         "title": "Kto gra?",
         "sub": "Wybierz profil gracza lub dodaj nowy nick"
+      },
+      "lyricsFont": {
+        "unbounded": "Wyrazisty",
+        "script": "Odręczny",
+        "calli": "Kaligrafia",
+        "serif": "Klasyczny"
       }
     }
   }

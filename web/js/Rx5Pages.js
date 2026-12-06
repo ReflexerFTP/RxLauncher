@@ -603,8 +603,26 @@ Rx5Pages.Lyrics = class {
 
     static enabled = () => RxConfig.read("homeLyrics", true) !== false && RxMediaIsland.enabled();
 
+    static FONTS = ["unbounded", "script", "calli", "serif"];
+    static font = () => {
+        const font = RxConfig.read("homeLyricsFont", "unbounded");
+        return Rx5Pages.Lyrics.FONTS.includes(font) ? font : "unbounded";
+    };
+    static syncFont = () => {
+        const font = Rx5Pages.Lyrics.font();
+        $("[data-p5-lyrics]").attr("data-font", font);
+        $("[data-p5-lyrfont] button").each(function () { this.classList.toggle("on", this.dataset.font === font); });
+    };
+
     static mount = () => {
         $("#modal-content").prepend(`<div class="p5-lyrics" data-p5-lyrics aria-hidden="true"></div>`);
+        Rx5Pages.Lyrics.syncFont();
+        // Выбор шрифта в настройках: сразу показываем пример строки на главной, когда туда вернутся
+        $(document).on("click", "[data-p5-lyrfont] button", function () {
+            RxConfig.write("homeLyricsFont", this.dataset.font);
+            Rx5Pages.Lyrics.syncFont();
+            Rx5.sfx.swipe();
+        });
         setInterval(Rx5Pages.Lyrics.tick, 200);
         $(document).on("change", '[data-setting="homeLyrics"] input', () => Rx5Pages.Lyrics.clear());
     };

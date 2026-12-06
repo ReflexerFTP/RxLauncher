@@ -166,6 +166,22 @@
 
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">
+        <span class="material-symbols-outlined">font_download</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.personalization.homeLyricsFont.title}}</span>
+        <div class="description">{{settings.personalization.homeLyricsFont.description}}</div>
+    </div>
+    <div class="rx5-minis p5-lyrfont" data-p5-lyrfont>
+        <button type="button" data-font="unbounded"><span>{{rx5.lyricsFont.unbounded}}</span></button>
+        <button type="button" data-font="script"><span>{{rx5.lyricsFont.script}}</span></button>
+        <button type="button" data-font="calli"><span>{{rx5.lyricsFont.calli}}</span></button>
+        <button type="button" data-font="serif"><span>{{rx5.lyricsFont.serif}}</span></button>
+    </div>
+</div>
+
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
         <span class="material-symbols-outlined">motion_play</span>
     </div>
     <div class="flex flex-grow flex-col flex-justify-center">
