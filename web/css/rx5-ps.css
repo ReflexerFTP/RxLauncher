@@ -1457,7 +1457,8 @@ html body #modal-settings .p5-linkbtn:hover .p5-linkgo { transform: translate(2p
     background: rgba(40, 40, 48, .96) !important; box-shadow: 0 18px 48px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .18) !important; }
 
 /* Загрузка выбора версии и аккаунта: вместо переливающейся полоски — индикатор как в iOS */
-html body .line-spinner { display: inline-flex !important; align-items: center; justify-content: center; min-width: 44px; height: 100%; background: none !important; filter: none !important; animation: none !important; }
+/* Без !important у display: после загрузки jQuery прячет заглушку через style="display: none" */
+html body .line-spinner:not([style*="display: none"]) { display: inline-flex !important; align-items: center; justify-content: center; min-width: 44px; height: 100%; background: none !important; filter: none !important; animation: none !important; }
 html body .line-spinner::before { content: ""; width: 20px; height: 20px; border-radius: 50%;
     background: conic-gradient(from 0deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .95));
     -webkit-mask: repeating-conic-gradient(#000 0 14deg, transparent 14deg 30deg), radial-gradient(circle, transparent 42%, #000 44%);
