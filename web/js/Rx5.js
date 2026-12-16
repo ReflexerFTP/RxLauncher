@@ -915,7 +915,11 @@ class Rx5 {
             case "notesClear": Rx5.notes = []; Rx5.unseen = 0; return Rx5.renderNotes(true);
             case "cancelLaunch": Rx5.closeAll(); return RxStarter.cancel();
             case "plusTry": $("[data-rx5-plus]").removeClass("on"); RxBackdrop.tryOn(Rx5.plusKey); Rx5.renderBgPickers(); return RxToasts.create(Rx5.t("plus.trying"), "timer", Rx5.t("plus.tryingText"));
-            case "plusBuy": $("[data-rx5-plus]").removeClass("on"); return openExternal(`${SITE_URL}/#plus`);
+            case "plusBuy": {
+                $("[data-rx5-plus]").removeClass("on");
+                const nick = RxAccount?.user?.nick ? `?nick=${encodeURIComponent(RxAccount.user.nick)}` : "";
+                return openExternal(`${SITE_URL}/plus/${nick}`);
+            }
             case "plusClose": return $("[data-rx5-plus]").removeClass("on");
             case "discordLogin": return Rx5.Onboarding.discord();
             case "register": return Rx5.Onboarding.authMode("register");

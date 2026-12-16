@@ -1,6 +1,42 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.0.1-plus-backups-badges",
+            version: "5.0.1",
+            date: "2026-12-16T21:30:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ПАТЧ", en: "PATCH", pl: "POPRAWKA"},
+            title: {ru: "Облачные бэкапы миров, Игрок+ и значок Rx в табе", en: "Cloud world backups, Player+ page and expanded Rx tab badge", pl: "Kopie światów w chmurze, Gracz+ i szersze wsparcie odznaki Rx"},
+            summary: {
+                ru: "Облачные копии теперь сохраняют миры (saves), кнопка «Оформить» открывает страницу тарифов Игрок+ с подставленным ником, а значок Rx в табе работает на 1.20.x и 1.21.x.",
+                en: "Cloud backups now include worlds (saves), the Player+ button opens the checkout page with your nickname pre-filled, and the in-game Rx tab badge now works across 1.20.x and 1.21.x.",
+                pl: "Kopie w chmurze obsługują teraz światy (saves), przycisk Gracz+ otwiera stronę planów z wpisanym nickiem, a odznaka Rx na liście graczy działa w 1.20.x i 1.21.x."
+            },
+            changes: {
+                ru: [
+                    "Облачные бэкапы (Игрок+): добавлен раздел «Миры» (папка saves до 100 МБ) и кнопка быстрого перехода к оформлению Игрок+.",
+                    "Кнопка «Оформить» в окне Игрок+ теперь ведёт на rxlauncher.xyz/plus/ с автоматической подстановкой вашего ника.",
+                    "Значок Rx в табе расширен на популярные версии 1.20.1, 1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3, 1.21.5 и 1.21.8 (в дополнение к 1.16.5, 1.21.4 и 1.21.11).",
+                    "В «Настройки → О лаунчере» добавлены быстрые ссылки на Игрок+, соглашение, политику конфиденциальности и контакты поддержки.",
+                    "Исправлено: пропущенная форма множественного числа в английской локализации и строгая проверка переводов в CI."
+                ],
+                en: [
+                    "Cloud backups (Player+): added Worlds (saves folder up to 100 MB) and a quick button to open the Player+ page.",
+                    "The Player+ upgrade button now opens rxlauncher.xyz/plus/ with your account nickname pre-filled.",
+                    "Expanded the in-game Rx tab badge to 1.20.1, 1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3, 1.21.5 and 1.21.8 (in addition to 1.16.5, 1.21.4 and 1.21.11).",
+                    "Added quick links to Player+, Terms, Privacy Policy and support contacts in Settings → About.",
+                    "Fixed a missing plural form in the English locale and enforced strict translation checks in CI."
+                ],
+                pl: [
+                    "Kopie w chmurze (Gracz+): dodano Światy (folder saves do 100 MB) oraz przycisk szybkiego przejścia do strony Gracz+.",
+                    "Przycisk zakupu Gracz+ otwiera teraz rxlauncher.xyz/plus/ z automatycznie wpisanym nickiem konta.",
+                    "Rozszerzono odznakę Rx na liście graczy o wersje 1.20.1, 1.20.4, 1.20.6, 1.21, 1.21.1, 1.21.3, 1.21.5 i 1.21.8.",
+                    "W Ustawienia → O programie dodano szybkie linki do Gracz+, regulaminu, polityki prywatności i kontaktów.",
+                    "Naprawiono brakującą formę liczby mnogiej w angielskim tłumaczeniu i wymuszono ścisłą walidację tłumaczeń w CI."
+                ]
+            }
+        },
+        {
             id: "5.0.0-redesign",
             version: "5.0.0",
             date: "2026-12-06T22:00:00+03:00",

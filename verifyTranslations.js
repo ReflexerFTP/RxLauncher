@@ -14,6 +14,7 @@ languagesList.forEach((lang) => {
         } else {
             console.log(`Язык ${lang} имеет ${difference.length} проблем:`);
             console.log(difference);
+            process.exitCode = 1;
         }
     }
 })

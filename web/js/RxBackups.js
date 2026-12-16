@@ -7,7 +7,8 @@ class RxBackups {
     static KINDS = {
         configs: {icon: "tune", entries: [{dir: "config"}, {file: "options.txt"}, {file: "optionsof.txt"}, {file: "optionsshaders.txt"}, {file: "servers.dat"}]},
         mods: {icon: "extension", entries: [{dir: "mods"}]},
-        resourcepacks: {icon: "texture", entries: [{dir: "resourcepacks"}]}
+        resourcepacks: {icon: "texture", entries: [{dir: "resourcepacks"}]},
+        worlds: {icon: "public", entries: [{dir: "saves"}]}
     };
     static state = {allowed: false, limits: {}, backups: [], busy: {}};
 
@@ -32,13 +33,17 @@ class RxBackups {
                     <button type="button" class="transparent icon" data-bk-close><span class="material-symbols-outlined">close</span></button>
                 </header>
                 <div class="bk-source"><span class="material-symbols-outlined">folder</span><span data-bk-source></span></div>
-                <div class="bk-lock" data-bk-lock hidden><span class="material-symbols-outlined">lock</span><span data-bk-lock-text></span></div>
+                <div class="bk-lock" data-bk-lock hidden><span class="material-symbols-outlined">lock</span><span data-bk-lock-text></span><button type="button" class="bk-plus-btn" data-bk-plus></button></div>
                 <div class="bk-list" data-bk-list></div>
             </section>
         </div>`);
         const $modal = RxBackups.$modal();
         $modal.on("click", event => { if (event.target === $modal[0]) RxBackups.close(); });
         $modal.on("click", "[data-bk-close]", () => RxBackups.close());
+        $modal.on("click", "[data-bk-plus]", () => {
+            const nick = RxAccount?.user?.nick ? `?nick=${encodeURIComponent(RxAccount.user.nick)}` : "";
+            openExternal(`${SITE_URL}/plus/${nick}`);
+        });
         $modal.on("click", "[data-bk-action]", function () { RxBackups.action(this.dataset.bkKind, this.dataset.bkAction); });
         $modal.on("keydown", event => { if (event.key === "Escape") RxBackups.close(); });
     };
@@ -78,6 +83,7 @@ class RxBackups {
         $modal.find("[data-bk-source]").text(source ? `${RxBackups.t("from", "Папка игры")}: ${source.name}` : RxBackups.t("noVersion", "Сначала выберите версию или сборку"));
         $modal.find("[data-bk-lock]").prop("hidden", allowed);
         $modal.find("[data-bk-lock-text]").text(RxBackups.t("locked", "Бэкапы на сайте доступны группе Игрок+"));
+        $modal.find("[data-bk-plus]").text(RxBackups.t("getPlus", "Оформить Игрок+"));
         $modal.find("[data-bk-list]").html(Object.entries(RxBackups.KINDS).map(([kind, spec]) => {
             const saved = backups.find(item => item.kind === kind);
             const state = busy[kind];
