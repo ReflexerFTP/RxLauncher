@@ -202,17 +202,11 @@ class RxAccountsManager {
 
     static refreshElybyProfiles = async () => {
         let accounts = RxAccountsManager.getAccounts();
-        for (const accountData of Object.values(accounts)) {
-            if (accountData.type !== "elyby") {
-                continue;
-            }
-
-            try {
-                await RxElybyManager.getHeadURLByPlayerNickname(accountData.nickname);
-            } catch (e) {
-                console.log(e);
-            }
-        }
+        const elyAccounts = Object.values(accounts).filter(acc => acc.type === "elyby");
+        if (!elyAccounts.length) return true;
+        await Promise.allSettled(elyAccounts.map(acc =>
+            RxElybyManager.getHeadURLByPlayerNickname(acc.nickname).catch(e => console.log(e))
+        ));
         return true;
     }
 

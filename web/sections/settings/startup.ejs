@@ -264,13 +264,17 @@
         if (event.originalEvent?.detail?.modal === "settings") refreshMemoryAdvice();
     });
 
-    // Изменение текста
+    // Изменение текста (отложенная запись — без синхронных записей на диск на каждую нажатую клавишу)
     $javaArgs.on("keyup", () => {
+        RxConfig.writeDeferred("javaStartParams", $javaArgs.val(), 250);
+    }).on("change", () => {
         RxConfig.write("javaStartParams", $javaArgs.val());
-    })
+    });
     $gameArgs.on("keyup", () => {
+        RxConfig.writeDeferred("gameStartParams", $gameArgs.val(), 250);
+    }).on("change", () => {
         RxConfig.write("gameStartParams", $gameArgs.val());
-    })
+    });
 
     function changeGameDirectory() {
         ipcRenderer.invoke("open-dialog", {

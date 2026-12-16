@@ -396,9 +396,9 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
         }
     }
 
-    // Библиотеки
+    // Библиотеки (проверка наличия — в blocking-пуле, чтобы не тормозить Tokio)
     let libs = libraries(&version, &libraries_dir, &features);
-    downloads.extend(libs.iter().filter_map(|lib| lib.download.clone()).filter(|d| !gamefiles::present(d, false)));
+    let mut lib_candidates: Vec<Download> = libs.iter().filter_map(|lib| lib.download.clone()).collect();
     // Конфиг логов (защита от Log4Shell на старых версиях)
     let mut logging_arg: Option<String> = None;
     if let Some(logging) = version.get("logging").and_then(|l| l.get("client")) {
@@ -407,25 +407,48 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
             if valid_id(file_id) {
                 let path = root.join("assets").join("log_configs").join(file_id);
                 let item = Download { url: str_of(file, "url").unwrap_or("").to_string(), path: path.clone(), sha1: str_of(file, "sha1").map(str::to_string), size: file.get("size").and_then(Value::as_u64) };
-                if !gamefiles::present(&item, false) {
-                    downloads.push(item);
-                }
+                lib_candidates.push(item);
                 logging_arg = Some(argument.replace("${path}", &path.to_string_lossy()));
             }
         }
     }
+    let missing_libs = tauri::async_runtime::spawn_blocking(move || {
+        lib_candidates.into_iter().filter(|d| !gamefiles::present(d, false)).collect::<Vec<_>>()
+    })
+    .await
+    .map_err(|e| BridgeError::new(format!("Library check failed: {e}")))?;
+    downloads.extend(missing_libs);
     if !downloads.is_empty() {
         events.debug(format!("Downloading {} libraries", downloads.len()));
         let sink = events_sink(events);
-        gamefiles::fetch_all(downloads, &source, 16, move |task, total| sink("progress", json!({"type": "classes", "task": task, "total": total}))).await?;
+        gamefiles::fetch_all(downloads, &source, 24, move |task, total| sink("progress", json!({"type": "classes", "task": task, "total": total}))).await?;
     }
 
-    // Нативные библиотеки
-    std::fs::create_dir_all(&natives_dir).map_err(|e| crate::fsops::io_error(e, "mkdir", &natives_dir.to_string_lossy(), None))?;
-    for lib in libs.iter().filter(|l| l.natives && l.path.is_file()) {
-        if let Err(error) = gamefiles::extract_natives(&lib.path, &natives_dir, &lib.exclude) {
-            events.debug(format!("Natives skipped: {}", error.message));
+    // Нативные библиотеки (распаковка ZIP в blocking-пуле, не блокирует поток Tokio)
+    let native_jobs: Vec<(PathBuf, Vec<String>)> = libs
+        .iter()
+        .filter(|l| l.natives)
+        .map(|l| (l.path.clone(), l.exclude.clone()))
+        .collect();
+    let natives_dir_bg = natives_dir.clone();
+    let native_errors = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>, BridgeError> {
+        std::fs::create_dir_all(&natives_dir_bg)
+            .map_err(|e| crate::fsops::io_error(e, "mkdir", &natives_dir_bg.to_string_lossy(), None))?;
+        let mut skipped = Vec::new();
+        for (jar, exclude) in native_jobs {
+            if !jar.is_file() {
+                continue;
+            }
+            if let Err(error) = gamefiles::extract_natives(&jar, &natives_dir_bg, &exclude) {
+                skipped.push(error.message);
+            }
         }
+        Ok(skipped)
+    })
+    .await
+    .map_err(|e| BridgeError::new(format!("Natives extraction failed: {e}")))??;
+    for message in native_errors {
+        events.debug(format!("Natives skipped: {message}"));
     }
 
     // Ассеты
@@ -807,47 +830,93 @@ pub(crate) async fn prepare_assets(root: &Path, game_dir: &Path, version: &Value
             gamefiles::fetch(&index_item, source).await?;
         }
     }
-    let data: Value = serde_json::from_slice(&std::fs::read(&index_path).map_err(|e| crate::fsops::io_error(e, "open", &index_path.to_string_lossy(), None))?)
-        .map_err(|e| BridgeError::new(format!("Bad asset index: {e}")))?;
-    let objects: Map<String, Value> = data.get("objects").and_then(Value::as_object).cloned().unwrap_or_default();
-    let mut missing = Vec::new();
-    for object in objects.values() {
-        let Some(hash) = str_of(object, "hash").filter(|h| h.len() == 40 && h.chars().all(|c| c.is_ascii_hexdigit())) else { continue };
-        let item = Download {
-            url: format!("{}{}/{hash}", gamefiles::RESOURCES, &hash[..2]),
-            path: assets_root.join("objects").join(&hash[..2]).join(hash),
-            sha1: Some(hash.to_string()),
-            size: object.get("size").and_then(Value::as_u64),
-        };
-        if !gamefiles::present(&item, false) {
+    let index_path_bg = index_path.clone();
+    let assets_root_bg = assets_root.clone();
+    let (objects, missing, virtual_assets, map_to_resources) = tauri::async_runtime::spawn_blocking(move || -> Result<(Map<String, Value>, Vec<Download>, bool, bool), BridgeError> {
+        let data: Value = serde_json::from_slice(&std::fs::read(&index_path_bg).map_err(|e| crate::fsops::io_error(e, "open", &index_path_bg.to_string_lossy(), None))?)
+            .map_err(|e| BridgeError::new(format!("Bad asset index: {e}")))?;
+        let objects: Map<String, Value> = data.get("objects").and_then(Value::as_object).cloned().unwrap_or_default();
+        let virtual_assets = data.get("virtual").and_then(Value::as_bool).unwrap_or(false);
+        let map_to_resources = data.get("map_to_resources").and_then(Value::as_bool).unwrap_or(false);
+
+        // Читаем <=256 каталогов objects/<ab> одним read_dir на папку вместо ~4000 отдельных metadata()-вызовов
+        let objects_root = assets_root_bg.join("objects");
+        let mut dir_cache: HashMap<String, (HashMap<String, u64>, bool)> = HashMap::new();
+        let mut seen_hashes: HashSet<String> = HashSet::with_capacity(objects.len());
+        let mut missing = Vec::new();
+        for object in objects.values() {
+            let Some(hash) = str_of(object, "hash").filter(|h| h.len() == 40 && h.chars().all(|c| c.is_ascii_hexdigit())) else { continue };
+            let hash_lower = hash.to_ascii_lowercase();
+            if !seen_hashes.insert(hash_lower.clone()) {
+                continue;
+            }
+            let prefix = &hash_lower[..2];
+            let expected_size = object.get("size").and_then(Value::as_u64);
+            let (sizes, has_links) = dir_cache.entry(prefix.to_string()).or_insert_with(|| {
+                let mut map = HashMap::new();
+                let mut links = false;
+                if let Ok(entries) = std::fs::read_dir(objects_root.join(prefix)) {
+                    for entry in entries.flatten() {
+                        if let Ok(meta) = entry.metadata() {
+                            if crate::fsops::is_link(&meta) {
+                                links = true;
+                            } else if meta.is_file() && meta.len() > 0 {
+                                map.insert(entry.file_name().to_string_lossy().to_ascii_lowercase(), meta.len());
+                            }
+                        }
+                    }
+                }
+                (map, links)
+            });
+            let present_fast = sizes
+                .get(&hash_lower)
+                .is_some_and(|&len| len > 0 && expected_size.map_or(true, |s| s == 0 || len == s));
+            if present_fast {
+                continue;
+            }
+            let item = Download {
+                url: format!("{}{}/{hash}", gamefiles::RESOURCES, &hash[..2]),
+                path: objects_root.join(&hash[..2]).join(hash),
+                sha1: Some(hash.to_string()),
+                size: expected_size,
+            };
+            if *has_links && gamefiles::present(&item, false) {
+                continue;
+            }
             missing.push(item);
         }
-    }
+        Ok((objects, missing, virtual_assets, map_to_resources))
+    })
+    .await
+    .map_err(|e| BridgeError::new(format!("Asset scan failed: {e}")))??;
     if !missing.is_empty() {
         events.debug(format!("Downloading {} assets", missing.len()));
         let sink = events_sink(events);
-        gamefiles::fetch_all(missing, source, 16, move |task, total| sink("progress", json!({"type": "assets", "task": task, "total": total}))).await?;
+        gamefiles::fetch_all(missing, source, 24, move |task, total| sink("progress", json!({"type": "assets", "task": task, "total": total}))).await?;
     }
     // Очень старые версии: ассеты по именам (virtual) или в папке resources игры (map_to_resources)
-    let virtual_assets = data.get("virtual").and_then(Value::as_bool).unwrap_or(false);
-    let map_to_resources = data.get("map_to_resources").and_then(Value::as_bool).unwrap_or(false);
     let mut game_assets = assets_root.clone();
     if virtual_assets || map_to_resources {
         let target = if map_to_resources { game_dir.join("resources") } else { assets_root.join("virtual").join(&index_id) };
-        for (name, object) in &objects {
-            let Some(hash) = str_of(object, "hash").filter(|h| h.len() == 40) else { continue };
-            if name.split(['/', '\\']).any(|part| part == ".." || part.is_empty()) {
-                continue;
+        let target_bg = target.clone();
+        let assets_root_copy = assets_root.clone();
+        let _ = tauri::async_runtime::spawn_blocking(move || {
+            for (name, object) in &objects {
+                let Some(hash) = str_of(object, "hash").filter(|h| h.len() == 40) else { continue };
+                if name.split(['/', '\\']).any(|part| part == ".." || part.is_empty()) {
+                    continue;
+                }
+                let out = target_bg.join(name);
+                if out.exists() {
+                    continue;
+                }
+                if let Some(parent) = out.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let _ = std::fs::copy(assets_root_copy.join("objects").join(&hash[..2]).join(hash), &out);
             }
-            let out = target.join(name);
-            if out.exists() {
-                continue;
-            }
-            if let Some(parent) = out.parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
-            let _ = std::fs::copy(assets_root.join("objects").join(&hash[..2]).join(hash), &out);
-        }
+        })
+        .await;
         game_assets = target;
     }
     Ok((assets_root, index_name, game_assets))

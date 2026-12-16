@@ -66,26 +66,33 @@ pub fn present(item: &Download, verify: bool) -> bool {
 
 async fn fetch_to(url: &str, item: &Download) -> Result<(), BridgeError> {
     let data = crate::http::get_bytes(url, Duration::from_secs(45), item.size.map(|s| s + 1024).unwrap_or(512 * 1024 * 1024)).await?;
-    if let Some(size) = item.size {
-        if size > 0 && data.len() as u64 != size {
-            return Err(BridgeError::new(format!("Size mismatch for {}", item.path.display())));
+    let path = item.path.clone();
+    let expected_size = item.size;
+    let expected_sha1 = item.sha1.clone();
+    tokio::task::spawn_blocking(move || -> Result<(), BridgeError> {
+        if let Some(size) = expected_size {
+            if size > 0 && data.len() as u64 != size {
+                return Err(BridgeError::new(format!("Size mismatch for {}", path.display())));
+            }
         }
-    }
-    if let Some(expected) = &item.sha1 {
-        let actual = hex::encode(sha1::Sha1::digest(&data));
-        if !actual.eq_ignore_ascii_case(expected) {
-            return Err(BridgeError::new(format!("Checksum mismatch for {}", item.path.display())));
+        if let Some(expected) = &expected_sha1 {
+            let actual = hex::encode(sha1::Sha1::digest(&data));
+            if !actual.eq_ignore_ascii_case(expected) {
+                return Err(BridgeError::new(format!("Checksum mismatch for {}", path.display())));
+            }
         }
-    }
-    if let Some(parent) = item.path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| crate::fsops::io_error(e, "mkdir", &parent.to_string_lossy(), None))?;
-    }
-    let temp = item.path.with_extension(format!("{:08x}.rxdownload", rand::random::<u32>()));
-    std::fs::write(&temp, &data).map_err(|e| crate::fsops::io_error(e, "write", &temp.to_string_lossy(), None))?;
-    std::fs::rename(&temp, &item.path).map_err(|e| {
-        let _ = std::fs::remove_file(&temp);
-        crate::fsops::io_error(e, "rename", &temp.to_string_lossy(), None)
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| crate::fsops::io_error(e, "mkdir", &parent.to_string_lossy(), None))?;
+        }
+        let temp = path.with_extension(format!("{:08x}.rxdownload", rand::random::<u32>()));
+        std::fs::write(&temp, &data).map_err(|e| crate::fsops::io_error(e, "write", &temp.to_string_lossy(), None))?;
+        std::fs::rename(&temp, &path).map_err(|e| {
+            let _ = std::fs::remove_file(&temp);
+            crate::fsops::io_error(e, "rename", &temp.to_string_lossy(), None)
+        })
     })
+    .await
+    .map_err(|e| BridgeError::new(format!("Download save task failed: {e}")))?
 }
 
 pub async fn fetch(item: &Download, source: &str) -> Result<(), BridgeError> {

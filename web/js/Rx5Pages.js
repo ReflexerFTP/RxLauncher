@@ -7,7 +7,7 @@ Rx5Pages.Settings = class {
     // Категория → строки: [селектор настройки | "h:ключ подзаголовка"]. Настройка находится по data-setting, id или ключу названия
     static CATS = [
         {key: "game", icon: "sports_esports", rows: [
-            "#autoMemorySwitch", "gameInFullscreen", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode",
+            "#autoMemorySwitch", "gameInFullscreen", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode", "preferDiscreteGpu", "zgcMode",
             "h:mods", "autoInstallDeps", "checkModsBeforeLaunch", "autoBackupWorlds", "consoleOnStart", "consoleOnCrash", "separatedStorage", "fullySeparatedStorage",
             "h:discord", "discordRpcEnabled", "discordRpcShowNickname", "discordRpcShowServer", "discordRpcShowTime",
             "h:ingame", "rxCapesInGame", "rxBadgeInGame", "horizonEnabled"]},
@@ -128,13 +128,13 @@ Rx5Pages.Settings = class {
 // ---------- Сборки: крупная обложка, «Играть» и одно меню «⋯» вместо россыпи значков ----------
 Rx5Pages.Packs = class {
     static menuId = "";
-    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["share", "ios_share"], ["duplicate", "content_copy"], ["delete", "delete"]];
+    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["share", "ios_share"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
 
     static mount = () => {
         RxInstancesUI.render = Rx5Pages.Packs.render;
         RxWorldsUI.render = Rx5Pages.Worlds.render;
         const titles = {mods: MESSAGES.instances.openMods, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings,
-            share: MESSAGES.instances.share, duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
+            share: MESSAGES.instances.share, shortcut: MESSAGES.instances.shortcut || "Ярлык на рабочий стол", duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
         $("body").append(`<div class="rx5-pop menu" id="rx5-pop-inst">${Rx5Pages.Packs.MENU.map(([action, icon]) =>
             `${action === "delete" ? `<div class="rx5-pp-sep"></div>` : ""}<button type="button" class="rx5-pp-row${action === "delete" ? " danger" : ""}" data-p5-inst="${action}">
                 <span class="material-symbols-outlined">${icon}</span><span>${Rx5.esc(titles[action])}</span></button>`).join("")}</div>`);

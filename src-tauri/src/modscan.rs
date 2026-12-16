@@ -470,6 +470,7 @@ pub fn scan_files(user_data: &Path, files: &[String]) -> BridgeResult {
     let mut cache = load_cache(&cache_file);
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
     let mut list = Vec::new();
+    let mut dirty = false;
     for file in files {
         let path = Path::new(file);
         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -482,6 +483,7 @@ pub fn scan_files(user_data: &Path, files: &[String]) -> BridgeResult {
             let mut stored = result.clone();
             stored["at"] = json!(now);
             cache["bySha1"][&sha1] = stored;
+            dirty = true;
         }
         if let Some(map) = result.as_object_mut() {
             map.remove("at");
@@ -492,7 +494,9 @@ pub fn scan_files(user_data: &Path, files: &[String]) -> BridgeResult {
         }
         list.push(result);
     }
-    save_cache(&cache_file, &mut cache);
+    if dirty {
+        save_cache(&cache_file, &mut cache);
+    }
     ok(json!({"files": list}))
 }
 
@@ -525,13 +529,16 @@ pub fn scan_dir(user_data: &Path, dir: &str, only_enabled: bool) -> BridgeResult
         if files.len() >= 2000 { return Err(BridgeError::new("Too many mods to verify")); }
         files.push((entry.path(), name, meta.len(), enabled));
     }
+    if files.is_empty() {
+        return ok(json!({"files": [], "scanned": 0, "cached": 0, "timedOut": false}));
+    }
     let cache_file = user_data.join("mod-scan-cache.json");
     let mut cache = load_cache(&cache_file);
     let started = Instant::now();
     let (mut scanned, mut cached, mut timed_out) = (0, 0, false);
     // Хеши и проверка — в нескольких потоках
     let by_sha1 = &cache["bySha1"];
-    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).clamp(1, 4);
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).clamp(1, 8);
     let outputs: Vec<(usize, String, Value, bool)> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads).map(|thread| {
             let files = &files;
@@ -550,12 +557,14 @@ pub fn scan_dir(user_data: &Path, dir: &str, only_enabled: bool) -> BridgeResult
         handles.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
     });
     let mut results: HashMap<usize, Value> = HashMap::new();
+    let mut dirty = false;
     for (index, sha1, result, from_cache) in outputs {
         if from_cache { cached += 1 } else { scanned += 1 }
         if !from_cache && result.get("error").is_none() {
             let mut stored = result.clone();
             stored["at"] = json!(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0));
             cache["bySha1"][&sha1] = stored;
+            dirty = true;
         }
         let mut item = result;
         item["sha1"] = Value::String(sha1);
@@ -564,7 +573,9 @@ pub fn scan_dir(user_data: &Path, dir: &str, only_enabled: bool) -> BridgeResult
     if results.len() < files.len() {
         timed_out = true;
     }
-    save_cache(&cache_file, &mut cache);
+    if dirty {
+        save_cache(&cache_file, &mut cache);
+    }
     let list: Vec<Value> = files.iter().enumerate().map(|(index, (path, name, size, enabled))| {
         let mut item = results.remove(&index).unwrap_or_else(|| json!({"verdict": "unknown", "findings": [], "error": "notScanned"}));
         if let Some(map) = item.as_object_mut() {

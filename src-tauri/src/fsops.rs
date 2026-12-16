@@ -293,6 +293,7 @@ fn disk_free(_path: &str) -> Result<(u64, u64, u64), BridgeError> {
 pub fn list_dir(root: &Path, depth: u64, head: usize, limit: usize) -> std::io::Result<Vec<Value>> {
     let mut out = Vec::new();
     let mut queue: Vec<(PathBuf, String, u64)> = vec![(root.to_path_buf(), String::new(), 1)];
+    let mut head_buf = if head > 0 { vec![0u8; head] } else { Vec::new() };
     while let Some((dir, prefix, level)) = queue.pop() {
         let entries = match fs::read_dir(&dir) {
             Ok(entries) => entries,
@@ -315,9 +316,8 @@ pub fn list_dir(root: &Path, depth: u64, head: usize, limit: usize) -> std::io::
                 "mtimeMs": meta.as_ref().map(|m| millis(m.modified())).unwrap_or(0.0),
             });
             if head > 0 && kind == "file" {
-                let mut buffer = vec![0u8; head];
-                let count = File::open(entry.path()).and_then(|mut file| file.read(&mut buffer)).unwrap_or(0);
-                item["head"] = json!(hex::encode(&buffer[..count]));
+                let count = File::open(entry.path()).and_then(|mut file| file.read(&mut head_buf)).unwrap_or(0);
+                item["head"] = json!(hex::encode(&head_buf[..count]));
             }
             if kind == "dir" && level < depth {
                 queue.push((entry.path(), relative, level + 1));

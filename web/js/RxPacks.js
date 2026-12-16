@@ -46,17 +46,22 @@ class RxPacks {
     // Манифесты читаются очень часто (список сборок, версии, иконки, запуск) — каждое чтение было двумя синхронными
     // запросами к ядру. Держим текст на MANIFEST_TTL; запись через writeModpackManifest сразу обновляет кэш,
     // прямые изменения файла (откаты) сбрасывают его через forgetManifest. Наружу — всегда новый объект
-    static manifestCache = new Map(); // id → {text, at}
-    static MANIFEST_TTL = 3000;
+    static manifestCache = new Map(); // root|id → {text, at}
+    static MANIFEST_TTL = 30000;
+    static packsListCache = null; // {root, ids, at}
+    static PACKS_LIST_TTL = 10000;
+
+    static manifestKey = (modpackId) => `${String(GAME_DATA || "").toLowerCase()}|${String(modpackId).toLowerCase()}`;
 
     static cachedManifest = (modpackId) => {
-        const cached = RxPacks.manifestCache.get(String(modpackId).toLowerCase());
+        const cached = RxPacks.manifestCache.get(RxPacks.manifestKey(modpackId));
         return cached && Date.now() - cached.at < RxPacks.MANIFEST_TTL ? cached : null;
     };
 
     static forgetManifest = (modpackId = null) => {
+        RxPacks.packsListCache = null;
         if (modpackId === null) RxPacks.manifestCache.clear();
-        else RxPacks.manifestCache.delete(String(modpackId).toLowerCase());
+        else RxPacks.manifestCache.delete(RxPacks.manifestKey(modpackId));
     };
 
     // Получить манифест пака
@@ -69,7 +74,7 @@ class RxPacks {
         try {
             const text = fs.readFileSync(path.join(GAME_DATA, "modpacks", modpackId, "manifest.json"), "utf8");
             const manifest = JSON.parse(text);
-            RxPacks.manifestCache.set(modpackId.toLowerCase(), {text, at: Date.now()});
+            RxPacks.manifestCache.set(RxPacks.manifestKey(modpackId), {text, at: Date.now()});
             return manifest;
         } catch (error) {
             RxPacks.forgetManifest(modpackId);
@@ -92,7 +97,7 @@ class RxPacks {
             RxPacks.forgetManifest(modpackId);
             fs.writeFileSync(temporary, text);
             fs.renameSync(temporary, target);
-            RxPacks.manifestCache.set(modpackId.toLowerCase(), {text, at: Date.now()});
+            RxPacks.manifestCache.set(RxPacks.manifestKey(modpackId), {text, at: Date.now()});
             return true;
         } finally {
             if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
@@ -279,15 +284,22 @@ class RxPacks {
         return missing;
     }
 
-    // Получить список паков
+    // Получить список паков (с коротким кэшем, чтобы перерисовки Главной/Версий не дёргали readdirSync по 10 раз)
     static getPacksList = () => {
+        const rootKey = String(GAME_DATA || "").toLowerCase();
+        if (RxPacks.packsListCache && RxPacks.packsListCache.root === rootKey && Date.now() - RxPacks.packsListCache.at < RxPacks.PACKS_LIST_TTL) {
+            return [...RxPacks.packsListCache.ids];
+        }
         let packsPath = path.join(GAME_DATA, "modpacks");
-        if (!fs.existsSync(packsPath)) {
+        let rdPacks;
+        try {
+            rdPacks = fs.readdirSync(packsPath);
+        } catch (_) {
+            RxPacks.packsListCache = {root: rootKey, ids: [], at: Date.now()};
             return [];
         }
-
-        let rdPacks = fs.readdirSync(packsPath);
         if (rdPacks.length === 0) {
+            RxPacks.packsListCache = {root: rootKey, ids: [], at: Date.now()};
             return [];
         }
 
@@ -296,8 +308,9 @@ class RxPacks {
             if (RxPacks.getModpackManifest(item)) {
                 validItems.push(item);
             }
-        })
-        return validItems;
+        });
+        RxPacks.packsListCache = {root: rootKey, ids: validItems, at: Date.now()};
+        return [...validItems];
     }
 
     // Очистить ID модпака от лишних символов

@@ -6,6 +6,8 @@ class RxVersionsUI {
     static sortMode = "newest";
     static searchTimer = 0;
     static loadGeneration = 0;
+    static renderGeneration = 0;
+    static renderRaf = 0;
 
     static LOADER_TABS = [
         {id: "all", label: () => MESSAGES.versions.all},
@@ -198,14 +200,27 @@ class RxVersionsUI {
         });
     };
 
-    // Загрузить список версий в UI
+    // Загрузить список версий в UI (мгновенно из кэша/диска, затем тихое обновление из сети)
     static loadVersions = async () => {
         const generation = ++RxVersionsUI.loadGeneration;
-        $(".flyout #versionSelectPlaceholder").show();
-        $(".flyout #versionSelect, .flyout #playButton").hide();
-        $("#modal-versions .preloader").show();
-        $("#modal-versions .versions-list").hide();
-        $("#modal-versions .vp-empty").prop("hidden", true);
+        const cached = RxVersionsUI.allVersions.length === 0 && typeof RxVersionsManager.getCachedPreparedVersions === "function"
+            ? RxVersionsManager.getCachedPreparedVersions()
+            : RxVersionsUI.allVersions;
+        const hasInstant = Array.isArray(cached) && cached.length > 0;
+
+        if (hasInstant) {
+            RxVersionsUI.allVersions = cached;
+            RxVersionsUI.render();
+            $("#modal-versions .preloader").hide();
+            RxVersionsUI.reloadButtonUI();
+            if (typeof RxVersionArtwork !== "undefined") RxVersionArtwork.update(RxVersionsManager.getActiveVersion());
+        } else {
+            $(".flyout #versionSelectPlaceholder").show();
+            $(".flyout #versionSelect, .flyout #playButton").hide();
+            $("#modal-versions .preloader").show();
+            $("#modal-versions .versions-list").hide();
+            $("#modal-versions .vp-empty").prop("hidden", true);
+        }
 
         try {
             const versions = await RxVersionsManager.getPreparedVersions();
@@ -237,7 +252,7 @@ class RxVersionsUI {
             RxVersionsUI.render();
             RxVersionsUI.reloadButtonUI();
             console.error("Error loading versions:", error);
-            RxAlerts.create("Ошибка!", "Не удалось загрузить список версий", "Понятно", "error");
+            if (!hasInstant) RxAlerts.create("Ошибка!", "Не удалось загрузить список версий", "Понятно", "error");
             return false;
         }
     };
@@ -320,39 +335,72 @@ class RxVersionsUI {
         const pick = rx5 ? escape(Rx5.t("versions.pick")) : "";
         const pack = rx5 ? escape(Rx5.t("versions.pack")) : "";
         const installedRows = [], availableRows = [];
-        for (const ver of visible) {
+        const renderRow = (ver) => {
             const isCustom = ver.type === "custom";
             const title = isCustom || ver.type === "pack" ? ver.displayName : ver.version;
             const subtitle = isCustom
                 ? MESSAGES.versions.baseVersion.replace("{0}", ver.version)
                 : ver.type === "pack" ? MESSAGES.versions.pack : (RxVersionsUI.TYPE_LABELS[ver.type] || ver.type);
             const badges = [
-                ver.installed ? `<span class="vp-badge installed"><span class="material-symbols-outlined">download_done</span>${RxVersionsUI.escape(MESSAGES.versions.installedBadge)}</span>` : "",
-                isCustom ? `<span class="vp-badge custom">${RxVersionsUI.escape(MESSAGES.versions.customBadge)}</span>` : ""
+                ver.installed ? `<span class="vp-badge installed"><span class="material-symbols-outlined">download_done</span>${escape(MESSAGES.versions.installedBadge)}</span>` : "",
+                isCustom ? `<span class="vp-badge custom">${escape(MESSAGES.versions.customBadge)}</span>` : ""
             ].join("");
             const actions = rx5 ? `<div class="rx5-vbtns">
                 ${ver.installed ? `<button type="button" class="rx5-pill sm" data-rx5-vact="play"><span class="material-symbols-outlined">play_arrow</span><span>${play}</span></button>`
                     : `<button type="button" class="rx5-pill sm ghost" data-rx5-vact="pick"><span>${pick}</span></button>`}
                 ${ver.type === "pack" ? "" : `<button type="button" class="rx5-cb sm" data-rx5-vact="pack" title="${pack}"><span class="material-symbols-outlined">add</span></button>`}
             </div>` : "";
-            const rows = rx5 && ver.installed ? installedRows : availableRows;
-            rows.push(`<div class="item${ver.id === activeVersion ? " active" : ""}" data-version="${RxVersionsUI.escape(ver.id)}"
-                    data-display="${RxVersionsUI.escape(ver.displayName)}" data-installed="${ver.installed}">
-                <img class="icon" src="${RxVersionsUI.escape(RxVersionsUI.iconFor(ver))}" loading="lazy" alt=""/>
+            return `<div class="item${ver.id === activeVersion ? " active" : ""}" data-version="${escape(ver.id)}"
+                    data-display="${escape(ver.displayName)}" data-installed="${ver.installed}">
+                <img class="icon" src="${escape(RxVersionsUI.iconFor(ver))}" loading="lazy" alt=""/>
                 <div class="vp-item-copy">
-                    <span class="title">${RxVersionsUI.escape(title)}</span>
-                    <span class="vp-item-sub">${RxVersionsUI.escape(subtitle)}</span>
+                    <span class="title">${escape(title)}</span>
+                    <span class="vp-item-sub">${escape(subtitle)}</span>
                 </div>
                 <div class="vp-badges">${badges}</div>
-                ${isCustom ? `<span class="vp-delete material-symbols-outlined" title="${RxVersionsUI.escape(MESSAGES.versions.delete)}">delete</span>` : ""}
+                ${isCustom ? `<span class="vp-delete material-symbols-outlined" title="${escape(MESSAGES.versions.delete)}">delete</span>` : ""}
                 <span class="favorite material-symbols-outlined${favorites.has(ver.id) ? " active" : ""}">star</span>
                 <span class="vp-check material-symbols-outlined">check_circle</span>
                 ${actions}
-            </div>`);
+            </div>`;
+        };
+
+        const installedItems = [], availableItems = [];
+        for (const ver of visible) {
+            if (rx5 && ver.installed) installedItems.push(ver);
+            else availableItems.push(ver);
         }
+
+        const CHUNK = 80;
+        const renderGen = ++RxVersionsUI.renderGeneration;
+        if (RxVersionsUI.renderRaf && typeof cancelAnimationFrame === "function") {
+            cancelAnimationFrame(RxVersionsUI.renderRaf);
+            RxVersionsUI.renderRaf = 0;
+        }
+        const initialAvailable = typeof requestAnimationFrame === "function" && availableItems.length > CHUNK
+            ? availableItems.slice(0, CHUNK)
+            : availableItems;
+        for (const ver of installedItems) installedRows.push(renderRow(ver));
+        for (const ver of initialAvailable) availableRows.push(renderRow(ver));
+
         const installed = installedRows.join(""), available = availableRows.join("");
         const heading = key => `<div class="rx5-vgroup">${escape(Rx5.t(`versions.${key}`))}</div>`;
         $list.html(installed && available ? heading("installedGroup") + installed + heading("availableGroup") + available : installed + available);
+
+        // Остальные версии дорисовываем порциями по кадрам, чтобы окно и поиск не подвисали на 700+ элементах
+        if (initialAvailable.length < availableItems.length) {
+            let offset = initialAvailable.length;
+            const listEl = $list[0];
+            const pump = () => {
+                if (renderGen !== RxVersionsUI.renderGeneration || !listEl) return;
+                const slice = availableItems.slice(offset, offset + CHUNK);
+                offset += slice.length;
+                if (slice.length) listEl.insertAdjacentHTML("beforeend", slice.map(renderRow).join(""));
+                if (offset < availableItems.length) RxVersionsUI.renderRaf = requestAnimationFrame(pump);
+                else RxVersionsUI.renderRaf = 0;
+            };
+            RxVersionsUI.renderRaf = requestAnimationFrame(pump);
+        }
 
         $list.toggle(visible.length > 0);
         $modal.find(".vp-empty").prop("hidden", visible.length > 0);

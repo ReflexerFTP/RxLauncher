@@ -1,53 +1,55 @@
 global.MESSAGES = {};
 
 class RxTranslator {
-    // Поиск и замена значений в HTML
+    // Поиск и замена значений в HTML (быстрый пропуск узлов без «{{» — без лишнего перебора innerHTML)
     static translateAllNodes = () => {
         let currentLangData = RxTranslator.getCurrentLanguageData().translations;
-        let $selector = $("button,option,strong,small,span:not(.material-symbols-outlined):not(.icon):not(.avatar),p,h1,h2,h3,h4,h5,dt,dd,div.description");
-        $selector.each(function () {
-            if (this.tagName === "BUTTON") {
-                let title = $(this).attr("title");
-                if (typeof title === "string" && title !== "") {
-                    $(this).attr("title", RxTranslator.translateText(currentLangData, title));
+        let nodes = document.querySelectorAll("button,option,strong,small,span:not(.material-symbols-outlined):not(.icon):not(.avatar),p,h1,h2,h3,h4,h5,dt,dd,div.description");
+        for (let i = 0; i < nodes.length; i++) {
+            const el = nodes[i];
+            if (el.tagName === "BUTTON") {
+                const title = el.getAttribute("title");
+                if (title && title.includes("{{")) {
+                    const trTitle = RxTranslator.translateText(currentLangData, title);
+                    if (trTitle !== false) el.setAttribute("title", trTitle);
                 }
             }
-            if ((this.tagName === "BUTTON" && $(this).children().length === 0) || this.tagName !== "BUTTON") {
-                let itemText = $(this).html();
-                // Переводим текст
-                let translated = RxTranslator.translateText(currentLangData, itemText);
+            if ((el.tagName === "BUTTON" && el.children.length === 0) || el.tagName !== "BUTTON") {
+                const rawText = el.textContent;
+                if (!rawText || !rawText.includes("{{")) continue;
+                const itemText = el.innerHTML;
+                const translated = RxTranslator.translateText(currentLangData, itemText);
                 if (translated !== false) {
-                    $(this).html(translated);
-                }
-            }
-        })
-
-        // Переводим плейсхолдеры полей ввода
-        let $selector2 = document.getElementsByTagName('input');
-        for (let index = 0; index < $selector2.length; ++index) {
-            let $element = $($selector2[index]);
-            let itemText = $element.attr('placeholder');
-
-            if (typeof itemText !== "undefined") {
-                // Переводим текст
-                let translated = RxTranslator.translateText(currentLangData, itemText);
-                if (translated !== false) {
-                    $element.attr('placeholder', translated);
+                    el.innerHTML = translated;
                 }
             }
         }
 
-        let $selector3 = document.getElementsByTagName('div');
-        for (let index = 0; index < $selector3.length; ++index) {
-            let $element = $($selector3[index]);
-            let itemText = $element.data("text");
+        // Переводим плейсхолдеры полей ввода
+        let inputs = document.getElementsByTagName("input");
+        for (let index = 0; index < inputs.length; ++index) {
+            const el = inputs[index];
+            const itemText = el.getAttribute("placeholder");
+            if (itemText && itemText.includes("{{")) {
+                const translated = RxTranslator.translateText(currentLangData, itemText);
+                if (translated !== false) el.setAttribute("placeholder", translated);
+            }
+        }
 
-            if (typeof itemText !== "undefined") {
-                // Переводим текст
-                let translated = RxTranslator.translateText(currentLangData, itemText);
+        let divs = document.querySelectorAll("div[data-text]");
+        for (let index = 0; index < divs.length; ++index) {
+            const el = divs[index];
+            const itemText = el.getAttribute("data-text");
+            if (itemText && itemText.includes("{{")) {
+                const translated = RxTranslator.translateText(currentLangData, itemText);
                 if (translated !== false) {
-                    $element.data("text", translated);
-                    if ($element.closest(".flymenu").length) $element.attr({"aria-label": translated, tabindex: "0", role: "button"});
+                    $(el).data("text", translated);
+                    el.setAttribute("data-text", translated);
+                    if (el.closest(".flymenu")) {
+                        el.setAttribute("aria-label", translated);
+                        el.setAttribute("tabindex", "0");
+                        el.setAttribute("role", "button");
+                    }
                 }
             }
         }
@@ -56,8 +58,9 @@ class RxTranslator {
         // переключаться вместе с языком интерфейса.
         document.querySelectorAll("[aria-label], [alt]").forEach((element) => {
             ["aria-label", "alt"].forEach((attribute) => {
-                if (!element.hasAttribute(attribute)) return;
-                const translated = RxTranslator.translateText(currentLangData, element.getAttribute(attribute));
+                const val = element.getAttribute(attribute);
+                if (!val || !val.includes("{{")) return;
+                const translated = RxTranslator.translateText(currentLangData, val);
                 if (translated !== false) element.setAttribute(attribute, translated);
             });
         });
@@ -125,11 +128,15 @@ class RxTranslator {
         return defaultValue;
     }
 
-    // Получить данные для текущего языка
+    // Получить данные для текущего языка (кэшируем распарсенный JSON в памяти)
+    static langDataCache = new Map();
     static getCurrentLanguageData = () => {
         let currentLang = RxTranslator.getCurrentLanguage();
+        if (RxTranslator.langDataCache.has(currentLang)) return RxTranslator.langDataCache.get(currentLang);
         let langPath = path.join(__dirname, "languages", `${currentLang}.json`);
-        return JSON.parse(fs.readFileSync(langPath));
+        const parsed = JSON.parse(fs.readFileSync(langPath, "utf8"));
+        RxTranslator.langDataCache.set(currentLang, parsed);
+        return parsed;
     }
 
     // Загрузить данные языка в переменную (для JS)
@@ -147,18 +154,25 @@ class RxTranslator {
         return false;
     }
 
-    // Получить список доступных языков в деталях
+    // Получить список доступных языков в деталях (кэшируем, чтобы не читать 3 JSON-файла повторно)
+    static availableDetailsCache = null;
     static getAvailableLanguagesDetails = () => {
+        if (RxTranslator.availableDetailsCache) return {...RxTranslator.availableDetailsCache};
         let result = {};
         let languagesList = RxTranslator.getAvailableLanguages();
 
         languagesList.forEach((item) => {
-            let langFile = JSON.parse(fs.readFileSync(path.join(__dirname, "languages", `${item}.json`)));
+            let langFile = RxTranslator.langDataCache.get(item);
+            if (!langFile) {
+                langFile = JSON.parse(fs.readFileSync(path.join(__dirname, "languages", `${item}.json`), "utf8"));
+                RxTranslator.langDataCache.set(item, langFile);
+            }
             if (typeof langFile.info.code !== "undefined" && typeof langFile.info.id !== "undefined" && typeof langFile.info.displayNameEnglish !== "undefined") {
                 result[langFile.info.code] = langFile.info;
             }
         })
-        return result;
+        RxTranslator.availableDetailsCache = result;
+        return {...result};
     }
 
     // Получить список доступных языков

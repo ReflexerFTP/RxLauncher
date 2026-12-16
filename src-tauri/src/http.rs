@@ -94,7 +94,7 @@ fn build_client(guarded: bool, decompress: bool) -> reqwest::Client {
         .redirect(policy)
         .connect_timeout(Duration::from_secs(30))
         .pool_idle_timeout(Duration::from_secs(60))
-        .pool_max_idle_per_host(16);
+        .pool_max_idle_per_host(32);
     if !decompress {
         builder = builder.no_gzip().no_brotli().no_deflate();
     }
@@ -248,8 +248,9 @@ async fn request(app: &AppHandle, args: Value, payload: Vec<u8>) -> BridgeResult
             return Err(BridgeError::new("Response too large"));
         }
         let idle = Duration::from_millis(arg_u64(&args, "timeout").unwrap_or(20_000).clamp(1_000, 600_000));
+        let prealloc = response.content_length().unwrap_or(0).min(max).min(8 * 1024 * 1024) as usize;
         let mut stream = response.bytes_stream();
-        let mut body = Vec::new();
+        let mut body = Vec::with_capacity(prealloc);
         while let Some(chunk) = next_chunk(&mut stream, idle, &mut abort).await? {
             if body.len() as u64 + chunk.len() as u64 > max {
                 return Err(BridgeError::new("Response too large"));
@@ -460,8 +461,9 @@ pub async fn get_bytes(url: &str, idle: Duration, max: u64) -> Result<Vec<u8>, B
     if !response.status().is_success() {
         return Err(BridgeError { message: format!("HTTP {} for {url}", response.status().as_u16()), status: Some(response.status().as_u16()), ..Default::default() });
     }
+    let prealloc = response.content_length().unwrap_or(0).min(max).min(8 * 1024 * 1024) as usize;
     let mut stream = response.bytes_stream();
-    let mut body = Vec::new();
+    let mut body = Vec::with_capacity(prealloc);
     loop {
         match tokio::time::timeout(idle, stream.next()).await {
             Err(_) => return Err(BridgeError::code("Request timed out", "ETIMEDOUT")),

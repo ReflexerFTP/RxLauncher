@@ -418,14 +418,48 @@ class RxVersionsManager {
         return 0;
     }
 
-    // Последний удачный онлайн-список версий — на случай, если сеть пропадёт
+    // Последний удачный онлайн-список версий — на случай, если сеть пропадёт и для мгновенного старта
+    static versionsCache = null;
+    static versionsCachePath = "";
     static getVersionsCachePath = () => path.join(GAME_DATA, "cache", "rxlauncher-versions.json");
 
-    static mergeWithVersionsCache = (result) => {
-        let cache = {};
+    static readVersionsCache = () => {
+        const cachePath = RxVersionsManager.getVersionsCachePath();
+        if (RxVersionsManager.versionsCache && RxVersionsManager.versionsCachePath === cachePath) {
+            return RxVersionsManager.versionsCache;
+        }
         try {
-            cache = JSON.parse(fs.readFileSync(RxVersionsManager.getVersionsCachePath(), "utf8"));
+            const parsed = JSON.parse(fs.readFileSync(cachePath, "utf8"));
+            if (parsed && typeof parsed === "object") {
+                RxVersionsManager.versionsCache = parsed;
+                RxVersionsManager.versionsCachePath = cachePath;
+                return parsed;
+            }
         } catch (_) {}
+        return {};
+    }
+
+    static writeVersionsCache = (merged) => {
+        const cachePath = RxVersionsManager.getVersionsCachePath();
+        RxVersionsManager.versionsCache = merged;
+        RxVersionsManager.versionsCachePath = cachePath;
+        const serialized = JSON.stringify(merged);
+        if (typeof fsPromises !== "undefined" && typeof fsPromises.writeFile === "function") {
+            fsPromises.mkdir(path.dirname(cachePath), {recursive: true})
+                .then(() => fsPromises.writeFile(cachePath, serialized))
+                .catch((error) => RxCollector.writeLog(`VersionManager: Could not save versions cache [error=${error}]`));
+            return;
+        }
+        try {
+            fs.mkdirSync(path.dirname(cachePath), {recursive: true});
+            fs.writeFileSync(cachePath, serialized);
+        } catch (error) {
+            RxCollector.writeLog(`VersionManager: Could not save versions cache [error=${error}]`);
+        }
+    }
+
+    static mergeWithVersionsCache = (result) => {
+        const cache = RxVersionsManager.readVersionsCache();
 
         let hasFreshData = false;
         const merged = {};
@@ -440,12 +474,7 @@ class RxVersionsManager {
         });
 
         if (hasFreshData) {
-            try {
-                fs.mkdirSync(path.dirname(RxVersionsManager.getVersionsCachePath()), {recursive: true});
-                fs.writeFileSync(RxVersionsManager.getVersionsCachePath(), JSON.stringify(merged));
-            } catch (error) {
-                RxCollector.writeLog(`VersionManager: Could not save versions cache [error=${error}]`);
-            }
+            RxVersionsManager.writeVersionsCache(merged);
         }
         return {versions: merged, offline: result.vanilla.length === 0};
     }
@@ -466,20 +495,15 @@ class RxVersionsManager {
         return RxConfig.write("favoriteVersions", favorites);
     }
 
-    // Получить полностью подготовленный для UI список версий
-    static getPreparedVersions = async () => {
-        fullListPerformance1 = performance.now();
-        RxCollector.writeLog(`VersionManager: Preparing full versions list`);
-        let resultList = [];
-        const installedFolders = RxVersionsManager.getInstalledVersionsList();
+    // Собрать список UI из готовой таблицы версий + сборок + установленных папок
+    static buildPreparedList = (result, installedFolders = RxVersionsManager.getInstalledVersionsList()) => {
+        const resultList = [];
         const installedVersions = new Set(installedFolders);
 
-        let vanillaVersionsType = RxVersionsUI.getVersionsTypeSelected();
-
-        let modpacksList = RxPacks.getPacksList();
+        const modpacksList = RxPacks.getPacksList();
         if (modpacksList.length > 0) {
             modpacksList.forEach((pack) => {
-                let packData = RxPacks.getModpackManifest(pack);
+                const packData = RxPacks.getModpackManifest(pack);
                 if (!packData?.id) return;
                 resultList.push({
                     id: "pack-" + packData.id,
@@ -487,41 +511,38 @@ class RxVersionsManager {
                     type: "pack",
                     displayName: packData.displayName,
                     installed: true
-                })
-            })
+                });
+            });
         }
 
-        const merged = RxVersionsManager.mergeWithVersionsCache(await RxVersionsManager.getAllVersionsAvailable(vanillaVersionsType));
-        const result = merged.versions;
-        const loaderVersions = Object.entries(result).filter(([type]) => type !== "vanilla")
-            .map(([type, versions]) => [type, new Set(versions)]);
-        RxVersionsManager.lastListOffline = merged.offline;
-        // Обработка каждого из видов
-        result.vanilla.forEach((item) => {
-            // Добавляем ванильную версию
-            let vanillaId = `vanilla-${item}`;
+        const vanillaList = Array.isArray(result?.vanilla) ? result.vanilla : [];
+        const loaderVersions = Object.entries(result || {})
+            .filter(([type]) => type !== "vanilla")
+            .map(([type, versions]) => [type, new Set(Array.isArray(versions) ? versions : [])]);
+
+        vanillaList.forEach((item) => {
+            const vanillaId = `vanilla-${item}`;
             resultList.push({
                 id: vanillaId,
                 version: item,
                 type: "vanilla",
                 displayName: RxVersionsManager.versionToDisplayName(vanillaId),
                 installed: installedVersions.has(item)
-            })
+            });
 
-            // Ищем все остальные совпадающие версии и добавляем в список
             loaderVersions.forEach(([key, versions]) => {
                 if (versions.has(item)) {
-                    let verId = `${key}-${item}`;
+                    const verId = `${key}-${item}`;
                     resultList.push({
                         id: verId,
                         version: item,
                         type: key,
                         displayName: RxVersionsManager.versionToDisplayName(verId),
                         installed: installedVersions.has(RxVersionsManager.installFolderFor(key, item))
-                    })
+                    });
                 }
             });
-        })
+        });
 
         // Horizon (Minecraft на Rust) — если включён в настройках
         if (typeof RxHorizon !== "undefined" && RxHorizon.isEnabled()) resultList.push(RxHorizon.entry());
@@ -532,9 +553,39 @@ class RxVersionsManager {
             if (!listedIds.has(entry.id)) resultList.push(entry);
         });
 
+        return resultList;
+    }
+
+    // Мгновенный локальный список (кэш + сборки + установленные), без ожидания сети
+    static getCachedPreparedVersions = () => {
+        try {
+            const cache = RxVersionsManager.readVersionsCache();
+            return RxVersionsManager.buildPreparedList({
+                vanilla: Array.isArray(cache.vanilla) ? cache.vanilla : [],
+                fabric: Array.isArray(cache.fabric) ? cache.fabric : [],
+                forge: Array.isArray(cache.forge) ? cache.forge : [],
+                neoforge: Array.isArray(cache.neoforge) ? cache.neoforge : [],
+                quilt: Array.isArray(cache.quilt) ? cache.quilt : [],
+                forgeOptiFine: Array.isArray(cache.forgeOptiFine) ? cache.forgeOptiFine : []
+            });
+        } catch (_) {
+            return [];
+        }
+    }
+
+    // Получить полностью подготовленный для UI список версий
+    static getPreparedVersions = async () => {
+        fullListPerformance1 = performance.now();
+        RxCollector.writeLog(`VersionManager: Preparing full versions list`);
+        const installedFolders = RxVersionsManager.getInstalledVersionsList();
+        const vanillaVersionsType = RxVersionsUI.getVersionsTypeSelected();
+
+        const merged = RxVersionsManager.mergeWithVersionsCache(await RxVersionsManager.getAllVersionsAvailable(vanillaVersionsType));
+        RxVersionsManager.lastListOffline = merged.offline;
+        const resultList = RxVersionsManager.buildPreparedList(merged.versions, installedFolders);
+
         fullListPerformance2 = performance.now();
         RxCollector.writeLog(`VersionManager: Full list ready in ${fullListPerformance2 - fullListPerformance1} ms`);
-        // Возвращаем готовый список
         return resultList;
     };
 
