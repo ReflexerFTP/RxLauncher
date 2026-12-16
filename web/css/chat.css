@@ -117,6 +117,8 @@
 .bk-source .material-symbols-outlined, .bk-lock .material-symbols-outlined { font-size: 18px; }
 .bk-lock { color: var(--warning, #f5c451); background: color-mix(in srgb, var(--warning, #f5c451) 12%, transparent); }
 .bk-lock[hidden] { display: none; }
+.bk-plus-btn { margin-left: auto; padding: 6px 12px; border-radius: 10px; border: 0; font-size: 9pt; font-weight: 600; cursor: pointer; background: var(--theme-primary, #ffffff); color: var(--theme-text, #050505); flex-shrink: 0; }
+.bk-plus-btn:hover { opacity: .9; }
 .bk-list { display: flex; flex-direction: column; gap: 8px; }
 .bk-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--rx-stroke, rgba(255, 255, 255, .08)); background: var(--theme-primaryBgLight); }
 .bk-kind { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; color: var(--theme-primaryLighter); background: color-mix(in srgb, var(--theme-primary) 14%, transparent); }

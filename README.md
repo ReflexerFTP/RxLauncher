@@ -13,7 +13,7 @@
 
 **Русский** · [Polski](README.pl.md)
 
-[**Скачать для Windows**](https://github.com/ReflexerFTP/RxLauncher/releases/latest) · [Сайт](https://rxlauncher.xyz) · [Discord](https://discord.gg/eDF6cUmAfN) · [Telegram](https://t.me/rxlauncher)
+[**Скачать для Windows**](https://github.com/ReflexerFTP/RxLauncher/releases/latest) · [Сайт](https://rxlauncher.xyz) · [Игрок+](https://rxlauncher.xyz/plus/) · [Discord](https://discord.gg/eDF6cUmAfN) · [Telegram](https://t.me/rxlauncher) · [Контакты](https://rxlauncher.xyz/contacts/)
 
 </div>
 
@@ -44,7 +44,7 @@
 | **Безопасность** | Узнаёшь, когда аккаунт уже украли | Каждый мод проверяется на стилеры до запуска |
 | **Игра с друзьями** | Долго объясняешь, какие моды поставить | Один код — и у друга та же сборка |
 | **Вылеты** | Ищешь ошибку в логе на тысячу строк | Понятная причина и кнопка «Исправить» |
-| **Цена** | Реклама, подписки и платные функции | Бесплатно, без рекламы, код открыт |
+| **Цена** | Реклама и платный доступ к базовым функциям | Бесплатно, без рекламы, код открыт (косметика и облако — в необязательной подписке [Игрок+](https://rxlauncher.xyz/plus/)) |
 | **Размер** | Тяжёлый клиент | Установщик ~10 МБ, ядро на Rust |
 
 ## Возможности
@@ -103,7 +103,8 @@ node node_modules/@tauri-apps/cli/tauri.js build
 - Интерфейс видит только папки лаунчера и игры и то, что вы сами выбрали или перетащили в окно; остальной диск для него закрыт.
 - Загрузки — только по HTTPS, архивы проверяются на опасные пути, файлы сверяются по хешам.
 - Игровая статистика остаётся на вашем компьютере. Аккаунт RxLauncher — по желанию.
-- Нашли уязвимость — напишите в [Issues](https://github.com/ReflexerFTP/RxLauncher/issues) или в Discord.
+- Нашли уязвимость или нужна помощь — напишите в [Issues](https://github.com/ReflexerFTP/RxLauncher/issues), в Telegram [@mintcrow](https://t.me/mintcrow) или на `reflexskid@gmail.com`.
+- [Пользовательское соглашение](https://rxlauncher.xyz/terms/) · [Политика конфиденциальности](https://rxlauncher.xyz/privacy/) · [Контакты](https://rxlauncher.xyz/contacts/).
 
 ## Лицензия
 

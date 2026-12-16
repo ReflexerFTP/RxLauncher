@@ -12,8 +12,8 @@ class RxCapes {
     static enabledInGame = () => RxConfig.read(RxCapes.CONFIG_KEY, true) !== false;
     static setEnabledInGame = (enabled) => RxConfig.write(RxCapes.CONFIG_KEY, enabled === true);
     static badgeInGame = () => RxConfig.read(RxCapes.BADGE_KEY, true) !== false;
-    // Значок Rx в табе — только в этих версиях игры (с любым загрузчиком)
-    static BADGE_VERSIONS = ["1.16.5", "1.21.4", "1.21.11"];
+    // Значок Rx в табе — поддерживаемые версии игры (с любым загрузчиком)
+    static BADGE_VERSIONS = ["1.16.5", "1.20.1", "1.20.4", "1.20.6", "1.21", "1.21.1", "1.21.3", "1.21.4", "1.21.5", "1.21.8", "1.21.11"];
     static badgeVersion = (versionParsed) => {
         if (!versionParsed || ["custom", "horizon", "pack"].includes(versionParsed.type)) return false;
         const game = String(versionParsed.name || "").match(/^\d+\.\d+(?:\.\d+)?/)?.[0];

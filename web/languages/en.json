@@ -1855,6 +1855,8 @@
       "configs": "Configs",
       "mods": "Mods",
       "resourcepacks": "Resource packs",
+      "worlds": "Worlds",
+      "getPlus": "Get Player+",
       "upTo": "up to {0}",
       "save": "Save",
       "restore": "Restore",
@@ -2092,6 +2094,7 @@
         "inGame": "in game",
         "modsForms": [
           "mod",
+          "mods",
           "mods"
         ]
       },
