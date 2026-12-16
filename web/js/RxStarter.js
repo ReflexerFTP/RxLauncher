@@ -214,7 +214,8 @@ class RxStarter {
         // Получаем конфигурацию
         let configuration = await RxLaunchConfigurator.createConfigForVersion(this.versionId, javaVersion, this.loaderVersion || "",
             {javaPath, javaMajor: automaticJava ? Number(javaVersion) || 0 : 0, instance: instanceJava,
-                sourceId: this.sourceId, accountId: this.request.accountId, server: this.request.server});
+                sourceId: this.sourceId, accountId: this.request.accountId, server: this.request.server,
+                quickPlayWorld: this.request.world || ""});
         if(!configuration){
             RxCollector.writeLog(`Starter: Error happend with launch config!`);
             return false;

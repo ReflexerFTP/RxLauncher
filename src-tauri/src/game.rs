@@ -515,6 +515,9 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
     events.emit("arguments", Value::Null);
     events.debug(format!("Launching {version_id} with Java {}", java.display()));
 
+    if config.get("preferDiscreteGpu").and_then(Value::as_bool) == Some(true) {
+        crate::system::ensure_discrete_gpu(&java);
+    }
     let cwd = str_of(&overrides, "cwd").map(PathBuf::from).unwrap_or_else(|| root.clone());
     let mut command = tokio::process::Command::new(&java);
     command.args(&command_args).current_dir(&cwd).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -548,11 +551,17 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
     let batch = std::sync::Arc::new(std::sync::Mutex::new(LogBatch::default()));
     for stream in [child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)].into_iter().flatten() {
         let batch = batch.clone();
+        let app_lan = app.clone();
         tauri::async_runtime::spawn(async move {
             let mut lines = BufReader::new(stream).lines();
             let mut log = Log4jText::default();
             while let Ok(Some(line)) = lines.next_line().await {
                 if let Some(text) = log.push(&line) {
+                    if let Some(port) = parse_lan_port(&text) {
+                        app_lan.state::<AppState>().set_lan_port(Some(port));
+                        let _ = app_lan.emit("rx:lan-port", json!({"port": port}));
+                        crate::logs::write("info", &format!("LAN world detected on port {port}"));
+                    }
                     if let Ok(mut batch) = batch.lock() {
                         batch.push(text);
                     }
@@ -591,6 +600,10 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
             crate::vault::finish(&user_data, dir.as_deref(), none_left);
         });
         if none_left {
+            state.set_lan_port(None);
+            if crate::tunnel::stop_all() {
+                let _ = app.emit("rx:tunnel", json!({"state": "closed", "reason": "gameClosed"}));
+            }
             crate::updater::game_closed(&app);
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
@@ -838,4 +851,36 @@ pub(crate) async fn prepare_assets(root: &Path, game_dir: &Path, version: &Value
         game_assets = target;
     }
     Ok((assets_root, index_name, game_assets))
+}
+
+// Автоопределение локального LAN-порта из логов Minecraft (Open to LAN: EN / RU / PL / серверные варианты)
+pub fn parse_lan_port(line: &str) -> Option<u16> {
+    const MARKERS: [&str; 6] = [
+        "local game hosted on port ",
+        "started serving on ",
+        "на порту ",
+        "локального сервера: ",
+        "na porcie ",
+        "hosted on port ",
+    ];
+    let lower = line.to_lowercase();
+    for marker in MARKERS {
+        if let Some(idx) = lower.find(marker) {
+            let mut after = lower[idx + marker.len()..].trim_start();
+            if let Some(stripped) = after.strip_prefix("0.0.0.0:") {
+                after = stripped;
+            }
+            let digits: String = after
+                .chars()
+                .skip_while(|c| c.is_whitespace() || matches!(*c, '[' | '(' | '\'' | '"'))
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            if let Ok(port) = digits.parse::<u16>() {
+                if port >= 1024 {
+                    return Some(port);
+                }
+            }
+        }
+    }
+    None
 }

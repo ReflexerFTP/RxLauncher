@@ -113,11 +113,39 @@ class RxFlyout {
             return false;
         }
 
-        const request = {accountId: RxAccountsManager.getActiveAccount(), server: selectedServerFromList || ""};
+        const request = {accountId: RxAccountsManager.getActiveAccount(), server: selectedServerFromList || "", world: ""};
         if (!(await RxLaunchCheck.run(activeVersion))) {
             return false;
         }
 
+        return RxStarter.simpleStart(activeVersion, request);
+    }
+
+    // Быстрый вход прямо в мир или на сервер (Quick Play)
+    static quickPlay = async ({versionId = "", world = "", server = ""} = {}) => {
+        if (RxAccountsManager.getActiveAccount() === "none") {
+            await RxModals.switchModal("content");
+            if (RxAccountsUI.shakeNick()) {
+                RxToasts.create(MESSAGES.home.nickFirst, "badge");
+                return false;
+            }
+            RxToasts.create(MESSAGES.flyout.selectAccount, "manage_accounts");
+            RxAccountsUI.open();
+            return false;
+        }
+        if (versionId && versionId !== RxVersionsManager.getActiveVersion()) {
+            RxVersionsManager.setActiveVersion(versionId);
+        }
+        const activeVersion = versionId || RxVersionsManager.getActiveVersion();
+        if (!activeVersion || activeVersion === "none") {
+            RxToasts.create(MESSAGES.flyout.selectVersion, "deployed_code");
+            RxVersionsUI.open();
+            return false;
+        }
+        const request = {accountId: RxAccountsManager.getActiveAccount(), server: server || "", world: world || ""};
+        if (!(await RxLaunchCheck.run(activeVersion))) {
+            return false;
+        }
         return RxStarter.simpleStart(activeVersion, request);
     }
 }

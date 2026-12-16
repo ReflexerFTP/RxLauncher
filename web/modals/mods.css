@@ -472,3 +472,32 @@
 .mods-row-actions .mods-row-lock { color: var(--text-sub); opacity: .55; }
 .mods-row-actions .mods-row-lock:hover { opacity: 1; }
 .mods-row-actions .mods-row-lock.active { opacity: 1; color: var(--theme-primary); }
+
+/* Мастер поиска конфликтного мода (50/50 Bisect) */
+.mods-bisect {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+    background: color-mix(in srgb, var(--warning) 10%, var(--theme-primaryBgLight));
+}
+.mods-bisect[hidden] { display: none !important; }
+.mods-bisect.is-found {
+    border-color: color-mix(in srgb, var(--error) 55%, transparent);
+    background: color-mix(in srgb, var(--error) 11%, var(--theme-primaryBgLight));
+}
+.mods-bisect > .material-symbols-outlined { font-size: 24px; color: var(--warning); flex: 0 0 auto; }
+.mods-bisect.is-found > .material-symbols-outlined { color: var(--error); }
+.mods-bisect-copy { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mods-bisect-copy strong { font-size: 10pt; }
+.mods-bisect-copy span { color: var(--text-sub); font-size: 8.5pt; line-height: 1.4; }
+.mods-bisect-copy code { font: 700 9pt "Fira Code", monospace; color: var(--text-color); }
+.mods-bisect-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mods-bisect-actions button { height: 36px !important; display: flex; align-items: center; gap: 5px; padding: 0 12px !important; border-radius: 10px !important; font-size: 9pt; }
+.mods-bisect-actions button .material-symbols-outlined { font-size: 17px; color: inherit; }
+.mods-bisect-actions button.danger { color: var(--error) !important; }
+.mods-bisect-actions button.ok { color: var(--success) !important; }

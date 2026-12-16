@@ -143,3 +143,145 @@ pub fn kill_tree(pid: u32) -> BridgeResult {
     }
     ok(Value::Null)
 }
+
+// Автопривязка дискретной GPU (NVIDIA/AMD High Performance) в реестре Windows для javaw.exe / java.exe (без прав админа)
+pub fn ensure_discrete_gpu(java: &std::path::Path) -> bool {
+    let Some(name) = java.file_name().and_then(|n| n.to_str()) else { return false };
+    if !name.eq_ignore_ascii_case("java.exe") && !name.eq_ignore_ascii_case("javaw.exe") {
+        return false;
+    }
+    if !java.is_file() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        let canonical = dunce::canonicalize(java).unwrap_or_else(|_| java.to_path_buf());
+        let path_str = canonical.to_string_lossy().to_string();
+        let Ok((key, _)) = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .create_subkey(r"Software\Microsoft\DirectX\UserGpuPreferences") else { return false };
+        let wanted = "GpuPreference=2;";
+        if key.get_value::<String, _>(&path_str).ok().as_deref() == Some(wanted) {
+            return true;
+        }
+        if key.set_value(&path_str, &wanted).is_ok() {
+            crate::logs::write("info", &format!("GPU: High Performance assigned for {path_str}"));
+            return true;
+        }
+        false
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
+// Регистрация протокола rxlauncher:// в HKCU\Software\Classes\rxlauncher (без прав админа)
+pub fn register_protocol() {
+    #[cfg(windows)]
+    {
+        let Ok(exe) = std::env::current_exe() else { return };
+        let exe_str = dunce::simplified(&exe).to_string_lossy().to_string();
+        let hkcu = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+        let Ok((root, _)) = hkcu.create_subkey(r"Software\Classes\rxlauncher") else { return };
+        let _ = root.set_value("", &"URL:RxLauncher Protocol");
+        let _ = root.set_value("URL Protocol", &"");
+        if let Ok((icon, _)) = hkcu.create_subkey(r"Software\Classes\rxlauncher\DefaultIcon") {
+            let _ = icon.set_value("", &format!("\"{exe_str}\",0"));
+        }
+        if let Ok((cmd, _)) = hkcu.create_subkey(r"Software\Classes\rxlauncher\shell\open\command") {
+            let wanted = format!("\"{exe_str}\" \"%1\"");
+            if cmd.get_value::<String, _>("").ok().as_deref() != Some(wanted.as_str()) {
+                let _ = cmd.set_value("", &wanted);
+                crate::logs::write("info", "Protocol rxlauncher:// registered");
+            }
+        }
+    }
+}
+
+// Валидация входящей ссылки rxlauncher:// (только разрешённые маршруты pack/play/launch)
+pub fn sanitize_deep_link(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 8192 || trimmed.chars().any(|c| c.is_control()) {
+        return None;
+    }
+    let rest = trimmed.strip_prefix("rxlauncher://")
+        .or_else(|| trimmed.strip_prefix("RXLAUNCHER://"))?;
+    let rest = rest.trim_end_matches('/');
+    if let Some(code) = rest.strip_prefix("pack/") {
+        if code.starts_with("RX1-") && code.len() >= 10 && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+            return Some(format!("rxlauncher://pack/{code}"));
+        }
+    } else if let Some(addr) = rest.strip_prefix("play/") {
+        if !addr.is_empty() && addr.len() <= 260 && addr.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':')) {
+            return Some(format!("rxlauncher://play/{addr}"));
+        }
+    } else if let Some(ver) = rest.strip_prefix("launch/") {
+        if !ver.is_empty() && ver.len() <= 384 && ver.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+' | '%')) {
+            return Some(format!("rxlauncher://launch/{ver}"));
+        }
+    }
+    None
+}
+
+pub fn extract_deep_link<I: IntoIterator<Item = String>>(args: I) -> Option<String> {
+    args.into_iter().find_map(|arg| sanitize_deep_link(&arg))
+}
+
+// Ярлык сборки на рабочий стол (.lnk -> RxLauncher.exe "rxlauncher://launch/<versionId>")
+pub fn create_desktop_shortcut(name: &str, version_id: &str) -> BridgeResult {
+    let clean_name: String = name.trim()
+        .chars()
+        .filter(|c| !matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') && !c.is_control())
+        .take(64)
+        .collect::<String>()
+        .trim_end_matches(['.', ' '])
+        .to_string();
+    let trimmed_ver = version_id.trim();
+    if trimmed_ver.is_empty() || trimmed_ver.len() > 128 || trimmed_ver == "." || trimmed_ver == ".."
+        || trimmed_ver.contains(['/', '\\', '\0']) || trimmed_ver.chars().any(|c| c.is_control()) {
+        return Err(crate::bridge::BridgeError::code("Invalid version id", "badVersion"));
+    }
+    let encoded_ver = percent_encoding::utf8_percent_encode(trimmed_ver, percent_encoding::NON_ALPHANUMERIC).to_string();
+    let link = sanitize_deep_link(&format!("rxlauncher://launch/{encoded_ver}"))
+        .ok_or_else(|| crate::bridge::BridgeError::code("Invalid version id", "badVersion"))?;
+    if clean_name.is_empty() {
+        return Err(crate::bridge::BridgeError::code("Invalid shortcut name", "badName"));
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let exe = std::env::current_exe().map_err(|e| crate::bridge::BridgeError::new(e.to_string()))?;
+        let exe_str = dunce::simplified(&exe).to_string_lossy().to_string();
+        let script = r#"
+$wsh = New-Object -ComObject WScript.Shell
+$desk = $wsh.SpecialFolders('Desktop')
+$lnk = $wsh.CreateShortcut((Join-Path $desk ($env:RX_LNK_NAME + '.lnk')))
+$lnk.TargetPath = $env:RX_LNK_TARGET
+$lnk.Arguments = $env:RX_LNK_ARGS
+$lnk.Description = $env:RX_LNK_DESC
+$lnk.IconLocation = ($env:RX_LNK_TARGET + ',0')
+$lnk.Save()
+Write-Output $lnk.FullName
+"#;
+        let out = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", script])
+            .env("RX_LNK_NAME", &clean_name)
+            .env("RX_LNK_TARGET", &exe_str)
+            .env("RX_LNK_ARGS", &link)
+            .env("RX_LNK_DESC", format!("RxLauncher — {clean_name}"))
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| crate::bridge::BridgeError::new(e.to_string()))?;
+        if !out.status.success() {
+            return Err(crate::bridge::BridgeError::new(String::from_utf8_lossy(&out.stderr).trim().to_string()));
+        }
+        let created = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        crate::logs::write("info", &format!("Shortcut created: {created} -> {link}"));
+        ok(json!({"ok": true, "path": created}))
+    }
+    #[cfg(not(windows))]
+    {
+        Err(crate::bridge::BridgeError::new("Desktop shortcuts are only supported on Windows"))
+    }
+}

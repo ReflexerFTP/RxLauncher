@@ -38,17 +38,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Облачные бэкапы миров, Игрок+ и значок Rx в табе");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxTunnel, Quick Play, Auto-GPU, FPS Boost и поиск сломанных модов");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Cloud world backups, Player+ page and expanded Rx tab badge");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxTunnel, Quick Play, Auto-GPU, 1-click FPS Boost and 50/50 Mod Bisect");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Kopie światów w chmurze, Gracz+ i szersze wsparcie odznaki Rx");
-assert.strictEqual(context.RxPatchNotes.getAll()[6].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxTunnel, Quick Play, Auto-GPU, FPS Boost i wyszukiwanie uszkodzonych modów");
+assert.strictEqual(context.RxPatchNotes.getAll()[7].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Cloud world backups, Player+ page and expanded Rx tab badge");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "RxTunnel, Quick Play, Auto-GPU, 1-click FPS Boost and 50/50 Mod Bisect");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

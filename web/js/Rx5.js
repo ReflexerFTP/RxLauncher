@@ -559,6 +559,65 @@ class Rx5 {
             void $hero[0]?.offsetWidth;
             $hero.addClass("swap");
         }
+        Rx5.renderQuickPlay(item);
+    };
+
+    // Quick Play: 3 последних мира активной сборки/версии (MC 1.20+) и 2 сохранённых сервера
+    static qpGen = 0;
+
+    static renderQuickPlay = async (item) => {
+        const $bar = $("[data-rx5-qp]");
+        if (!$bar.length) return;
+        const gen = ++Rx5.qpGen;
+        if (!item || !item.id || item.type === "horizon") {
+            $bar.prop("hidden", true).empty();
+            return;
+        }
+        const chips = [];
+        try {
+            const canWorldQp = typeof RxLaunchConfigurator !== "undefined" && RxLaunchConfigurator.isQuickPlayVersion(item.version);
+            if (canWorldQp) {
+                const savesDir = path.join(RxUtils.getGameRoot(item.id), "saves");
+                let entries = [];
+                try { entries = await fsPromises.readdir(savesDir, {withFileTypes: true}); } catch (_) {}
+                const worlds = [];
+                for (const entry of entries) {
+                    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+                    const full = path.join(savesDir, entry.name);
+                    try {
+                        const stat = await fsPromises.stat(path.join(full, "level.dat"));
+                        worlds.push({folder: entry.name, full, mtime: stat.mtimeMs});
+                    } catch (_) {}
+                }
+                worlds.sort((a, b) => b.mtime - a.mtime);
+                for (const w of worlds.slice(0, 3)) {
+                    let title = w.folder;
+                    try {
+                        const info = await RxWorldsManager.getWorldInfo(w.full);
+                        if (info?.name) title = info.name;
+                    } catch (_) {}
+                    chips.push({kind: "world", value: w.folder, label: title});
+                }
+            }
+            if (typeof RxMinecraftServers !== "undefined") {
+                for (const srv of RxMinecraftServers.getSavedServers().slice(0, 2)) {
+                    chips.push({kind: "server", value: srv.ip, label: srv.name || srv.ip});
+                }
+            }
+        } catch (_) {}
+        if (gen !== Rx5.qpGen) return;
+        if (!chips.length) {
+            $bar.prop("hidden", true).empty();
+            return;
+        }
+        const label = Rx5.t("home.quickPlay", "Быстрый вход");
+        $bar.prop("hidden", false).html(
+            `<span class="rx5-qp-label">${Rx5.esc(label)}</span>` +
+            chips.map(c => c.kind === "world"
+                ? `<button type="button" class="rx5-qchip" data-rx5-qp-world="${Rx5.esc(c.value)}" title="${Rx5.esc(c.label)}"><span class="material-symbols-outlined">public</span><span>${Rx5.esc(c.label)}</span></button>`
+                : `<button type="button" class="rx5-qchip srv" data-rx5-qp-server="${Rx5.esc(c.value)}" title="${Rx5.esc(c.value)}"><span class="material-symbols-outlined">dns</span><span>${Rx5.esc(c.label)}</span></button>`
+            ).join("")
+        );
     };
 
     static plural = (count, forms) => {
@@ -682,6 +741,10 @@ class Rx5 {
             return openExternal(GAME_DATA);
         }
         if (action === "share") return RxTogetherUI.openFor(activeId);
+        if (action === "shortcut") {
+            const currentItem = Rx5.itemFor(activeId);
+            return RxInstancesUI.createShortcut(currentItem?.name || activeId, activeId);
+        }
         if (action === "worlds") return Rx5.openWorlds();
         if (!pack) {
             // Действия ниже есть только у сборок — предлагаем сделать сборку из версии
@@ -1002,6 +1065,12 @@ class Rx5 {
             Rx5.selectTile(id);
         });
         $(document).on("dblclick", "[data-rx5-tile]", () => RxFlyout.startSelectedVersion());
+        $(document).on("click", "[data-rx5-qp-world]", function () {
+            RxFlyout.quickPlay({world: this.dataset.rx5QpWorld});
+        });
+        $(document).on("click", "[data-rx5-qp-server]", function () {
+            RxFlyout.quickPlay({server: this.dataset.rx5QpServer});
+        });
         $(document).on("click", "[data-rx5-tog]", function () {
             const toggle = Rx5.TOGGLES[this.dataset.rx5Tog];
             if (!toggle) return;
@@ -1171,6 +1240,68 @@ class Rx5 {
         Rx5.renderHome();
         Rx5.bindRowDrag();
         Rx5.renderNoteBadge();
+        Rx5.bindDeepLinks();
         setTimeout(Rx5.moveNavLine, 300);
+    };
+
+    // ---------- обработка ссылок протокола rxlauncher:// ----------
+    static lastDeepLink = {raw: "", at: 0};
+
+    static handleDeepLink = async (raw) => {
+        const link = String(raw || "").trim();
+        if (!link) return false;
+        const now = Date.now();
+        if (Rx5.lastDeepLink.raw === link && now - Rx5.lastDeepLink.at < 1500) return false;
+        Rx5.lastDeepLink = {raw: link, at: now};
+        RxCollector.writeLog(`DeepLink: received ${link}`);
+        const rest = link.replace(/^rxlauncher:\/\//i, "").replace(/\/+$/, "");
+        if (rest.startsWith("pack/")) {
+            const code = rest.slice(5);
+            if (!/^RX1-[A-Za-z0-9_-]{6,}$/.test(code)) return false;
+            await Rx5.go("together");
+            $("#modal-together [data-join-code]").val(code);
+            return RxTogetherUI.check(code);
+        }
+        if (rest.startsWith("play/")) {
+            let addr;
+            try {
+                addr = RxMinecraftServers.normalizeAddress(rest.slice(5));
+            } catch (_) {
+                return false;
+            }
+            const confirmed = await RxDialog.confirm({
+                icon: "dns",
+                title: Rx5.t("deepLink.playTitle", "Зайти на сервер?"),
+                text: addr,
+                confirmText: MESSAGES.flyout.play
+            });
+            if (!confirmed) return false;
+            await Rx5.go("content");
+            return RxFlyout.quickPlay({server: addr});
+        }
+        if (rest.startsWith("launch/")) {
+            let versionId = "";
+            try { versionId = decodeURIComponent(rest.slice(7)); } catch (_) { return false; }
+            if (!versionId) return false;
+            const parsed = RxVersionsManager.parseVersionID(versionId);
+            if (parsed.type === "pack" && !RxPacks.isModpackExists(parsed.name)) {
+                RxToasts.create(Rx5.t("deepLink.packMissing", "Сборка не найдена"), "error", parsed.name, "error");
+                return false;
+            }
+            RxVersionsManager.setActiveVersion(versionId);
+            await Rx5.go("content");
+            return RxFlyout.startSelectedVersion();
+        }
+        return false;
+    };
+
+    static bindDeepLinks = () => {
+        if (typeof ipcRenderer === "undefined") return;
+        ipcRenderer.on("deep-link", (_event, link) => { Rx5.handleDeepLink(link); });
+        setTimeout(() => {
+            ipcRenderer.invoke("pending-deep-link").then(link => {
+                if (link) Rx5.handleDeepLink(link);
+            }).catch(() => {});
+        }, 900);
     };
 }

@@ -1,6 +1,49 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.1.0-rxtunnel-quickplay-fps-bisect",
+            version: "5.1.0",
+            date: "2026-12-16T23:30:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "КРУПНОЕ", en: "MAJOR", pl: "DUŻA"},
+            title: {
+                ru: "RxTunnel, Quick Play, Auto-GPU, FPS Boost и поиск сломанных модов",
+                en: "RxTunnel, Quick Play, Auto-GPU, 1-click FPS Boost and 50/50 Mod Bisect",
+                pl: "RxTunnel, Quick Play, Auto-GPU, FPS Boost i wyszukiwanie uszkodzonych modów"
+            },
+            summary: {
+                ru: "Открывайте локальный мир друзьям в 1 клик без Hamachi и Radmin, заходите в миры и на серверы прямо с главного экрана, собирайте FPS-сборки одной галочкой и находите крашащий мод за пару запусков.",
+                en: "Share your local Minecraft world with friends in 1 click without Hamachi or Radmin, jump straight into worlds and servers from Home, add FPS Boost mods with one toggle, and isolate crashing mods via 50/50 bisect.",
+                pl: "Udostępniaj lokalny świat znajomym jednym kliknięciem bez Hamachi i Radmina, wchodź od razu do światów i na serwery z ekranu głównego, instaluj pakiet FPS Boost jednym przełącznikiem i znajduj psujące mody metodą 50/50."
+            },
+            changes: {
+                ru: [
+                    "RxTunnel (Играть вместе): встроенный ретранслятор миров без Hamachi, Radmin и модов. Автоматически ловит LAN-порт Minecraft, выдаёт адрес rxlauncher.xyz:255xx, показывает друзей онлайн и позволяет звать их в 1 клик (до 3 игроков бесплатно, до 10 и 12 часов с Игрок+).",
+                    "Quick Play с главного экрана и вкладки «Миры»: быстрые чипы последних миров (Minecraft 1.20+) и сохранённых серверов прямо под кнопкой «Играть».",
+                    "Windows Auto-GPU + Generational ZGC: автоматическая привязка дискретной видеокарты (NVIDIA/AMD) к java.exe/javaw.exe без прав администратора и опциональный профиль ZGC на Java 21+ для плавного фреймтайма.",
+                    "Пресет «FPS Boost в 1 клик» при создании сборки: автоматическая установка Sodium/Embeddium, Lithium, FerriteCore, EntityCulling, ImmediatelyFast и опционально Iris/Oculus с проверкой хешей и сканером стилеров.",
+                    "Мастер «Найти виновника (50/50)» в разделе «Моды» и в окне вылета: бинарный поиск конфликтного JAR-мода с автоматическим сохранением исходного списка и полным откатом.",
+                    "Протокол rxlauncher:// и ярлыки на рабочий стол: запуск сборок (rxlauncher://launch/), вход на сервер (rxlauncher://play/), установка сборок по ссылке (rxlauncher://pack/RX1-…) и создание .lnk-ярлыков в 1 клик."
+                ],
+                en: [
+                    "RxTunnel (Play Together): built-in LAN world relay with no Hamachi, Radmin or mods required. Auto-detects Minecraft's LAN port, allocates an rxlauncher.xyz:255xx address, syncs to Friends presence and lets friends join in 1 click (up to 3 players free, up to 10 players & 12h with Player+).",
+                    "Quick Play on Home & Worlds: 1-click chips under Play to launch straight into recent singleplayer worlds (Minecraft 1.20+) or saved servers.",
+                    "Windows Auto-GPU & Generational ZGC: automatically assigns High Performance discrete GPU to java.exe/javaw.exe without admin rights, plus optional ZGC mode on Java 21+ for smoother frame times.",
+                    "1-Click FPS Boost preset in Create Instance: automatically installs Sodium/Embeddium, Lithium, FerriteCore, EntityCulling, ImmediatelyFast and optional Iris/Oculus with hash verification and stealer scanning.",
+                    "50/50 Mod Crash Bisect wizard in Mods and the Crash dialog: binary-searches conflicting JAR mods while keeping a safe snapshot to restore everything anytime.",
+                    "rxlauncher:// protocol & Desktop shortcuts: handle pack, server and launch deep links and create Windows .lnk desktop shortcuts for any instance or version."
+                ],
+                pl: [
+                    "RxTunnel (Graj razem): wbudowany przekaźnik światów LAN bez Hamachi, Radmina i modów. Automatycznie wykrywa port LAN, przydziela adres rxlauncher.xyz:255xx i synchronizuje się z listą znajomych (do 3 graczy za darmo, do 10 graczy i 12 godz. z Gracz+).",
+                    "Quick Play na ekranie głównym i w Światach: szybkie wejście jednym kliknięciem do ostatnich światów (Minecraft 1.20+) oraz zapisanych serwerów.",
+                    "Windows Auto-GPU i Generational ZGC: automatyczne przypisanie dedykowanej karty graficznej dla java.exe/javaw.exe bez uprawnień administratora oraz opcjonalny profil ZGC dla Java 21+.",
+                    "Pakiet „FPS Boost w 1 klik” przy tworzeniu paczki: automatyczna instalacja Sodium/Embeddium, Lithium, FerriteCore, EntityCulling, ImmediatelyFast i opcjonalnie Iris/Oculus z weryfikacją skrótów.",
+                    "Kreator „Znajdź winowajcę (50/50)” w Modach i oknie błędu: wyszukiwanie binarne psującego moda JAR z bezpiecznym przywracaniem wszystkich modów.",
+                    "Protokół rxlauncher:// i skróty na pulpicie: obsługa linków paczek, serwerów i uruchamiania oraz tworzenie skrótów .lnk na pulpicie Windows."
+                ]
+            }
+        },
+        {
             id: "5.0.1-plus-backups-badges",
             version: "5.0.1",
             date: "2026-12-16T21:30:00+03:00",

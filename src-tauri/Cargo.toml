@@ -1,6 +1,6 @@
 [package]
 name = "rxlauncher"
-version = "5.0.1"
+version = "5.1.0"
 description = "RxLauncher — Minecraft launcher"
 authors = ["RxLauncher"]
 license = "GPL-3.0-only"

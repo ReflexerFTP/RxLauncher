@@ -74,6 +74,7 @@ class RxWorldsUI {
             const icon = world.icon && world.icon !== "assets/world.webp" ? RxScreenshotsUI.fileUrl(world.icon) : "assets/world.webp";
             const last = world.backups[0];
             const busy = RxWorldsUI.busy.has(world.path);
+            const qpTarget = RxWorldsUI.quickPlayTarget(world);
             return `<article class="world-row" data-world="${esc(world.path)}">
                 <img class="world-icon" src="${esc(icon)}" alt="" loading="lazy"/>
                 <div class="world-copy">
@@ -88,7 +89,8 @@ class RxWorldsUI {
                     </div>
                 </div>
                 <div class="world-actions">
-                    <button data-world-action="backup"${busy ? " disabled" : ""}><span class="material-symbols-outlined${busy ? " spin" : ""}">${busy ? "progress_activity" : "backup"}</span><span>${esc(busy ? MESSAGES.worlds.saving : MESSAGES.worlds.backup)}</span></button>
+                    ${qpTarget ? `<button data-world-action="play"${busy ? " disabled" : ""} title="${esc(MESSAGES.flyout.play)}"><span class="material-symbols-outlined">play_arrow</span><span>${esc(MESSAGES.flyout.play)}</span></button>` : ""}
+                    <button class="${qpTarget ? "transparent" : ""}" data-world-action="backup"${busy ? " disabled" : ""}><span class="material-symbols-outlined${busy ? " spin" : ""}">${busy ? "progress_activity" : "backup"}</span><span>${esc(busy ? MESSAGES.worlds.saving : MESSAGES.worlds.backup)}</span></button>
                     <button class="transparent" data-world-action="restore"${world.backups.length && !busy ? "" : " disabled"}><span class="material-symbols-outlined">settings_backup_restore</span><span>${esc(MESSAGES.worlds.restore)}</span></button>
                     <button class="transparent icon-only" data-world-action="folder" title="${esc(MESSAGES.instances.openFolder)}"><span class="material-symbols-outlined">folder_open</span></button>
                     <button class="transparent icon-only" data-world-action="more" title="${esc(RxWorldsUI.t("more", "Ещё"))}"${busy ? " disabled" : ""}><span class="material-symbols-outlined">more_horiz</span></button>
@@ -104,6 +106,32 @@ class RxWorldsUI {
     };
 
     static world = (worldPath) => RxWorldsUI.worlds.find(item => item.path === worldPath) || {path: worldPath, name: path.basename(worldPath), backups: RxWorldBackups.list(worldPath)};
+
+    static quickPlayTarget = (world) => {
+        if (!world?.savesDir || typeof RxLaunchConfigurator === "undefined") return null;
+        const relative = path.relative(GAME_DATA, world.savesDir).split(path.sep);
+        let versionId = "";
+        let mcVersion = world.version || "";
+        if (relative[0] === "modpacks" && relative[1]) {
+            versionId = `pack-${relative[1]}`;
+            try { mcVersion = RxPacks.getModpackManifest(relative[1])?.baseVersion?.number || mcVersion; } catch (_) {}
+        } else if (relative[0] === "home" && relative[1]) {
+            versionId = relative[1];
+            try { mcVersion = RxVersionsManager.parseVersionID(relative[1]).name || mcVersion; } catch (_) {}
+        } else {
+            versionId = RxVersionsManager.getActiveVersion();
+            if (!versionId || versionId === "none" || versionId.startsWith("pack-")) return null;
+            try { mcVersion = RxVersionsManager.parseVersionID(versionId).name || mcVersion; } catch (_) {}
+        }
+        return RxLaunchConfigurator.isQuickPlayVersion(mcVersion) ? {versionId, world: path.basename(world.path)} : null;
+    };
+
+    static playWorld = async (worldPath) => {
+        const target = RxWorldsUI.quickPlayTarget(RxWorldsUI.world(worldPath));
+        if (!target) return;
+        await RxModals.switchModal("content");
+        return RxFlyout.quickPlay(target);
+    };
 
     static withBusy = async (worldPath, task) => {
         if (RxWorldsUI.busy.has(worldPath)) return;
@@ -324,6 +352,7 @@ class RxWorldsUI {
         $modal.on("click", "[data-world-action]", function () {
             const worldPath = $(this).closest("[data-world]").attr("data-world");
             const action = $(this).attr("data-world-action");
+            if (action === "play") RxWorldsUI.playWorld(worldPath);
             if (action === "backup") RxWorldsUI.backup(worldPath);
             if (action === "restore") RxWorldsUI.restore(worldPath);
             if (action === "folder") openExternal(worldPath);

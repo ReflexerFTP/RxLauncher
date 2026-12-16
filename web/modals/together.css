@@ -170,3 +170,25 @@
 
 .tg-history-row button .material-symbols-outlined { font-size: 18px; color: inherit; }
 .tg-note { margin-top: auto; }
+
+/* ===== RxTunnel (открыть мир другу без Hamachi / Radmin) ===== */
+.tg-tunnel { border-color: color-mix(in srgb, var(--theme-primary) 34%, var(--rx-stroke)); }
+.tg-tunnel.is-open { border-color: color-mix(in srgb, var(--success) 55%, var(--rx-stroke)); background: color-mix(in srgb, var(--success) 7%, var(--theme-primaryBgLight)); }
+.tg-tunnel-head-copy { flex: 1 1 auto; min-width: 0; }
+.tg-tunnel-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tg-tunnel-pill { padding: 3px 10px; border-radius: 999px; font-size: 8pt; font-weight: 800; color: var(--text-sub); background: var(--theme-primaryBgLighter); }
+.tg-tunnel-pill.live { color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
+.tg-tunnel-idle, .tg-tunnel-live { display: flex; flex-direction: column; gap: 10px; }
+.tg-tunnel-idle[hidden], .tg-tunnel-live[hidden], .tg-tunnel-detected[hidden], .tg-tunnel-plus[hidden] { display: none !important; }
+.tg-tunnel-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.tg-tunnel-port-field { flex: 0 1 200px; }
+.tg-tunnel-controls > button { height: 42px !important; display: flex; align-items: center; gap: 6px; padding: 0 16px !important; border-radius: 11px !important; font-size: 9.5pt; }
+.tg-tunnel-meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 8.5pt; color: var(--text-sub); }
+.tg-tunnel-detected { padding: 3px 9px; border-radius: 999px; color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); font-weight: 700; }
+.tg-tunnel-addr-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 14px; border-radius: 12px; background: var(--theme-primaryBg); border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); }
+.tg-tunnel-addr-box code { font: 700 11pt "Fira Code", monospace; color: var(--text-color); -webkit-user-select: text; user-select: text; }
+.tg-tunnel-stats { display: flex; gap: 12px; font-size: 8.5pt; color: var(--text-sub); font-weight: 700; }
+.tg-tunnel-stop { color: var(--error) !important; }
+.tg-tunnel-plus { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--rx-stroke); font-size: 8.5pt; color: var(--text-sub); }
+.tg-tunnel-plus button { height: 32px !important; padding: 0 11px !important; border-radius: 9px !important; display: flex; align-items: center; gap: 5px; font-size: 8.5pt; }
+.tg-tunnel-plus button .material-symbols-outlined { font-size: 16px; }

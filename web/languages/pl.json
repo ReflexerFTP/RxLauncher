@@ -824,6 +824,14 @@
         "ramSaverMode": {
           "title": "Oszczędzaj pamięć RAM",
           "description": "Java oddaje systemowi pamięć, której gra nie używa, zmniejsza stertę po odśmiecaniu i przechowuje identyczne napisy raz. Gra startuje z 512 MB i bierze więcej tylko w razie potrzeby — przydatne przy 8 GB RAM i kilku uruchomionych klientach"
+        },
+        "preferDiscreteGpu": {
+          "title": "Dedykowana karta graficzna dla Javy",
+          "description": "Automatycznie przypisuje wydajną kartę GPU (NVIDIA/AMD) w Windows dla java.exe i javaw.exe — bez uprawnień administratora."
+        },
+        "zgcMode": {
+          "title": "Płynny GC (Generational ZGC)",
+          "description": "Dla Java 21+ (Minecraft 1.20.5+): ogranicza mikroprzycięcia GC. Na starszej Javie pomijany automatycznie."
         }
       },
       "about": {
@@ -1095,7 +1103,17 @@
       "cloneLight": "Tylko mody i konfiguracja",
       "cloneLightText": "Bez światów, zrzutów, logów i listy serwerów",
       "cloning": "Kopiowanie instancji…",
-      "cloneFailed": "Nie udało się skopiować instancji"
+      "cloneFailed": "Nie udało się skopiować instancji",
+      "fpsBoost": "FPS Boost w 1 klik",
+      "fpsBoostHint": "Automatycznie instaluje Sodium/Embeddium, Lithium, FerriteCore, EntityCulling i ImmediatelyFast z Modrinth",
+      "fpsShaders": "+ Obsługa shaderów (Iris / Oculus)",
+      "fpsShadersHint": "Dodaje loader shaderów do paczki optymalizacyjnej",
+      "fpsInstalling": "Instalowanie modów optymalizacji FPS…",
+      "fpsInstalled": "Zainstalowano modów optymalizacji: {0}",
+      "fpsNone": "Brak gotowych modów FPS dla tej wersji",
+      "shortcut": "Skrót na pulpicie",
+      "shortcutCreated": "Utworzono skrót na pulpicie",
+      "shortcutFailed": "Nie udało się utworzyć skrótu"
     },
     "dialog": {
       "ok": "Gotowe",
@@ -2002,7 +2020,8 @@
         "menu": "Więcej akcji",
         "onlyPacks": "Ta akcja jest tylko dla paczek",
         "onlyPacksText": "Utwórz paczkę na tej wersji — będzie mieć własne mody, światy i ustawienia",
-        "deleteHint": "Naciśnij kosz na karcie dwa razy, aby usunąć"
+        "deleteHint": "Naciśnij kosz na karcie dwa razy, aby usunąć",
+        "shortcut": "Skrót na pulpicie"
       },
       "cc": {
         "title": "Centrum sterowania",
@@ -2096,7 +2115,8 @@
           "mod",
           "mody",
           "modów"
-        ]
+        ],
+        "quickPlay": "Szybki start"
       },
       "cards": {
         "friends": "Znajomi",
@@ -2305,7 +2325,83 @@
         "s": "Mniejszy",
         "m": "Zwykły",
         "l": "Większy"
+      },
+      "deepLink": {
+        "playTitle": "Dołączyć do serwera?",
+        "packMissing": "Nie znaleziono paczki ze skrótu"
       }
+    },
+    "tunnel": {
+      "title": "Udostępnij świat znajomym (RxTunnel)",
+      "subtitle": "Grajcie razem w lokalnym świecie Minecraft bez Hamachi, Radmina, przekierowania portów i modów.",
+      "statusOff": "Wyłączony",
+      "statusLive": "Aktywny",
+      "portLabel": "Port świata (LAN)",
+      "openBtn": "Udostępnij znajomym",
+      "closeBtn": "Zamknij tunel",
+      "steps": "W grze kliknij Esc → Udostępnij w sieci LAN — port wypełni się automatycznie.",
+      "copyAddress": "Kopiuj adres",
+      "copyLink": "Link rxlauncher://",
+      "inviteFriend": "Zaproś znajomego",
+      "freeLimit": "Za darmo: do 3 graczy, sesja do 2 godz. Z Gracz+ — do 10 graczy i do 12 godz.",
+      "upgradePlus": "Zwiększ z Gracz+",
+      "needAccount": "Zaloguj się do konta RxLauncher",
+      "needAccountHint": "Udostępnianie świata wymaga darmowego konta RxLauncher",
+      "badPort": "Podaj poprawny port LAN (1024–65535)",
+      "lanHint": "Najpierw otwórz świat w sieci LAN w Minecraft (Esc → Udostępnij w sieci LAN)",
+      "opened": "Świat udostępniony znajomym",
+      "openFailed": "Nie udało się otworzyć tunelu",
+      "closed": "Tunel świata zamknięty",
+      "addressCopied": "Adres skopiowany — wyślij go znajomemu",
+      "linkCopied": "Link skopiowany",
+      "noOnlineFriends": "Brak znajomych online",
+      "shareAddressHint": "Wyślij adres ręcznie lub dodaj znajomych w zakładce Znajomi",
+      "inviteTitle": "Zaproś znajomego do świata",
+      "invited": "Zaproszenie wysłane",
+      "inviteFailed": "Nie udało się wysłać zaproszenia",
+      "lanDetected": "Wykryto świat LAN (port {0})",
+      "lanDetectedHint": "Udostępnij go znajomym jednym kliknięciem bez Hamachi",
+      "openNow": "Udostępnij znajomym",
+      "disconnected": "Tunel został zamknięty",
+      "portDetectedBadge": "Wykryty port LAN: {0}",
+      "playersCount": "Gracze: {0} / {1}",
+      "ttlHours": "Sesja: do {0} godz.",
+      "errors": {
+        "noSession": "Zaloguj się ponownie do konta RxLauncher",
+        "badPort": "Nieprawidłowy numer portu",
+        "lanUnreachable": "Minecraft nie nasłuchuje na tym porcie. Najpierw otwórz świat w sieci LAN.",
+        "relayOffline": "Serwer przekaźnikowy jest chwilowo niedostępny",
+        "relayTimeout": "Przekroczono czas połączenia z przekaźnikiem",
+        "tooMany": "Zbyt wiele prób — poczekaj minutę",
+        "tooManyRooms": "Masz już otwarty aktywny tunel",
+        "noFreePorts": "Wszystkie sloty przekaźnika są zajęte — spróbuj za minutę",
+        "badTicket": "Nieprawidłowy bilet tunelu — spróbuj ponownie",
+        "badHost": "Niezaufany adres przekaźnika",
+        "ttlExpired": "Czas trwania sesji tunelu minął",
+        "relayError": "Błąd komunikacji z przekaźnikiem",
+        "offline": "Brak połączenia z serwerem RxLauncher"
+      }
+    },
+    "bisect": {
+      "button": "Znajdź winowajcę (50/50)",
+      "fromCrash": "Znajdź psujący mod (50/50)",
+      "alreadyTitle": "Wyszukiwanie już trwa",
+      "alreadyText": "Przywrócić wszystkie mody z poprzedniej sesji i zacząć od nowa?",
+      "restart": "Przywróć i zacznij od nowa",
+      "needTwo": "Wymagane są co najmniej 2 włączone mody",
+      "started": "Uruchomiono wyszukiwanie 50/50",
+      "startedHint": "Połowa modów została wyłączona. Uruchom grę i zaznacz wynik.",
+      "found": "Znaleziono problematyczny mod!",
+      "foundTitle": "Wykryto winowajcę błędu",
+      "disableCulprit": "Wyłącz winowajcę i przywróć resztę",
+      "restoreAll": "Przywróć wszystkie mody",
+      "culpritDisabled": "Winowajca wyłączony, pozostałe mody przywrócone",
+      "restored": "Przywrócono wszystkie mody do stanu początkowego",
+      "stepTitle": "Szukanie winowajcy (50/50) · Krok {0} z ~{1}",
+      "stepSub": "Włączono {0} z {1} podejrzanych modów. Uruchom grę i wybierz wynik:",
+      "launch": "Uruchom",
+      "crashed": "Wyrzuciło",
+      "worked": "Działa"
     }
   }
 }
