@@ -192,10 +192,10 @@
         RxCollector.setupLogHijacking();
         RxCollector.writeLog("Launcher started at", Date.now());
 
-        // Обновления и сбор статистики
+        // Обновления и сбор статистики (не блокируют показ окна)
         if (!IS_APP_IN_DEV) {
             RxUpdater.bindUpdate();
-            await RxCollector.collectAndSendStats();
+            RxCollector.collectAndSendStats().catch(() => {});
         } else {
             RxCollector.writeLog("DEVMODE: No updated and stats");
         }
@@ -234,6 +234,10 @@
             $("html").addClass("noEffects");
         }
 
+        // Переводим DOM сразу до показа окна (без 500 мс паузы и мелькания ключей {{...}})
+        RxTranslator.translateAllNodes();
+        $("html").show();
+
         // Окно появляется, когда интерфейс готов: без пустого тёмного окна, анимация видна с первого кадра
         await RxUI.revealWindow();
         if (!IS_APP_IN_DEV && RxConfig.read("disableStartupAnimation", false) !== true) {
@@ -251,6 +255,12 @@
 
         // Брошенный мимо зоны файл не должен открываться вместо лаунчера
         $(document).on("dragover drop", (event) => event.preventDefault());
+        // Блокировка драга картинок через делегирование (без обхода каждого <img>)
+        $(document).on("dragstart", "img", (event) => event.preventDefault());
+        // Закрытие overlay modal по клику за пределы
+        $(".modal-overlay").click(function () {
+            RxModals.hideCurrentOverlay();
+        });
 
         // Скрытие модалок по Esc
         $(document).keydown(e => {
@@ -259,46 +269,26 @@
             }
         })
 
-        // Ожидание для загрузки всех нод
-        setTimeout(() => {
-            // Переводим все ноды в DOM
-            RxTranslator.translateAllNodes();
-            RxTranslator.loadLanguagesList();
-
-            // Блокировка драга картинок
-            $('img').on('dragstart', function (event) {
-                event.preventDefault();
-            });
-
-            // Закрытие overlay modal по клику за пределы
-            $(".modal-overlay").click(function () {
-                RxModals.hideCurrentOverlay();
-            })
-        }, 500);
-
-        // Показываем HTML
-        $("html").show();
-
         // Показываем главный экран до асинхронной загрузки аккаунтов и
         // версий. Иначе поздний showModal("content") может раскрыть главную
         // поверх раздела, который пользователь уже успел открыть.
         RxModals.showModal("content");
 
-        // Загружаем список аккаунтов
-        await RxAccountsManager.refreshElybyProfiles();
+        // Аккаунты показываем мгновенно с диска; профили Ely.by обновляем в фоне без блокировки старта
         RxAccountsUI.reloadAccountsManager();
         RxAccountsUI.reloadAccountSelect();
         RxAccountsUI.bindQuickNick();
+        RxAccountsManager.refreshElybyProfiles().then(() => {
+            RxAccountsUI.reloadAccountsManager();
+            RxAccountsUI.reloadAccountSelect();
+        }).catch(() => {});
 
-        // Загружаем список версий
+        // Загружаем список версий (кэш + установленные показываются сразу, онлайн-список подтягивается в фоне)
         RxVersionsUI.loadVersions();
 
         // Отправляем ipc о готовности лаунчера
         ipcRenderer.send("launcher-ready", RxDiscordRpc.getSettings());
         RxCollector.writeLog("IPC: Launcher ready");
-
-        // Очищаем старый кэш ассетов
-        RxAssetsParsers.clearAssetsCache();
 
         loadSettingsUI();
         RxBlockIcons.bind();
@@ -308,6 +298,10 @@
         RxTray.init();
         RxHotkeys.init();
         RxMicrosoft.init();
+
+        // Список языков для настроек и очистка старого кэша — после первого кадра, не тормозим запуск
+        setTimeout(() => RxTranslator.loadLanguagesList(), 0);
+        setTimeout(() => RxAssetsParsers.clearAssetsCache(), 4000);
 
         // Первый запуск 5.0: знакомство (hello → аккаунт → фон → ник → оптимизация → тур), соглашение — в конце.
         // Кто уже прошёл знакомство: соглашение, затем предложение перенести всё из TLauncher / TL Legacy

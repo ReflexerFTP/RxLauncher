@@ -539,8 +539,16 @@ class Rx5 {
             $hero.find("[data-rx5-title]").text(item.name);
             const meta = [];
             if (item.pack) {
-                const mods = RxInstancesUI.countMods(item.pack);
-                meta.push(`<span><b>${mods}</b> ${Rx5.esc(Rx5.plural(mods, Rx5.t("home.modsForms")))}</span>`);
+                const cachedMods = typeof RxInstancesUI.cachedModCount === "function" ? RxInstancesUI.cachedModCount(item.pack) : null;
+                const modsText = cachedMods !== null ? String(cachedMods) : "…";
+                meta.push(`<span data-rx5-hero-mods="${Rx5.esc(item.pack)}"><b>${modsText}</b> ${Rx5.esc(Rx5.plural(cachedMods ?? 0, Rx5.t("home.modsForms")))}</span>`);
+                if (typeof RxInstancesUI.countModsAsync === "function") {
+                    const packId = item.pack;
+                    RxInstancesUI.countModsAsync(packId).then(count => {
+                        const $slot = $hero.find(`[data-rx5-hero-mods="${CSS.escape(packId)}"]`);
+                        if ($slot.length) $slot.html(`<b>${count}</b> ${Rx5.esc(Rx5.plural(count, Rx5.t("home.modsForms")))}`);
+                    });
+                }
             }
             meta.push(`<span>${Rx5.esc(item.last ? Rx5.fmt(Rx5.t("home.lastPlayed"), Rx5.ago(item.last)) : Rx5.t("home.neverPlayed"))}</span>`);
             if (item.time > 0) meta.push(`<span><b>${Rx5.esc(Rx5.hours(item.time))}</b> ${Rx5.esc(Rx5.t("home.inGame"))}</span>`);
@@ -696,8 +704,13 @@ class Rx5 {
 
     static gb = (mb) => `${(mb / 1024).toFixed(1).replace(/\.0$/, "")} ${MESSAGES.units?.gb || "ГБ"}`;
 
-    // Последний скриншот: ищем файл новее остальных (только список папок, без чтения картинок)
-    static renderShotCard = async () => {
+    // Последний скриншот: кэшируем результат на 30 с, чтобы rxFriendsChanged и листание плиток не сканировали 20 папок каждый раз
+    static shotCacheAt = 0;
+    static shotScanning = false;
+
+    static renderShotCard = async (force = false) => {
+        if (Rx5.shotScanning || (!force && Date.now() - Rx5.shotCacheAt < 30000)) return;
+        Rx5.shotScanning = true;
         try {
             const sources = RxScreenshotsUI.getSources();
             let latest = null;
@@ -712,6 +725,7 @@ class Rx5 {
                     if (!latest || time > latest.time) latest = {file, time};
                 }
             }
+            Rx5.shotCacheAt = Date.now();
             if (!latest) {
                 $("[data-rx5-card-shot]").html(`<span class="material-symbols-outlined">photo_library</span>`).css("background-image", "");
                 $("[data-rx5-card-shot-text]").text(Rx5.t("cards.shotNone"));
@@ -722,6 +736,8 @@ class Rx5 {
             $("[data-rx5-card-shot-text]").text(match ? new Date(+match[1], match[2] - 1, +match[3], +match[4], +match[5]).toLocaleString(RxTranslator.getCurrentLanguage(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : path.basename(latest.file));
         } catch (_) {
             $("[data-rx5-card-shot-text]").text(Rx5.t("cards.shotNone"));
+        } finally {
+            Rx5.shotScanning = false;
         }
     };
 
@@ -850,14 +866,15 @@ class Rx5 {
     static renderBgPickers = () => {
         const current = RxBackdrop.trialKey || RxBackdrop.current();
         const locked = (key) => RxBackdrop.isPremium(key) && !RxBackdrop.hasPlus();
+        // Быстрый рендер без синхронного WebGL: готовые картинки сразу, шейдерные превью дорисовываются по 1 за кадр
         const thumb = (key) => {
-            // Крупная картинка сцены: маленькая (320×200) пикселится на больших карточках
-            const url = RxBackdrop.bigThumb(key);
+            const url = RxBackdrop.peekThumb(key);
             return url ? `background-image:url('${Rx5.esc(url)}')` : "";
         };
-        $("[data-rx5-bgmini]").html(Rx5.bgKeys().map(key => `<button type="button" class="${key === current ? "on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
+        const keys = Rx5.bgKeys();
+        $("[data-rx5-bgmini]").html(keys.map(key => `<button type="button" class="${key === current ? "on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
             data-rx5-bg="${Rx5.esc(key)}" title="${Rx5.esc(RxBackdrop.label(key))}${RxBackdrop.isPremium(key) ? " · Игрок+" : ""}" style="${thumb(key)}">${key === "image:custom" && !thumb(key) ? `<span class="material-symbols-outlined">add_photo_alternate</span>` : ""}</button>`).join(""));
-        $("[data-rx5-bgs]").html(Rx5.bgKeys().map((key, index) => `<div class="rx5-bgc${key === current ? " on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
+        $("[data-rx5-bgs]").html(keys.map((key, index) => `<div class="rx5-bgc${key === current ? " on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
             data-rx5-bg="${Rx5.esc(key)}" style="${thumb(key)};animation-delay:${index * 30}ms" tabindex="0">
             <div class="chk"><span class="material-symbols-outlined">check</span></div>
             ${key === "image:custom" && !thumb(key) ? `<span class="material-symbols-outlined big">add_photo_alternate</span>` : ""}
@@ -867,6 +884,11 @@ class Rx5 {
         $("[data-rx5-bgimgs]").html(RxBackdrop.IMAGES.map((id, index) => `<div class="rx5-bgc${current === `image:${id}` ? " on" : ""}" data-rx5-bg="image:${id}"
             style="background-image:url('assets/backgrounds/min/${id}.${Number(id) >= 6 ? "jpg" : "webp"}');animation-delay:${index * 30}ms" tabindex="0">
             <div class="chk"><span class="material-symbols-outlined">check</span></div></div>`).join(""));
+        RxBackdrop.renderThumbsAsync(keys, (key, url) => {
+            document.querySelectorAll(`[data-rx5-bg="${CSS.escape(key)}"]`).forEach(el => {
+                el.style.backgroundImage = `url('${url}')`;
+            });
+        });
     };
 
     // Раздел «Оформление» в настройках: те же переключатели, что и в центре управления
@@ -1085,10 +1107,13 @@ class Rx5 {
         });
         $(document).on("change", "[data-rx5-ram]", function () { Rx5.onRam(this.value); });
         $(document).on("input", "[data-rx5-vol]", function () {
-            RxConfig.write("sfx5Volume", Number(this.value));
+            RxConfig.writeDeferred("sfx5Volume", Number(this.value), 250);
             $(this).css("--v", `${this.value}%`);
             $("[data-rx5-vol-value]").text(`${this.value}%`);
             Rx5.sfx.hover();
+        });
+        $(document).on("change", "[data-rx5-vol]", function () {
+            RxConfig.write("sfx5Volume", Number(this.value));
         });
         $(document).on("click", "[data-rx5-anim] button, [data-rx5-anim-choice] button", function () { Rx5.setAnimLevel(this.dataset.level); });
         $(document).on("click", "[data-rx5-bg]", function () { Rx5.pickBg(this.dataset.rx5Bg); });
@@ -1177,16 +1202,11 @@ class Rx5 {
         Rx5.tickClock();
         document.addEventListener("visibilitychange", Rx5.tickClock);
         // Мелкие пиксельные иконки модов (16–32 px) при растяжении размывались в кашу — рисуем их чёткими пикселями
-        // Только иконки модов, сборок и каталога: логотипы (Ely.by и т. п.) остаются сглаженными
+        // Только через пассивный load без дорогого MutationObserver по всему document.body
         const crisp = (img) => {
             if (img.naturalWidth && img.naturalWidth <= 32 && img.closest("#modal-mods, #modal-catalog, #modal-instances, #modal-content")) img.classList.add("rx5-px");
         };
         document.addEventListener("load", (e) => { if (e.target.tagName === "IMG") crisp(e.target); }, true);
-        // Картинки из data: и кэша бывают готовы раньше, чем придёт load, — проверяем их при вставке
-        new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
-            if (node.nodeType !== 1) return;
-            (node.tagName === "IMG" ? [node] : node.querySelectorAll("img")).forEach(img => img.complete && crisp(img));
-        }))).observe(document.body, {childList: true, subtree: true});
         Rx5.renderAccents();
         // Переход между разделами: старый скрывается сразу, новый появляется короткой анимацией (было ~600 мс ожидания)
         RxModals.switchModal = (modalName) => {

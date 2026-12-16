@@ -277,9 +277,11 @@ class RxPlayStats {
             }
         }
 
+        let restoredFromBackup = false;
         if (!loaded && fs.existsSync(backupPath)) {
             try {
                 loaded = JSON.parse(fs.readFileSync(backupPath, "utf8"));
+                restoredFromBackup = true;
                 RxCollector.writeLog(`Statistics: Restored data from backup [path=${backupPath}]`);
             } catch (error) {
                 RxCollector.writeLog(`Statistics: Backup could not be read [error=${error.message}]`);
@@ -287,9 +289,11 @@ class RxPlayStats {
         }
 
         RxPlayStats.data = RxPlayStats.normalizeData(loaded || RxPlayStats.createEmptyData());
-        RxPlayStats.recoverInterruptedSession();
-        RxPlayStats.migrateLegacyStatistics();
-        RxPlayStats.saveStats();
+        const recovered = RxPlayStats.recoverInterruptedSession();
+        const migrated = RxPlayStats.migrateLegacyStatistics();
+        if (!loaded || restoredFromBackup || recovered || migrated) {
+            RxPlayStats.saveStats();
+        }
         return RxPlayStats.data;
     };
 

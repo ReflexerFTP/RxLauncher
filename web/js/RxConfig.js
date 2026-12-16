@@ -63,25 +63,64 @@ class RxConfig {
         return true;
     }
 
-    // Прочитать переменную из конфига
+    // Прочитать переменную из конфига (не пишет дефолты на диск при каждом чтении — ноль лишних синхронных записей)
     static read = (key, defaultValue = true) => {
         if (!mainConfig) return this.getDefaultConfig()[key] ?? defaultValue;
         if (!this.isKeyExists(key)) {
-            this.write(key, defaultValue);
             return defaultValue;
         }
         return mainConfig[key];
+    };
+
+    static deferredTimer = 0;
+    static deferredDirty = false;
+
+    static clearDeferredTimer = () => {
+        if (RxConfig.deferredTimer && typeof clearTimeout === "function") clearTimeout(RxConfig.deferredTimer);
+        RxConfig.deferredTimer = 0;
     };
 
     // Записать переменную в конфиг
     static write = (key, value) => {
         if (!mainConfig) mainConfig = this.readConfig();
         if (!mainConfig) return false;
+        if (Object.is(mainConfig[key], value)) {
+            if (RxConfig.deferredDirty) RxConfig.flush();
+            return true;
+        }
         const next = {...mainConfig, [key]: value};
         this.writeConfig(next);
         mainConfig = next;
+        RxConfig.deferredDirty = false;
+        RxConfig.clearDeferredTimer();
         return true;
-    }
+    };
+
+    // Отложенная запись для ползунков и текстовых полей: в памяти сразу, на диск — пачкой без фризов UI
+    static writeDeferred = (key, value, delayMs = 220) => {
+        if (typeof setTimeout !== "function") return RxConfig.write(key, value);
+        if (!mainConfig) mainConfig = this.readConfig();
+        if (!mainConfig) return false;
+        if (Object.is(mainConfig[key], value)) return true;
+        mainConfig = {...mainConfig, [key]: value};
+        RxConfig.deferredDirty = true;
+        RxConfig.clearDeferredTimer();
+        RxConfig.deferredTimer = setTimeout(() => RxConfig.flush(), delayMs);
+        return true;
+    };
+
+    static flush = () => {
+        RxConfig.clearDeferredTimer();
+        if (!RxConfig.deferredDirty || !mainConfig) return false;
+        RxConfig.deferredDirty = false;
+        try {
+            this.writeConfig(mainConfig);
+            return true;
+        } catch (error) {
+            console.warn("Deferred config flush failed", error);
+            return false;
+        }
+    };
 
     // Существует ли ключ в конфиге
     static isKeyExists = (key) => {
@@ -93,3 +132,7 @@ class RxConfig {
 }
 
 mainConfig = RxConfig.readConfig();
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("beforeunload", () => RxConfig.flush());
+    window.addEventListener("pagehide", () => RxConfig.flush());
+}

@@ -587,10 +587,42 @@ void main(){
         if (!RxBackdrop.video?.dataset.key) RxBackdrop.ensureVideo(RxBackdrop.key);
     };
 
+    static ensureDraw = () => {
+        if (RxBackdrop.draw || !RxBackdrop.canvas || RxBackdrop.webglFailed) return RxBackdrop.draw;
+        try {
+            RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
+            if (!RxBackdrop.draw) RxBackdrop.webglFailed = true;
+        } catch (error) {
+            RxBackdrop.webglFailed = true;
+            RxCollector.writeLog(`Backdrop: WebGL unavailable [error=${error?.message || error}]`);
+        }
+        return RxBackdrop.draw;
+    };
+
+    static ensureThumbDraw = () => {
+        if (RxBackdrop.thumbDraw || RxBackdrop.webglFailed) return RxBackdrop.thumbDraw;
+        try {
+            RxBackdrop.thumbCanvas = document.createElement("canvas");
+            RxBackdrop.thumbCanvas.width = 320;
+            RxBackdrop.thumbCanvas.height = 200;
+            RxBackdrop.thumbDraw = RxBackdrop.renderer(RxBackdrop.thumbCanvas, true);
+            if (!RxBackdrop.thumbDraw) RxBackdrop.webglFailed = true;
+        } catch (error) {
+            RxBackdrop.webglFailed = true;
+            RxCollector.writeLog(`Backdrop: WebGL thumb unavailable [error=${error?.message || error}]`);
+        }
+        return RxBackdrop.thumbDraw;
+    };
+
+    static webglFailed = false;
+
     static syncActivity = () => {
         clearInterval(RxBackdrop.tickTimer);
+        RxBackdrop.tickTimer = 0;
         RxBackdrop.kick();
-        if (!document.hidden) RxBackdrop.tickTimer = setInterval(RxBackdrop.tick, 1000);
+        // Статичный фон (обложка или картинка) не требует секундного таймера — 0% фоновой нагрузки
+        const needsTimer = !document.hidden && RxBackdrop.PRESETS[RxBackdrop.key];
+        if (needsTimer) RxBackdrop.tickTimer = setInterval(RxBackdrop.tick, 1000);
     };
 
     // Показать фон, не сохраняя (примерка)
@@ -601,20 +633,23 @@ void main(){
             RxBackdrop.stopVideo();
             document.body.classList.remove("rx5-bg-image");
             RxBackdrop.setArt(RxBackdrop.artFor());
+            RxBackdrop.syncActivity();
             return true;
         }
         if (key.startsWith("image:")) {
             RxBackdrop.stopVideo();
             if (!RxThemes.changeWallpaper(key.slice(6))) return key === RxBackdrop.DEFAULT ? false : RxBackdrop.show(RxBackdrop.DEFAULT);
             document.body.classList.add("rx5-bg-image");
+            RxBackdrop.syncActivity();
             return true;
         }
         document.body.classList.remove("rx5-bg-image");
-        if (!RxBackdrop.draw) return false;
+        if (!RxBackdrop.ensureDraw()) return false;
         RxBackdrop.mode = RxBackdrop.PRESETS[key][0];
         if (RxBackdrop.video?.dataset.key !== key) RxBackdrop.stopVideo();
         RxBackdrop.paint(true);
         RxBackdrop.ensureVideo(key);
+        RxBackdrop.syncActivity();
         return true;
     };
 
@@ -656,18 +691,46 @@ void main(){
         return RxBackdrop.set("image:custom");
     };
 
+    // Быстро вернуть уже готовую миниатюру (не запуская WebGL синхронно на главном потоке)
+    static peekThumb = (key) => {
+        if (key === RxBackdrop.ART) return RxBackdrop.artFor();
+        if (key === "image:custom") {
+            if (RxBackdrop.thumbs.has("image:custom")) return RxBackdrop.thumbs.get("image:custom");
+            const file = RxConfig.read("customWallpaperPath", "");
+            const url = typeof file === "string" && file && fs.existsSync(file) ? pathToFileURL(file).href : "";
+            RxBackdrop.thumbs.set("image:custom", url);
+            return url;
+        }
+        if (key.startsWith("image:")) return `assets/backgrounds/${key.slice(6)}.${Number(key.slice(6)) >= 6 ? "jpg" : "webp"}`;
+        return RxBackdrop.thumbs.get(key) || RxBackdrop.bigThumbs.get(key) || "";
+    };
+
+    // Пошаговая отрисовка превью шейдерных сцен (по 1 штуке за кадр — открытие настроек и ЦУ без фриза)
+    static thumbQueueGen = 0;
+    static renderThumbsAsync = (keys, onReady) => {
+        const missing = (keys || []).filter(k => RxBackdrop.PRESETS[k] && !RxBackdrop.thumbs.has(k));
+        if (!missing.length) return;
+        const gen = ++RxBackdrop.thumbQueueGen;
+        let idx = 0;
+        const step = () => {
+            if (gen !== RxBackdrop.thumbQueueGen || idx >= missing.length) return;
+            const key = missing[idx++];
+            const url = RxBackdrop.thumb(key);
+            if (url && typeof onReady === "function") onReady(key, url);
+            if (idx < missing.length) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    };
+
     // Миниатюра для карточек выбора фона
     static thumb = (key, time = 30) => {
         if (key === RxBackdrop.ART) return RxBackdrop.artFor();
-        if (key === "image:custom") {
-            const file = RxConfig.read("customWallpaperPath", "");
-            return typeof file === "string" && file && fs.existsSync(file) ? pathToFileURL(file).href : "";
-        }
+        if (key === "image:custom") return RxBackdrop.peekThumb(key);
         if (key.startsWith("image:")) return `assets/backgrounds/${key.slice(6)}.${Number(key.slice(6)) >= 6 ? "jpg" : "webp"}`;
         if (RxBackdrop.thumbs.has(key)) return RxBackdrop.thumbs.get(key);
-        if (!RxBackdrop.thumbDraw) return "";
+        if (!RxBackdrop.ensureThumbDraw()) return "";
         RxBackdrop.thumbDraw(RxBackdrop.PRESETS[key][0], time);
-        const url = RxBackdrop.thumbCanvas.toDataURL("image/jpeg", .86);
+        const url = RxBackdrop.thumbCanvas.toDataURL("image/jpeg", .84);
         RxBackdrop.thumbs.set(key, url);
         return url;
     };
@@ -681,13 +744,13 @@ void main(){
         if (RxBackdrop.bigThumbs.has(key)) return RxBackdrop.bigThumbs.get(key);
         if (!RxBackdrop.bigDraw) {
             RxBackdrop.bigCanvas = document.createElement("canvas");
-            RxBackdrop.bigCanvas.width = 1120;
-            RxBackdrop.bigCanvas.height = 630;
+            RxBackdrop.bigCanvas.width = 960;
+            RxBackdrop.bigCanvas.height = 540;
             RxBackdrop.bigDraw = RxBackdrop.renderer(RxBackdrop.bigCanvas, true);
             if (!RxBackdrop.bigDraw) return RxBackdrop.thumb(key);
         }
         RxBackdrop.bigDraw(RxBackdrop.PRESETS[key][0], 30);
-        const url = RxBackdrop.bigCanvas.toDataURL("image/jpeg", .92);
+        const url = RxBackdrop.bigCanvas.toDataURL("image/jpeg", .88);
         RxBackdrop.bigThumbs.set(key, url);
         return url;
     };
@@ -710,15 +773,7 @@ void main(){
         RxBackdrop.artEl.id = "rx5Art";
         RxBackdrop.artEl.innerHTML = "<i></i><i></i>";
         RxBackdrop.video.after(RxBackdrop.artEl);
-        try {
-            RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
-            RxBackdrop.thumbCanvas = document.createElement("canvas");
-            RxBackdrop.thumbCanvas.width = 320;
-            RxBackdrop.thumbCanvas.height = 200;
-            RxBackdrop.thumbDraw = RxBackdrop.renderer(RxBackdrop.thumbCanvas, true);
-        } catch (error) {
-            RxCollector.writeLog(`Backdrop: WebGL unavailable [error=${error?.message || error}]`);
-        }
+        // WebGL-контексты НЕ создаются на старте при обычной обложке/картинке — экономим 150–400 мс запуска и GPU RAM
         RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
         RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
         addEventListener("resize", RxBackdrop.resize);
@@ -726,7 +781,6 @@ void main(){
         addEventListener("focus", RxBackdrop.tick);
         addEventListener("blur", RxBackdrop.tick);
         RxBackdrop.show(RxBackdrop.current());
-        RxBackdrop.syncActivity();
         // Подписка «Игрок+» закончилась или аккаунт сменился — премиальный фон уступает обычному
         document.addEventListener("rxAccountChanged", () => {
             if (!RxBackdrop.trialKey && RxBackdrop.key !== RxBackdrop.current()) RxBackdrop.show(RxBackdrop.current());

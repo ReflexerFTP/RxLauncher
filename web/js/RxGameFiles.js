@@ -3,7 +3,7 @@
 // Источники: серверы Mojang, зеркало RxLauncher и BMCLAPI. «auto» — ядро (mirrors.rs) проверяет все и ставит
 // самый быстрый рабочий первым; явный выбор в настройках ставит источник первым, остальные остаются запасными.
 class RxGameFiles {
-    static CONCURRENCY = 16;
+    static CONCURRENCY = 24;
     static SOURCES = ["auto", "official", "rx", "bmclapi"];
     static MIRROR_IDS = ["official", "rx", "bmclapi"];
     // Хост → путь на зеркале (как в mirrors.rs)

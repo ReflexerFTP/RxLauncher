@@ -68,12 +68,24 @@ class RxBlockIcons {
     static forSeed = (seed) => RxBlockIcons.DEFAULTS[RxBlockIcons.hash(seed) % RxBlockIcons.DEFAULTS.length];
     static forLoader = (type) => RxBlockIcons.LOADERS[type] || "grass_block";
 
-    // Иконка сборки: своя картинка, картинка с Modrinth или блок по имени
+    static iconStampCache = new Map(); // file → {stamp, at}
+    static forgetIconStamp = (id) => {
+        if (!id) RxBlockIcons.iconStampCache.clear();
+        else RxBlockIcons.iconStampCache.delete(path.join(GAME_DATA, "modpacks", id, "icon.png").toLowerCase());
+    };
+
+    // Иконка сборки: своя картинка, картинка с Modrinth или блок по имени (без синхронного statSync на каждый кадр)
     static packIcon = (manifest, id = manifest?.id) => {
         if (manifest?.icon === "pack") {
             const file = path.join(GAME_DATA, "modpacks", id, "icon.png");
-            let stamp = 0;
-            try { stamp = Math.round(fs.statSync(file).mtimeMs); } catch (_) {}
+            const cacheKey = file.toLowerCase();
+            const cached = RxBlockIcons.iconStampCache.get(cacheKey);
+            let stamp = cached && Date.now() - cached.at < 30000 ? cached.stamp : -1;
+            if (stamp < 0) {
+                stamp = 0;
+                try { stamp = Math.round(fs.statSync(file).mtimeMs); } catch (_) {}
+                RxBlockIcons.iconStampCache.set(cacheKey, {stamp, at: Date.now()});
+            }
             return `${pathToFileURL(file).href}?v=${stamp}`;
         }
         if (typeof manifest?.icon === "string" && /^https:\/\//.test(manifest.icon)) return manifest.icon;
@@ -141,11 +153,10 @@ class RxBlockIcons {
     };
 
     // Изометрический блок как в инвентаре: верх светлый, левая грань темнее, правая — ещё темнее.
-    // Пропорции как у иконок в игре (камера под 30°): боковые грани выше половины ширины, куб чуть выше, чем шире.
-    // Рисуем вчетверо крупнее и уменьшаем со сглаживанием: пиксели текстуры чёткие, а края граней без лесенки
-    static SIZE = 512;
+    // Рисуем в 2× (512×512) и уменьшаем до 256×256 со сглаживанием: в 16 раз меньше пикселей, без фризов
+    static SIZE = 256;
     static render = (top, left, right) => {
-        const S = RxBlockIcons.SIZE * 4, k = S / 36.5, v = k * 1.225, cx = S / 2, y0 = (S - 16 * k - 16 * v) / 2, n = top.width;
+        const S = RxBlockIcons.SIZE * 2, k = S / 36.5, v = k * 1.225, cx = S / 2, y0 = (S - 16 * k - 16 * v) / 2, n = top.width;
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = S;
         const ctx = canvas.getContext("2d");
@@ -176,20 +187,23 @@ class RxBlockIcons {
     static build = async () => {
         const found = await RxBlockIcons.readTextures();
         if (!found) return false;
-        fs.mkdirSync(RxBlockIcons.dir(), {recursive: true});
+        await fsPromises.mkdir(RxBlockIcons.dir(), {recursive: true});
         const images = {};
         for (const [name, data] of Object.entries(found.textures)) {
             try { images[name] = await RxBlockIcons.loadImage(data); } catch (_) {}
         }
         const keys = [];
+        let rendered = 0;
         for (const [key, block] of Object.entries(RxBlockIcons.BLOCKS)) {
             const top = images[block.top], left = images[block.left || block.top], right = images[block.right || block.left || block.top];
             if (!top || !left || !right) continue;
             const canvas = RxBlockIcons.render(RxBlockIcons.face(top, block.tint), RxBlockIcons.face(left), RxBlockIcons.face(right));
-            fs.writeFileSync(RxBlockIcons.file(key), Buffer.from(canvas.toDataURL("image/png").split(",")[1], "base64"));
+            await fsPromises.writeFile(RxBlockIcons.file(key), Buffer.from(canvas.toDataURL("image/png").split(",")[1], "base64"));
             keys.push(key);
+            // Отдаём управление браузеру между иконками, чтобы интерфейс оставался плавным
+            if (++rendered % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
         }
-        fs.writeFileSync(path.join(RxBlockIcons.dir(), "index.json"), JSON.stringify({version: RxBlockIcons.VERSION, source: found.source, keys}));
+        await fsPromises.writeFile(path.join(RxBlockIcons.dir(), "index.json"), JSON.stringify({version: RxBlockIcons.VERSION, source: found.source, keys}));
         return keys;
     };
 
@@ -198,8 +212,14 @@ class RxBlockIcons {
         RxBlockIcons.lastTry = Date.now();
         RxBlockIcons.loading = (async () => {
             try {
-                const index = JSON.parse(fs.readFileSync(path.join(RxBlockIcons.dir(), "index.json"), "utf8"));
-                if (index.version === RxBlockIcons.VERSION && Array.isArray(index.keys) && index.keys.every(key => fs.existsSync(RxBlockIcons.file(key)))) {
+                const dir = RxBlockIcons.dir();
+                const [rawIndex, entries] = await Promise.all([
+                    fsPromises.readFile(path.join(dir, "index.json"), "utf8"),
+                    fsPromises.readdir(dir)
+                ]);
+                const index = JSON.parse(rawIndex);
+                const present = new Set(entries.map(name => name.toLowerCase()));
+                if (index.version === RxBlockIcons.VERSION && Array.isArray(index.keys) && index.keys.every(key => present.has(`${key}.png`.toLowerCase()))) {
                     RxBlockIcons.keys = index.keys.filter(key => RxBlockIcons.BLOCKS[key]);
                 }
             } catch (_) {}
@@ -230,6 +250,7 @@ class RxBlockIcons {
     static applyToPack = (id, key) => {
         if (!RxBlockIcons.has(key) || !RxPacks.isModpackExists(id)) return false;
         fs.copyFileSync(RxBlockIcons.file(key), path.join(GAME_DATA, "modpacks", id, "icon.png"));
+        RxBlockIcons.forgetIconStamp(id);
         RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: "pack", blockIcon: key});
         return true;
     };

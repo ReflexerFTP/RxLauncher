@@ -24,11 +24,29 @@ class RxInstancesUI {
         return Array.isArray(order) ? order.indexOf(id) : -1;
     };
 
+    // Кэш количества модов сборки (без синхронных readdirSync при листании плиток на главной)
+    static modCountCache = new Map(); // id → {count, at}
+    static cachedModCount = (id) => {
+        const hit = RxInstancesUI.modCountCache.get(String(id || "").toLowerCase());
+        return hit && Date.now() - hit.at < 15000 ? hit.count : null;
+    };
+    static countModsAsync = async (id) => {
+        const cached = RxInstancesUI.cachedModCount(id);
+        if (cached !== null) return cached;
+        let count = 0;
+        try {
+            count = (await fsPromises.readdir(path.join(RxInstancesUI.dirFor(id), "mods"))).filter(name => /\.jar$/i.test(name)).length;
+        } catch (_) {}
+        RxInstancesUI.modCountCache.set(String(id || "").toLowerCase(), {count, at: Date.now()});
+        return count;
+    };
+
     // Число модов на карточках считается в фоне, параллельно для всех сборок (синхронно — 60 сборок держали окно)
     static fillModCounts = (instances) => {
         instances.forEach(async (instance) => {
             let count = 0;
             try { count = (await fsPromises.readdir(path.join(RxInstancesUI.dirFor(instance.id), "mods"))).filter(name => /\.jar$/i.test(name)).length; } catch (_) {}
+            RxInstancesUI.modCountCache.set(String(instance.id || "").toLowerCase(), {count, at: Date.now()});
             $(`#modal-instances .inst-card[data-instance="${CSS.escape(instance.id)}"] [data-inst-mods]`).text(MESSAGES.instances.mods.replace("{0}", count));
         });
     };
@@ -418,6 +436,7 @@ class RxInstancesUI {
         const result = await ipcRenderer.invoke("open-dialog", {properties: ["openFile"], filters: [{name: "PNG", extensions: ["png"]}]});
         if (!Array.isArray(result) || !result[0]) return;
         fs.copyFileSync(result[0], path.join(RxInstancesUI.dirFor(id), "icon.png"));
+        RxBlockIcons.forgetIconStamp(id);
         RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: "pack", blockIcon: undefined});
         RxBlockIcons.renderPicker("");
         $("#modal-instances [data-instance-icon-reset]").prop("hidden", false);
@@ -427,6 +446,7 @@ class RxInstancesUI {
     static resetIcon = () => {
         const id = RxInstancesUI.editingId;
         if (!id) return;
+        RxBlockIcons.forgetIconStamp(id);
         RxPacks.writeModpackManifest(id, {...RxPacks.getModpackManifest(id), icon: false, blockIcon: undefined});
         RxBlockIcons.renderPicker(RxBlockIcons.forSeed(id));
         $("#modal-instances [data-instance-icon-reset]").prop("hidden", true);

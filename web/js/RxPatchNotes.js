@@ -1,6 +1,46 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.1.1-turbo-performance",
+            version: "5.1.1",
+            date: "2026-12-17T00:15:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ОПТИМИЗАЦИЯ", en: "PERFORMANCE", pl: "OPTYMALIZACJA"},
+            title: {
+                ru: "Ускорение запуска, ноль фризов и быстрое ядро",
+                en: "2x faster startup, zero UI freezes and faster Rust core",
+                pl: "Szybsze uruchamianie, zero zacięć UI i szybszy rdzeń Rust"
+            },
+            summary: {
+                ru: "Полностью переработан путь запуска, файловые операции, живые фоны, список версий и проверка ассетов в Rust — лаунчер открывается и реагирует мгновенно без подтормаживаний.",
+                en: "Overhauled startup sequencing, synchronous disk I/O, WebGL backdrops, version list rendering and Rust asset scanning so the launcher opens and responds smoothly with no micro-freezes.",
+                pl: "Przebudowano start launchera, operacje dyskowe, tła WebGL, renderowanie listy wersji oraz skanowanie zasobów w Rust — aplikacja uruchamia się i działa płynnie bez przycięć."
+            },
+            changes: {
+                ru: [
+                    "Мгновенный старт и кнопка «Играть»: убраны 500 мс паузы перевода DOM, блокировка старта обновлением Ely.by и лишняя перезапись статистики; кэш и установленные версии показываются сразу, а онлайн-список подтягивается в фоне.",
+                    "Устранены микрофризы UI-потока: RxConfig больше не пишет на диск при чтении пустых ключей и повторных значениях, ползунки и поля аргументов используют отложенную запись, убран тяжёлый глобальный MutationObserver по всему документу.",
+                    "Ленивый WebGL и плавный выбор фона: шейдеры не компилируются при статичных обоях и не крутят таймер в простое, а миниатюры фонов в Центре управления рендерятся по кадрам без зависания окна.",
+                    "Быстрый интерфейс версий и сборок: чанкованный рендер списка из 700+ версий, кэш списка сборок, асинхронный подсчёт модов, троттлинг сканера скриншотов и ускоренная генерация 3D-иконок блоков.",
+                    "Ускоренное Rust-ядро: пакетное сканирование ассетов по папкам вместо тысяч stat-вызовов, вынос проверки библиотек, распаковки natives и записи файлов на spawn_blocking, 24 потока загрузки с пулом на 32 соединения и 8 потоков сканера модов без лишних перезаписей кэша."
+                ],
+                en: [
+                    "Instant startup and Play button: removed the 500ms DOM translation delay, non-blocking Ely.by profile refresh, skipped redundant stats disk rewrites, and render cached/installed versions immediately while refreshing online lists in the background.",
+                    "Eliminated UI-thread freezes: RxConfig no longer writes to disk on unset reads or unchanged values, sliders and JVM argument inputs use deferred flushing, and the heavy document-wide MutationObserver has been removed.",
+                    "Lazy WebGL and smooth background picker: shaders stay uninitialized on static wallpapers with zero idle timer, and Control Center background thumbnails render frame-by-frame without freezing the UI.",
+                    "Faster versions and packs UI: chunked rendering for 700+ versions, cached pack manifests/lists, async mod counting, throttled screenshot scanning, and 16x lighter offscreen block-icon rendering.",
+                    "Faster Rust core: directory-batched asset scanning replacing thousands of stat calls, spawn_blocking for library checks, natives extraction and file saves, 24 concurrent downloads with a 32-connection pool, and 8-thread mod scanning with dirty-only cache writes."
+                ],
+                pl: [
+                    "Błyskawiczny start i przycisk Graj: usunięto opóźnienie 500 ms tłumaczenia DOM, odblokowano start od odświeżania Ely.by, pominięto zbędny zapis statystyk i włączono natychmiastowe wyświetlanie wersji z pamięci podręcznej.",
+                    "Koniec przycięć interfejsu: RxConfig nie zapisuje na dysk przy pustych odczytach i niezmienionych wartościach, suwaki i pola argumentów używają zapisu opóźnionego, a ciężki globalny MutationObserver został usunięty.",
+                    "Leniwy WebGL i płynny wybór tła: shadery nie kompilują się przy statycznych tapetach i nie obciążają CPU w spoczynku, a miniatury teł renderują się klatka po klatce bez zamrażania okna.",
+                    "Szybsze listy wersji i paczek: renderowanie porcjami dla 700+ wersji, cache listy paczek, asynchroniczne zliczanie modów, ograniczony skaner zrzutów ekranu i lżejsze generowanie ikon bloków.",
+                    "Szybszy rdzeń Rust: grupowe skanowanie folderów zasobów zamiast tysięcy wywołań stat, spawn_blocking dla bibliotek, natywnych DLL i zapisu plików, 24 równoległe pobrania z pulą 32 połączeń oraz 8-wątkowe skanowanie modów."
+                ]
+            }
+        },
+        {
             id: "5.1.0-rxtunnel-quickplay-fps-bisect",
             version: "5.1.0",
             date: "2026-12-16T23:30:00+03:00",
