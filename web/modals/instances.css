@@ -301,4 +301,6 @@
 .inst-check b { font-size: 9.5pt; }
 .inst-check small { color: var(--text-sub); font-size: 8.5pt; }
 .inst-hint-small { margin: 0; color: var(--text-sub); font-size: 8.5pt; line-height: 1.45; }
-[data-instance-java-path-row][hidden], [data-instance-java-version-row][hidden], [data-instance-template-row][hidden] { display: none; }
+[data-instance-java-path-row][hidden], [data-instance-java-version-row][hidden], [data-instance-template-row][hidden], [data-instance-fps-box][hidden], [data-instance-fps-shaders-row][hidden] { display: none; }
+.inst-fps-box { display: flex; flex-direction: column; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--theme-primary) 32%, var(--rx-stroke)); background: color-mix(in srgb, var(--theme-primary) 7%, var(--theme-primaryBgLight)); }
+.inst-fps-sub { padding-left: 14px; border-left: 2px solid var(--rx-stroke); }

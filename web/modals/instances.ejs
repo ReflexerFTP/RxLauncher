@@ -129,6 +129,18 @@
                 <select data-instance-version></select>
             </label>
 
+            <!-- Пресет «FPS Boost в 1 клик» при создании новой модовой сборки -->
+            <div class="inst-fps-box" data-instance-fps-box hidden>
+                <label class="inst-check">
+                    <span class="switch"><input type="checkbox" data-instance-fps-boost><span class="inner"></span></span>
+                    <span><b>{{instances.fpsBoost}}</b><small>{{instances.fpsBoostHint}}</small></span>
+                </label>
+                <label class="inst-check inst-fps-sub" data-instance-fps-shaders-row hidden>
+                    <span class="switch"><input type="checkbox" data-instance-fps-shaders><span class="inner"></span></span>
+                    <span><b>{{instances.fpsShaders}}</b><small>{{instances.fpsShadersHint}}</small></span>
+                </label>
+            </div>
+
             <div class="inst-field-row">
                 <label class="inst-field">
                     <span>{{instances.memory}}</span>

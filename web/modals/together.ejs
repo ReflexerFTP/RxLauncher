@@ -10,6 +10,58 @@
     </header>
 
     <div class="tg-scroll">
+        <!-- RxTunnel: открыть локальный мир (Open to LAN) друзьям без Hamachi / Radmin -->
+        <section class="tg-card tg-tunnel" data-tunnel-card>
+            <div class="tg-card-head">
+                <span class="material-symbols-outlined">lan</span>
+                <div class="tg-tunnel-head-copy">
+                    <div class="tg-tunnel-title-row">
+                        <h2>{{tunnel.title}}</h2>
+                        <span class="tg-tunnel-pill" data-tunnel-status>{{tunnel.statusOff}}</span>
+                    </div>
+                    <p>{{tunnel.subtitle}}</p>
+                </div>
+            </div>
+
+            <div class="tg-tunnel-idle" data-tunnel-idle>
+                <div class="tg-tunnel-controls">
+                    <label class="inst-field tg-tunnel-port-field">
+                        <span>{{tunnel.portLabel}}</span>
+                        <input type="number" min="1024" max="65535" data-tunnel-port placeholder="54321"/>
+                    </label>
+                    <button type="button" data-tunnel-action="open">
+                        <span class="material-symbols-outlined">public</span>
+                        <span>{{tunnel.openBtn}}</span>
+                    </button>
+                </div>
+                <div class="tg-tunnel-meta-row">
+                    <span class="tg-tunnel-detected" data-tunnel-detected hidden></span>
+                    <span class="tg-tunnel-steps">{{tunnel.steps}}</span>
+                </div>
+            </div>
+
+            <div class="tg-tunnel-live" data-tunnel-live hidden>
+                <div class="tg-tunnel-addr-box">
+                    <code data-tunnel-address></code>
+                    <div class="tg-tunnel-stats">
+                        <span data-tunnel-players></span>
+                        <span data-tunnel-ttl></span>
+                    </div>
+                </div>
+                <div class="tg-actions">
+                    <button type="button" data-tunnel-action="copy"><span class="material-symbols-outlined">content_copy</span><span>{{tunnel.copyAddress}}</span></button>
+                    <button type="button" class="transparent" data-tunnel-action="copy-link"><span class="material-symbols-outlined">link</span><span>{{tunnel.copyLink}}</span></button>
+                    <button type="button" class="transparent" data-tunnel-action="invite"><span class="material-symbols-outlined">send</span><span>{{tunnel.inviteFriend}}</span></button>
+                    <button type="button" class="transparent tg-tunnel-stop" data-tunnel-action="close"><span class="material-symbols-outlined">link_off</span><span>{{tunnel.closeBtn}}</span></button>
+                </div>
+            </div>
+
+            <div class="tg-tunnel-plus" data-tunnel-plus-hint>
+                <span>{{tunnel.freeLimit}}</span>
+                <button type="button" class="transparent" data-tunnel-action="plus"><span class="material-symbols-outlined">star</span><span>{{tunnel.upgradePlus}}</span></button>
+            </div>
+        </section>
+
         <div class="tg-grid">
             <!-- Поделиться -->
             <section class="tg-card">

@@ -440,3 +440,39 @@ fn log_batch_joins_and_caps() {
     assert!(text.starts_with("[RxCore]: 5 log line(s) skipped\n5\n"));
     assert!(text.ends_with("\n20004"));
 }
+
+#[test]
+fn lan_port_detection() {
+    use crate::game::parse_lan_port;
+    assert_eq!(parse_lan_port("[14:02:11] [Render thread/INFO]: [CHAT] Local game hosted on port 54321"), Some(54321));
+    assert_eq!(parse_lan_port("[14:02:11] [Server thread/INFO]: Started serving on 49152"), Some(49152));
+    assert_eq!(parse_lan_port("[14:02:11] [Server thread/INFO]: Started serving on 0.0.0.0:50100"), Some(50100));
+    assert_eq!(parse_lan_port("[CHAT] Локальная игра открыта на порту [51234]"), Some(51234));
+    assert_eq!(parse_lan_port("[CHAT] Порт локального сервера: 60123."), Some(60123));
+    assert_eq!(parse_lan_port("[CHAT] Gra lokalna jest dostępna na porcie 55555"), Some(55555));
+    assert_eq!(parse_lan_port("Local game hosted on port 80"), None);
+    assert_eq!(parse_lan_port("Connecting to mc.hypixel.net, 25565"), None);
+}
+
+#[test]
+fn deep_link_validation() {
+    use crate::system::{extract_deep_link, sanitize_deep_link};
+    assert_eq!(sanitize_deep_link("rxlauncher://pack/RX1-AbCdEf1234_x").as_deref(), Some("rxlauncher://pack/RX1-AbCdEf1234_x"));
+    assert_eq!(sanitize_deep_link("rxlauncher://play/mc.hypixel.net:25565/").as_deref(), Some("rxlauncher://play/mc.hypixel.net:25565"));
+    assert_eq!(sanitize_deep_link("rxlauncher://launch/Fabric%201.21.4").as_deref(), Some("rxlauncher://launch/Fabric%201.21.4"));
+    for bad in ["https://rxlauncher.xyz", "rxlauncher://exec/calc", "rxlauncher://play/bad host", "rxlauncher://pack/notrx", "rxlauncher://launch/a\nb"] {
+        assert_eq!(sanitize_deep_link(bad), None, "{bad} must be rejected");
+    }
+    let found = extract_deep_link(vec!["RxLauncher.exe".into(), "rxlauncher://play/rxlauncher.xyz:25510".into()]);
+    assert_eq!(found.as_deref(), Some("rxlauncher://play/rxlauncher.xyz:25510"));
+}
+
+#[test]
+fn tunnel_frame_encoding() {
+    let frame = crate::tunnel::encode_frame(4, 0x01020304, b"ping");
+    assert_eq!(frame.len(), 13);
+    assert_eq!(frame[0], 4);
+    assert_eq!(&frame[1..5], &[1, 2, 3, 4]);
+    assert_eq!(&frame[5..9], &[0, 0, 0, 4]);
+    assert_eq!(&frame[9..], b"ping");
+}

@@ -133,6 +133,22 @@ pub async fn dispatch(app: &AppHandle, input: Value) -> BridgeResult {
             crate::updater::install(app);
             ok(Value::Null)
         }
+        "tunnel-open" => crate::tunnel::open(app, arg(&args, 0)).await,
+        "tunnel-close" => crate::tunnel::close(app),
+        "tunnel-status" => ok(crate::tunnel::status()),
+        "lan-port" => ok(state.get_lan_port()),
+        "pending-deep-link" => ok(state.take_deep_link()),
+        "create-desktop-shortcut" => {
+            let payload = arg(&args, 0);
+            let name = payload.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+            let version_id = payload.get("versionId").and_then(Value::as_str).unwrap_or("").to_string();
+            blocking(move || crate::system::create_desktop_shortcut(&name, &version_id)).await
+        }
+        "gpu-preference" => {
+            let path = arg(&args, 0).as_str().unwrap_or("").to_string();
+            crate::scope::check(&path, Access::Read, "gpu-preference")?;
+            ok(crate::system::ensure_discrete_gpu(Path::new(&path)))
+        }
 
         other => {
             crate::logs::write("warn", &format!("IPC channel not implemented yet: {other}"));

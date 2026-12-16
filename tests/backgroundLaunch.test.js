@@ -43,8 +43,9 @@ function load(name) {
         assert.equal(config.overrides.gameDirectory, path.join(root, "modpacks", "alpha"));
         assert(config.customArgs.includes("-Dpack=alpha"));
         assert(!config.customArgs.includes("-Dpack=beta"));
-        assert(config.customLaunchArgs.includes("original.example"));
-        assert(!config.customLaunchArgs.includes("new-server.example"));
+        assert(config.customLaunchArgs.includes("--quickPlayMultiplayer"));
+        assert(config.customLaunchArgs.includes("original.example:25565"));
+        assert(!config.customLaunchArgs.some(arg => String(arg).includes("new-server.example")));
         console.log("Background launch keeps its original pack, account, memory, JVM arguments and server: OK");
     } finally {fs.rmSync(root, {recursive: true, force: true});}
 })().catch(error => {console.error(error); process.exitCode = 1;});

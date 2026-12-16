@@ -18,6 +18,7 @@
     <div class="crash-findings" data-crash-findings></div>
 
     <footer class="crash-footer">
+        <button class="transparent" data-crash-action="bisect"><span class="material-symbols-outlined">troubleshoot</span><span>{{bisect.fromCrash}}</span></button>
         <button class="transparent" data-crash-action="report"><span class="material-symbols-outlined">description</span><span>{{crash.openReport}}</span></button>
         <button class="transparent" data-crash-action="console"><span class="material-symbols-outlined">terminal</span><span>{{crash.openConsole}}</span></button>
         <button class="transparent" data-crash-action="mclogs"><span class="material-symbols-outlined">cloud_upload</span><span>mclo.gs</span></button>

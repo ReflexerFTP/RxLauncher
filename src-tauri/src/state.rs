@@ -15,6 +15,8 @@ pub struct AppState {
     force_close: AtomicBool,
     pub files: Mutex<FileTable>,
     pub http_aborts: Mutex<HashMap<u64, tokio::sync::watch::Sender<Option<String>>>>,
+    pending_deep_link: Mutex<Option<String>>,
+    lan_port: Mutex<Option<u16>>,
 }
 
 #[derive(Default)]
@@ -43,7 +45,29 @@ impl AppState {
             force_close: AtomicBool::new(false),
             files: Mutex::new(FileTable::default()),
             http_aborts: Mutex::new(HashMap::new()),
+            pending_deep_link: Mutex::new(None),
+            lan_port: Mutex::new(None),
         })
+    }
+
+    pub fn set_deep_link(&self, link: String) {
+        if let Ok(mut slot) = self.pending_deep_link.lock() {
+            *slot = Some(link);
+        }
+    }
+
+    pub fn take_deep_link(&self) -> Option<String> {
+        self.pending_deep_link.lock().ok().and_then(|mut slot| slot.take())
+    }
+
+    pub fn set_lan_port(&self, port: Option<u16>) {
+        if let Ok(mut slot) = self.lan_port.lock() {
+            *slot = port;
+        }
+    }
+
+    pub fn get_lan_port(&self) -> Option<u16> {
+        self.lan_port.lock().ok().and_then(|slot| *slot)
     }
 
     pub fn game_active(&self) -> bool {

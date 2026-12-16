@@ -157,6 +157,7 @@ class RxModsManager {
         $modal.find("[data-mods-sort]").val(RxModsManager.getSort());
         $modal.find('[data-mods-action="last-crash"]').prop("hidden", typeof RxCrashAnalyzer === "undefined" || !RxCrashAnalyzer.loadLastReport());
         RxModsManager.render();
+        if (typeof RxModBisect !== "undefined") RxModBisect.render();
         RxModsManager.loadMeta();
         return true;
     };
@@ -613,6 +614,7 @@ class RxModsManager {
         $("#modal-mods").on("click", "[data-mods-action]", function () {
             const action = $(this).data("mods-action");
             if (action === "add") RxModsManager.add();
+            if (action === "bisect" && typeof RxModBisect !== "undefined") RxModBisect.start();
             if (action === "backup") RxModsManager.backup();
             if (action === "rollback") RxModsManager.rollback();
             if (action === "folder") RxModsManager.openFolder();

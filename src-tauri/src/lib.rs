@@ -22,6 +22,7 @@ mod scope;
 mod secure;
 mod state;
 mod system;
+mod tunnel;
 mod updater;
 mod vault;
 mod window;
@@ -29,13 +30,17 @@ mod window;
 #[cfg(test)]
 mod tests;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{Emitter, Manager, WindowEvent};
 
 pub fn run() {
     logs::init();
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            // Второй запуск — просто показать уже открытый лаунчер
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // Второй запуск: если передан rxlauncher:// — передаём в окно, затем показываем лаунчер
+            if let Some(link) = system::extract_deep_link(args) {
+                app.state::<state::AppState>().set_deep_link(link.clone());
+                let _ = app.emit("rx:deep-link", link);
+            }
             window::show_launcher(app);
         }))
         .plugin(tauri_plugin_dialog::init())
@@ -48,6 +53,9 @@ pub fn run() {
             {
                 let state = app.state::<state::AppState>();
                 scope::init(app.handle(), &state.user_data, &state.web_root);
+                if let Some(link) = system::extract_deep_link(std::env::args()) {
+                    state.set_deep_link(link);
+                }
             }
             // История команд, оставшаяся в папках игры (например, после сбоя), — в хранилище
             let user_data = app.state::<state::AppState>().user_data.clone();
@@ -57,6 +65,7 @@ pub fn run() {
                     logs::write("info", &format!("CommandHistory: swept {hidden} folder(s) at startup"));
                 }
                 system::keep_custom_uninstaller();
+                system::register_protocol();
             });
             logs::write("info", &format!("RxLauncher {} started (Tauri {})", app.package_info().version, tauri::VERSION));
             updater::start(app.handle());
@@ -114,6 +123,7 @@ pub fn run() {
         .expect("error while building RxLauncher")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit) {
+                tunnel::stop_all();
                 if let Some(reader) = app.try_state::<media::Reader>() { reader.stop(); }
             }
         });

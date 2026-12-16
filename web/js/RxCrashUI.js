@@ -117,6 +117,11 @@ class RxCrashUI {
             const action = $(this).data("crash-action");
             const report = RxCrashUI.report;
             if (action === "close") return RxCrashUI.hide();
+            if (action === "bisect" && typeof RxModBisect !== "undefined") {
+                await RxCrashUI.hide();
+                await RxModals.switchModal("mods");
+                return RxModBisect.start();
+            }
             if (action === "report" && report) openExternal(report.crashReportPath || report.hsErrPath);
             if (action === "console") {
                 await RxCrashUI.hide();

@@ -101,6 +101,7 @@ class RxInstancesUI {
                     <button class="transparent" data-instance-action="folder" title="${esc(MESSAGES.instances.openFolder)}"><span class="material-symbols-outlined">folder_open</span></button>
                     <button class="transparent" data-instance-action="edit" title="${esc(MESSAGES.instances.settings)}"><span class="material-symbols-outlined">tune</span></button>
                     <button class="transparent" data-instance-action="share" title="${esc(MESSAGES.instances.share)}"><span class="material-symbols-outlined">ios_share</span></button>
+                    <button class="transparent" data-instance-action="shortcut" title="${esc(MESSAGES.instances.shortcut || "Ярлык на рабочий стол")}"><span class="material-symbols-outlined">add_to_home_screen</span></button>
                     <button class="transparent" data-instance-action="duplicate" title="${esc(MESSAGES.instances.duplicate)}"><span class="material-symbols-outlined">content_copy</span></button>
                     <button class="transparent inst-delete" data-instance-action="delete" title="${esc(MESSAGES.instances.delete)}"><span class="material-symbols-outlined">delete</span></button>
                 </div>
@@ -176,8 +177,11 @@ class RxInstancesUI {
             if (hooks.pre || hooks.post) $dialog.find("[data-instance-advanced]").prop("open", true);
         });
         $dialog.find("[data-instance-advanced]").prop("open", Boolean(id) && (settings.javaMode !== "auto" || !settings.useGlobalArgs || !settings.optimizations || Boolean(settings.env)));
+        $dialog.find("[data-instance-fps-boost]").prop("checked", false);
+        $dialog.find("[data-instance-fps-shaders]").prop("checked", false);
         RxInstancesUI.syncMemoryField();
         RxInstancesUI.syncJavaFields();
+        RxInstancesUI.syncFpsBoost();
         $dialog.prop("hidden", false);
         setTimeout(() => $dialog.find("[data-instance-name]").trigger("focus"), 50);
     };
@@ -217,6 +221,7 @@ class RxInstancesUI {
         $dialog.find("[data-instance-env]").val(settings.env || "");
         RxInstancesUI.syncMemoryField();
         RxInstancesUI.syncJavaFields();
+        RxInstancesUI.syncFpsBoost();
     };
 
     static deleteTemplate = async () => {
@@ -255,6 +260,16 @@ class RxInstancesUI {
         $("#modal-instances [data-instance-memory-row]").toggleClass("disabled", !manual).find("input").prop("disabled", !manual);
     };
 
+    static syncFpsBoost = () => {
+        const $dialog = $("#modal-instances [data-instance-dialog]");
+        const versionId = String($dialog.find("[data-instance-version]").val() || "");
+        const canBoost = !RxInstancesUI.editingId && typeof RxFpsBoost !== "undefined" && Boolean(RxFpsBoost.parseTarget(versionId));
+        $dialog.find("[data-instance-fps-box]").prop("hidden", !canBoost);
+        const boostOn = canBoost && $dialog.find("[data-instance-fps-boost]").is(":checked");
+        $dialog.find("[data-instance-fps-shaders-row]").prop("hidden", !boostOn);
+        if (!boostOn) $dialog.find("[data-instance-fps-shaders]").prop("checked", false);
+    };
+
     static save = async () => {
         const $dialog = $("#modal-instances [data-instance-dialog]");
         const name = String($dialog.find("[data-instance-name]").val() || "").trim().slice(0, 48);
@@ -286,6 +301,8 @@ class RxInstancesUI {
         };
 
         const templateId = RxInstancesUI.editingId ? "" : String($dialog.find("[data-instance-template]").val() || "");
+        const fpsBoostWanted = !RxInstancesUI.editingId && $dialog.find("[data-instance-fps-boost]").is(":checked");
+        const fpsShadersWanted = fpsBoostWanted && $dialog.find("[data-instance-fps-shaders]").is(":checked");
         let id = RxInstancesUI.editingId;
         if (id) {
             const previous = RxPacks.getModpackManifest(id);
@@ -325,6 +342,10 @@ class RxInstancesUI {
         RxInstancesUI.closeDialog();
         RxInstancesUI.render();
         RxVersionsUI.loadVersions();
+        if (fpsBoostWanted && typeof RxFpsBoost !== "undefined") {
+            const target = RxFpsBoost.parseTarget(versionId);
+            if (target) RxFpsBoost.install(id, {mcVersion: target.mcVersion, loader: target.loader, shaders: fpsShadersWanted});
+        }
     };
 
     static saveTemplate = async () => {
@@ -430,6 +451,8 @@ class RxInstancesUI {
                 return RxInstancesUI.openDialog(id);
             case "share":
                 return RxTogetherUI.openFor(`pack-${id}`);
+            case "shortcut":
+                return RxInstancesUI.createShortcut(instance.displayName || id, `pack-${id}`);
             case "update":
                 $button.prop("disabled", true);
                 return RxCatalog.updatePack(id);
@@ -509,6 +532,16 @@ class RxInstancesUI {
         }
     };
 
+    static createShortcut = async (name, versionId) => {
+        try {
+            await ipcRenderer.invoke("create-desktop-shortcut", {name, versionId});
+            RxToasts.create(MESSAGES.instances.shortcutCreated || "Ярлык создан на рабочем столе", "add_to_home_screen", name, "success");
+        } catch (error) {
+            RxCollector.writeLog(`Shortcut: create failed [version=${versionId}] [error=${error?.message || error}]`);
+            RxToasts.create(MESSAGES.instances.shortcutFailed || "Не удалось создать ярлык", "error", error?.message || "", "error");
+        }
+    };
+
     static init = () => {
         const $modal = $("#modal-instances");
         $(document).on("showModalEvent", (event) => {
@@ -530,6 +563,7 @@ class RxInstancesUI {
         $modal.on("click", "[data-instance-icon-reset]", () => RxInstancesUI.resetIcon());
         $modal.on("change", "[data-instance-memory-mode]", () => RxInstancesUI.syncMemoryField());
         $modal.on("change", "[data-instance-java-mode]", () => RxInstancesUI.syncJavaFields());
+        $modal.on("change", "[data-instance-version], [data-instance-fps-boost]", () => RxInstancesUI.syncFpsBoost());
         $modal.on("change", "[data-instance-template]", function () { RxInstancesUI.applyTemplate(String($(this).val() || "")); });
         $modal.on("click", "[data-instance-template-delete]", () => RxInstancesUI.deleteTemplate());
         $modal.on("click", "[data-instance-java-browse]", () => RxInstancesUI.browseJava());

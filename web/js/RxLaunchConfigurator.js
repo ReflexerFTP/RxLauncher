@@ -2,6 +2,34 @@
     static ZIP_EOCD_SIGNATURE = [0x50, 0x4b, 0x05, 0x06];
     static ZIP64_EOCD_SIGNATURE = [0x50, 0x4b, 0x06, 0x06];
 
+    static isQuickPlayVersion = (versionNumber) => {
+        const match = String(versionNumber || "").match(/(\d+)\.(\d+)/);
+        if (!match) return false;
+        const major = Number(match[1]);
+        const minor = Number(match[2]);
+        return major > 1 || (major === 1 && minor >= 20);
+    };
+
+    static sanitizeWorldName = (world) => {
+        const value = String(world || "").trim();
+        if (!value || value.length > 128 || /[\\/\0\r\n]/.test(value) || value === "." || value === "..") return "";
+        return value;
+    };
+
+    static splitServerHostPort = (server) => {
+        const value = String(server || "").trim();
+        if (!value) return {host: "", port: ""};
+        if (value.startsWith("[")) {
+            const m = value.match(/^\[([^\]]+)\](?::(\d+))?$/);
+            return m ? {host: m[1], port: m[2] || ""} : {host: value, port: ""};
+        }
+        const idx = value.lastIndexOf(":");
+        if (idx > 0 && /^\d+$/.test(value.slice(idx + 1))) {
+            return {host: value.slice(0, idx), port: value.slice(idx + 1)};
+        }
+        return {host: value, port: ""};
+    };
+
     // options: javaPath / javaMajor — Java, выбранная при запуске (в том числе своя Java сборки), instance — личные настройки сборки
     static createConfigForVersion = async (version, javaVersion, loaderVersion = "", options = {}) => {
         RxCollector.writeLog(`Config: Preparing launch config [version=${version}] [java=${javaVersion}]`);
@@ -59,7 +87,8 @@
 
         RxCollector.writeLog(`Config: Prepared modded launch config [type=${versionParsed.type}]`);
         resultConfig = {...moddedLaunchConfig, ...resultConfig};
-        resultConfig = RxLaunchConfigurator.applySettingsFixesToConfig(versionParsed, resultConfig, options.instance, sourceId, server);
+        resultConfig.preferDiscreteGpu = RxConfig.read("preferDiscreteGpu", true) !== false;
+        resultConfig = RxLaunchConfigurator.applySettingsFixesToConfig(versionParsed, resultConfig, options.instance, sourceId, server, options.quickPlayWorld || "");
         RxCollector.writeLog("Config: Fixes applied");
 
         if (options.instance?.optimizations !== false) {
@@ -98,7 +127,7 @@
         return configResult;
     }
 
-    static applySettingsFixesToConfig = (versionData, config, instance = null, sourceId = RxVersionsManager.getActiveVersion(), server = selectedServerFromList) => {
+    static applySettingsFixesToConfig = (versionData, config, instance = null, sourceId = RxVersionsManager.getActiveVersion(), server = selectedServerFromList, quickPlayWorld = "") => {
         let configResult = config;
 
         if (!Array.isArray(configResult.customArgs)) {
@@ -111,11 +140,20 @@
             configResult.overrides = {};
         }
 
-        if (server) {
-            configResult.customLaunchArgs.push("--server");
-            configResult.customLaunchArgs.push(server.split(":")[0]);
-            configResult.customLaunchArgs.push("--port");
-            configResult.customLaunchArgs.push(server.split(":")[1]);
+        const mcVersion = configResult.version?.number || versionData?.name || "";
+        const cleanWorld = RxLaunchConfigurator.sanitizeWorldName(quickPlayWorld);
+        if (cleanWorld && RxLaunchConfigurator.isQuickPlayVersion(mcVersion)) {
+            configResult.customLaunchArgs.push("--quickPlaySingleplayer", cleanWorld);
+        } else if (server) {
+            if (RxLaunchConfigurator.isQuickPlayVersion(mcVersion)) {
+                configResult.customLaunchArgs.push("--quickPlayMultiplayer", server);
+            } else {
+                const {host, port} = RxLaunchConfigurator.splitServerHostPort(server);
+                if (host) {
+                    configResult.customLaunchArgs.push("--server", host);
+                    if (port) configResult.customLaunchArgs.push("--port", port);
+                }
+            }
         }
 
         // Сборка может не брать общие аргументы Java из настроек
@@ -173,6 +211,11 @@
     static applyRuntimeEnhancements = (config, javaMajor = 0) => {
         let configResult = config;
 
+        // Generational ZGC на Java 21+: минимальные микрофризы (применяется до G1-профилей)
+        if (RxConfig.read("zgcMode", false) === true && javaMajor >= 21) {
+            configResult = RxLaunchConfigurator.applyZgcProfile(configResult, javaMajor);
+        }
+
         // Экономия ОЗУ — первой: остальные профили не перекрывают её флаги, а дополняют
         if (RxConfig.read("ramSaverMode", true) === true) {
             configResult = RxLaunchConfigurator.applyRamSaverProfile(configResult, javaMajor);
@@ -192,6 +235,23 @@
         }
 
         return configResult;
+    }
+
+    // Generational ZGC (Java 21-22 требует -XX:+ZGenerational; на Java 23+ он включён по умолчанию и на Java 25 удалён)
+    static applyZgcProfile = (config, javaMajor = 21) => {
+        if (!Array.isArray(config.customArgs)) {
+            config.customArgs = [];
+        }
+        if (config.customArgs.some(arg => /^-XX:\+Use\w+GC$/.test(arg))) {
+            RxCollector.writeLog("Config: ZGC skipped (custom GC already set)");
+            return config;
+        }
+        const flags = ["-XX:+UseZGC"];
+        if (javaMajor >= 21 && javaMajor < 23) flags.push("-XX:+ZGenerational");
+        flags.push("-XX:+DisableExplicitGC", "-XX:+PerfDisableSharedMem");
+        flags.forEach(flag => RxLaunchConfigurator.pushUniqueJvmFlag(config.customArgs, flag));
+        RxCollector.writeLog(`Config: ZGC profile enabled [java=${javaMajor}]`);
+        return config;
     }
 
     // Экономия оперативной памяти: Java не держит лишнюю кучу. Неиспользуемая память возвращается системе
@@ -254,7 +314,11 @@
             config.customArgs = [];
         }
 
-        const perfFlags = [
+        const otherGc = config.customArgs.some(arg => /^-XX:\+Use(?!G1GC)\w+GC$/.test(arg));
+        const perfFlags = otherGc ? [
+            "-XX:+DisableExplicitGC",
+            "-XX:+PerfDisableSharedMem"
+        ] : [
             "-XX:+UseG1GC",
             "-XX:+ParallelRefProcEnabled",
             "-XX:+DisableExplicitGC",
@@ -272,7 +336,7 @@
             RxLaunchConfigurator.pushUniqueJvmFlag(config.customArgs, flag);
         });
 
-        RxCollector.writeLog("Config: Rx performance profile enabled");
+        RxCollector.writeLog(`Config: Rx performance profile enabled [otherGc=${otherGc}]`);
         return config;
     }
 

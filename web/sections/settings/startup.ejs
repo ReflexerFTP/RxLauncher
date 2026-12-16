@@ -182,6 +182,36 @@
     </label>
 </div>
 
+<!-- Дискретная видеокарта для Java (реестр Windows DirectX UserGpuPreferences) -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">display_settings</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.startup.preferDiscreteGpu.title}}</span>
+        <div class="description">{{settings.startup.preferDiscreteGpu.description}}</div>
+    </div>
+    <label class="switch" data-setting="preferDiscreteGpu" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
+<!-- Generational ZGC на Java 21+ (плавный фреймтайм без лагов сборки мусора) -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">rocket_launch</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.startup.zgcMode.title}}</span>
+        <div class="description">{{settings.startup.zgcMode.description}}</div>
+    </div>
+    <label class="switch" data-setting="zgcMode">
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
 <script type="application/x-rx-script">
     // Подсчёт данных
     let startup_maxMemory = RxUtils.round512(os.totalmem() / 1024 / 1024);

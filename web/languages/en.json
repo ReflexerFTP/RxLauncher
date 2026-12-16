@@ -711,6 +711,14 @@
         "ramSaverMode": {
           "title": "Save RAM",
           "description": "Java returns memory the game isn't using to the system, shrinks the heap after garbage collection and stores identical strings once. The game starts with 512 MB and takes more only when needed — useful with 8 GB of RAM and several clients running"
+        },
+        "preferDiscreteGpu": {
+          "title": "Force discrete GPU for Java",
+          "description": "Automatically assigns High Performance GPU (NVIDIA/AMD) in Windows for java.exe and javaw.exe — no admin rights needed."
+        },
+        "zgcMode": {
+          "title": "Low-stutter GC (Generational ZGC)",
+          "description": "For Java 21+ (Minecraft 1.20.5+): reduces GC frame-time spikes. Automatically skipped on older Java versions."
         }
       },
       "about": {
@@ -1095,7 +1103,17 @@
       "cloneLight": "Mods and configs only",
       "cloneLightText": "No worlds, screenshots, logs or server list",
       "cloning": "Copying the instance…",
-      "cloneFailed": "Could not copy the instance"
+      "cloneFailed": "Could not copy the instance",
+      "fpsBoost": "1-Click FPS Boost",
+      "fpsBoostHint": "Automatically installs Sodium/Embeddium, Lithium, FerriteCore, EntityCulling and ImmediatelyFast from Modrinth",
+      "fpsShaders": "+ Shader support (Iris / Oculus)",
+      "fpsShadersHint": "Adds a shader loader alongside the optimization mods",
+      "fpsInstalling": "Installing FPS optimization mods…",
+      "fpsInstalled": "Installed optimization mods: {0}",
+      "fpsNone": "No FPS optimization mods available for this version yet",
+      "shortcut": "Desktop shortcut",
+      "shortcutCreated": "Shortcut created on Desktop",
+      "shortcutFailed": "Could not create shortcut"
     },
     "dialog": {
       "ok": "Done",
@@ -2002,7 +2020,8 @@
         "menu": "More actions",
         "onlyPacks": "Only instances have this action",
         "onlyPacksText": "Create an instance on this version — it gets its own mods, worlds and settings",
-        "deleteHint": "Press the bin on the card twice to delete"
+        "deleteHint": "Press the bin on the card twice to delete",
+        "shortcut": "Desktop shortcut"
       },
       "cc": {
         "title": "Control center",
@@ -2096,7 +2115,8 @@
           "mod",
           "mods",
           "mods"
-        ]
+        ],
+        "quickPlay": "Quick Play"
       },
       "cards": {
         "friends": "Friends",
@@ -2305,7 +2325,83 @@
         "s": "Smaller",
         "m": "Normal",
         "l": "Bigger"
+      },
+      "deepLink": {
+        "playTitle": "Join server?",
+        "packMissing": "Shortcut instance was not found"
       }
+    },
+    "tunnel": {
+      "title": "Share World with Friends (RxTunnel)",
+      "subtitle": "Play your local Minecraft world together with no Hamachi, Radmin, port forwarding or mods.",
+      "statusOff": "Offline",
+      "statusLive": "Live",
+      "portLabel": "LAN World Port",
+      "openBtn": "Open to Friends",
+      "closeBtn": "Close Tunnel",
+      "steps": "Press Esc → Open to LAN in Minecraft — the port fills in automatically.",
+      "copyAddress": "Copy Address",
+      "copyLink": "Copy rxlauncher:// Link",
+      "inviteFriend": "Invite Friend",
+      "freeLimit": "Free: up to 3 players, 2h session. With Player+: up to 10 players and 12h sessions.",
+      "upgradePlus": "Upgrade with Player+",
+      "needAccount": "Sign in to your RxLauncher account",
+      "needAccountHint": "A free RxLauncher account is required to share worlds",
+      "badPort": "Enter a valid LAN port (1024–65535)",
+      "lanHint": "First open your world to LAN inside Minecraft (Esc → Open to LAN)",
+      "opened": "World is open to friends",
+      "openFailed": "Could not open world tunnel",
+      "closed": "World tunnel closed",
+      "addressCopied": "Address copied — send it to your friend",
+      "linkCopied": "Link copied",
+      "noOnlineFriends": "No friends online",
+      "shareAddressHint": "Share the address manually or add friends in the Friends tab",
+      "inviteTitle": "Invite friend to your world",
+      "invited": "Invite sent",
+      "inviteFailed": "Could not send invite",
+      "lanDetected": "LAN world detected (port {0})",
+      "lanDetectedHint": "Share it with friends in 1 click without Hamachi",
+      "openNow": "Open to Friends",
+      "disconnected": "Tunnel closed",
+      "portDetectedBadge": "Detected LAN port: {0}",
+      "playersCount": "Players: {0} / {1}",
+      "ttlHours": "Session: up to {0}h",
+      "errors": {
+        "noSession": "Please sign in to your RxLauncher account again",
+        "badPort": "Invalid port number",
+        "lanUnreachable": "Minecraft is not listening on this port. Press Esc → Open to LAN first.",
+        "relayOffline": "Relay server is temporarily unavailable",
+        "relayTimeout": "Could not reach the relay server (timeout)",
+        "tooMany": "Too many attempts — wait a minute",
+        "tooManyRooms": "You already have an active tunnel open",
+        "noFreePorts": "All relay slots are currently busy — try again in a minute",
+        "badTicket": "Invalid tunnel ticket — please try again",
+        "badHost": "Untrusted relay host",
+        "ttlExpired": "Tunnel session time limit reached",
+        "relayError": "Relay communication error",
+        "offline": "No connection to RxLauncher servers"
+      }
+    },
+    "bisect": {
+      "button": "Find culprit (50/50)",
+      "fromCrash": "Find broken mod (50/50)",
+      "alreadyTitle": "Mod bisect is already running",
+      "alreadyText": "Restore all mods from the previous session and start over?",
+      "restart": "Restore and restart",
+      "needTwo": "At least 2 enabled mods are required",
+      "started": "50/50 bisect started",
+      "startedHint": "Half of your mods were disabled. Launch the game and mark the result.",
+      "found": "Culprit mod found!",
+      "foundTitle": "Crashing mod isolated",
+      "disableCulprit": "Disable culprit & restore others",
+      "restoreAll": "Restore all mods",
+      "culpritDisabled": "Culprit disabled and all other mods restored",
+      "restored": "All mods restored to their original state",
+      "stepTitle": "Mod Bisect (50/50) · Step {0} of ~{1}",
+      "stepSub": "{0} of {1} suspect mods enabled. Launch the game and choose the result:",
+      "launch": "Launch",
+      "crashed": "Crashed",
+      "worked": "Worked"
     }
   }
 }
