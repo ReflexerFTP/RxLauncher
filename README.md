@@ -71,6 +71,7 @@
 - **[RxLauncher для Windows — последний релиз](https://github.com/ReflexerFTP/RxLauncher/releases/latest)** — установщик `RxLauncher Setup …exe`, ~10 МБ, Windows 10 и 11.
 - Если GitHub не открывается — [зеркало на сайте](https://rxlauncher.xyz/#download).
 - Дальше лаунчер обновляется сам: качает обновление в фоне с докачкой и ставит после перезапуска. Каждое обновление подписано ключом RxLauncher — поддельное лаунчер не установит.
+- Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 ## Как устроен
 
