@@ -265,7 +265,8 @@ class RxStarter {
             server: this.launchServer,
             gameDirectory: this.gameDirectory,
             playerUuid: this.config?.authorization?.uuid || "",
-            pid: this.gamePid
+            pid: this.gamePid,
+            agentToken: this.config?.rxStatsToken || ""
         });
         RxDiscordRpc.startGame({
             nickname: this.launchNickname,
@@ -395,20 +396,29 @@ class RxStarter {
             RxCollector.writeLog(e);
         });
         launcher.on('data', (e) => {
-            RxCrashAnalyzer.record(e, this.crashSession);
-            RxGameLogs.append(this.logSession, e);
+            const raw = String(e || "");
             if (this.isPrimary()) {
-                RxDiscordRpc.handleGameLog(e);
-                RxFriends.handleGameLog(e);
+                RxPlayStats.handleGameLog(raw, "stdout");
+            }
+            // Внутренние строки телеметрии агента не засоряют консоль и не попадают в отчёты о вылетах
+            const visible = raw.includes("[RxStats:")
+                ? raw.split(/\r?\n/).filter(line => !/^\s*\[RxStats:[0-9a-fA-F]{12,64}\]/.test(line)).join("\n")
+                : raw;
+            if (!visible) return;
+            RxCrashAnalyzer.record(visible, this.crashSession);
+            RxGameLogs.append(this.logSession, visible);
+            if (this.isPrimary()) {
+                RxDiscordRpc.handleGameLog(visible);
+                RxFriends.handleGameLog(visible);
             }
             if (IS_APP_IN_DEV) {
-                console.log(e);
+                console.log(visible);
             }
             // Игра загрузилась — панель снова в обычном виде, можно запускать следующий клиент
-            if (e.match(/Sound engine started/gim) !== null || e.match(/OpenAL initialized/gim) !== null || e.match(/Created\: 512x512 textures-atlas/gim) !== null) {
+            if (visible.match(/Sound engine started/gim) !== null || visible.match(/OpenAL initialized/gim) !== null || visible.match(/Created\: 512x512 textures-atlas/gim) !== null) {
                 if (!launchInProgress) RxStarter.showIdle();
             }
-            if (e.match(/Stopping!/gim) !== null && RxStarter.running.size <= 1) {
+            if (visible.match(/Stopping!/gim) !== null && RxStarter.running.size <= 1) {
                 RxUI.appearMainWindow();
             }
         });

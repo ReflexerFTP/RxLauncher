@@ -38,17 +38,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, авто-фикс крашей, миграция версий и Portable-режим");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Точный подсчёт убийств и смертей прямо через агент rxcapes");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, 1-click crash autofix, version migration and Portable mode");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Accurate in-game kills & deaths tracking via rxcapes Java agent");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, auto-naprawa crashy, migracja wersji i tryb Portable");
-assert.strictEqual(context.RxPatchNotes.getAll()[9].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Dokładne liczenie zabójstw i śmierci przez agenta rxcapes");
+assert.strictEqual(context.RxPatchNotes.getAll()[10].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, 1-click crash autofix, version migration and Portable mode");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Accurate in-game kills & deaths tracking via rxcapes Java agent");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

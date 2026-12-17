@@ -1,6 +1,40 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.2.1-ingame-stats-agent",
+            version: "5.2.1",
+            date: "2026-12-17T20:25:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "СТАТИСТИКА", en: "STATS", pl: "STATYSTYKI"},
+            title: {
+                ru: "Точный подсчёт убийств и смертей прямо через агент rxcapes",
+                en: "Accurate in-game kills & deaths tracking via rxcapes Java agent",
+                pl: "Dokładne liczenie zabójstw i śmierci przez agenta rxcapes"
+            },
+            summary: {
+                ru: "Подсчёт убийств, смертей, серий (killstreak), K/D и статистики по серверам перенесён прямо внутрь игры через агент rxcapes.jar — работает на любых серверах, языках и загрузчиках без привязки к чату.",
+                en: "Kills, deaths, kill streaks, K/D and per-server combat stats are now captured directly inside the Minecraft JVM via rxcapes.jar across all loaders, languages and PvP servers.",
+                pl: "Zliczanie zabójstw, śmierci, serii, K/D i statystyk serwerowych zostało przeniesione bezpośrednio do agenta rxcapes.jar w grze — działa na wszystkich serwerach i loaderach."
+            },
+            changes: {
+                ru: [
+                    "Внутриигровой модуль статистики в rxcapes.jar (9 точных хуков байткода для Vanilla, Fabric, Forge, NeoForge, Quilt и OptiFine от 1.16 до 26.3+): экран смерти (DeathScreen), переход HP ≤ 0 (SetHealth — мгновенный респавн на PvP-серверах), боевые убийства мобов и игроков (атака + смерть сущности), ванильный StatsCounter, переводы death.attack.* на любом языке, а также Title, Subtitle и ActionBar.",
+                    "Починен проброс потока событий игры в RxPlayStats в Tauri-версии: статистика серверов, убийств, смертей и серий теперь обновляется в реальном времени во время игры.",
+                    "События агента защищены одноразовым сессионным токеном и скрыты от консоли и отчётов о вылетах — подделать статистику через чат невозможно, а дубликаты от нескольких источников автоматически схлопываются в одно точное событие."
+                ],
+                en: [
+                    "In-game statistics module inside rxcapes.jar (9 bytecode hooks for Vanilla, Fabric, Forge, NeoForge, Quilt & OptiFine 1.16–26.3+): DeathScreen, SetHealth HP ≤ 0 (instant-respawn PvP servers), direct attack + entity death combat tracking, real-time StatsCounter increments, language-independent death.attack.* translatable components, plus Title, Subtitle & ActionBar capture.",
+                    "Fixed forwarding of live game stream events into RxPlayStats in Tauri so server stats, kills, deaths and kill streaks update in real time.",
+                    "Agent telemetry is authenticated with a per-session random token (immune to chat spoofing), stripped from user console/crash logs, and deduplicated across overlapping event sources."
+                ],
+                pl: [
+                    "Moduł statystyk w agencie rxcapes.jar (9 hooków bajtkodu dla Vanilla, Fabric, Forge, NeoForge, Quilt i OptiFine 1.16–26.3+): DeathScreen, SetHealth HP ≤ 0, walka (atak + śmierć celu), StatsCounter, tłumaczenia death.attack.* oraz Title/Subtitle/ActionBar.",
+                    "Naprawiono przekazywanie strumienia gry do RxPlayStats w Tauri — statystyki serwerów, zabójstw, śmierci i serii aktualizują się na żywo.",
+                    "Zdarzenia agenta są chronione jednorazowym tokenem sesji, ukryte w konsoli/raportach crashy i deduplikowane."
+                ]
+            }
+        },
+        {
             id: "5.2.0-hardlinks-migrate-autofix-portable",
             version: "5.2.0",
             date: "2026-12-17T20:00:00+03:00",
