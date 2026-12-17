@@ -16,6 +16,6 @@ UpgradeBehavior: install
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/ReflexerFTP/RxLauncher/releases/download/v5.2.0/RxLauncher_5.2.0_x64-setup.exe
-    InstallerSha256: REPLACE_AFTER_BUILD_WITH_TAURI_UPDATE_WINGET_CJS
+    InstallerSha256: 2F118E4A6F4083165775EB910A473E0F14D52F0D7B55F9826ED1C5E37A36B8EE
 ManifestType: installer
 ManifestVersion: 1.6.0
