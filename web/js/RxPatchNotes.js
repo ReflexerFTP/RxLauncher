@@ -1,6 +1,37 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.3.1-rxcapes-deadlock-fix",
+            version: "5.3.1",
+            date: "2026-12-17T23:45:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ХОТФИКС", en: "HOTFIX", pl: "HOTFIX"},
+            title: {
+                ru: "Исправлено зависание запуска Minecraft при включённых значке и статистике",
+                en: "Fixed Minecraft startup hang when tab badge and in-game stats are both enabled",
+                pl: "Naprawiono zawieszanie startu Minecrafta przy włączonym znaczku i statystykach"
+            },
+            summary: {
+                ru: "Устранён редкий дедлок загрузчика классов в агенте rxcapes.jar, из-за которого игра могла зависать до открытия окна на версиях со значком Rx в табе (1.16.5 / 1.20.x / 1.21.x).",
+                en: "Resolved a classloader deadlock inside rxcapes.jar that could freeze JVM startup before the game window opened on versions with the Rx tab badge enabled.",
+                pl: "Usunięto zakleszczenie classloadera w agencie rxcapes.jar, które mogło blokować start gry przed otwarciem okna na wersjach ze znaczkiem Rx."
+            },
+            changes: {
+                ru: [
+                    "В агенте rxcapes.jar трансформеры и классы поиска теперь инициализируются синхронно до запуска фонового потока значков, IsolatedLoader переведён в parallel-capable режим, а классы JDK и самого агента сразу пропускаются.",
+                    "Проверено на реальном запуске Fabric 1.21.4 со 102 модами и ZGC: игра запускается мгновенно, все хуки статистики и значка в табе подключаются без задержек."
+                ],
+                en: [
+                    "In rxcapes.jar, transformers and finders are now initialized synchronously before starting the background badge thread, IsolatedLoader is registered as parallel-capable, and JDK/agent classes are skipped immediately.",
+                    "Verified on a live Fabric 1.21.4 + 102 mods ZGC launch: the client boots cleanly with all stats and tab-badge hooks attached."
+                ],
+                pl: [
+                    "W agencie rxcapes.jar transformery są teraz inicjalizowane synchronicznie przed startem wątku w tle, IsolatedLoader działa równolegle, a klasy JDK i agenta są od razu pomijane.",
+                    "Zweryfikowano na żywym uruchomieniu Fabric 1.21.4 ze 102 modami."
+                ]
+            }
+        },
+        {
             id: "5.3.0-cloud-stats-deps-syncpack",
             version: "5.3.0",
             date: "2026-12-17T21:30:00+03:00",

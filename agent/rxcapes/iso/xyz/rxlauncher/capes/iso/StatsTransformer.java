@@ -24,7 +24,17 @@ final class StatsTransformer implements ClassFileTransformer {
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> redefined, ProtectionDomain domain, byte[] bytes) {
-        if (redefined != null || bytes == null) return null;
+        if (redefined != null || bytes == null || loader == null || loader == StatsTransformer.class.getClassLoader()) return null;
+        if (className == null
+                || className.startsWith("java/")
+                || className.startsWith("javax/")
+                || className.startsWith("jdk/")
+                || className.startsWith("sun/")
+                || className.startsWith("com/sun/")
+                || className.startsWith("xyz/rxlauncher/")
+                || className.startsWith("org/objectweb/")) {
+            return null;
+        }
         try {
             List<StatsFinder.Hook> hooks = StatsFinder.find(className, bytes);
             if (hooks.isEmpty()) return null;

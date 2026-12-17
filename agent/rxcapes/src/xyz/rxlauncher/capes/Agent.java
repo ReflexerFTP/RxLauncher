@@ -49,6 +49,10 @@ public final class Agent {
 
     /** Классы из rxiso/ внутри агента; родитель — загрузчик JDK, игра и её библиотеки не видны. */
     static final class IsolatedLoader extends ClassLoader {
+        static {
+            registerAsParallelCapable();
+        }
+
         private final JarFile jar;
 
         IsolatedLoader(JarFile jar) {

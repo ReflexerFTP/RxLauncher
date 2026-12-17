@@ -30,27 +30,45 @@ public final class Bootstrap {
         BiFunction<Object, Object, Object> keep = (result, argument) -> result;
         BiConsumer<String, Object> noop = (event, payload) -> {};
         Object[] hooks = {keep, keep, keep, keep, noop};
+
+        // 1. Сначала синхронно создаём все сервисы, трансформеры и прогреваем классы поиска
+        //    ДО регистрации трансформеров и запуска фоновых потоков — полностью исключает дедлок загрузчика классов.
+        AuthlibTransformer authlibTransformer = null;
+        BadgeService badges = null;
+        TabTransformer tabTransformer = null;
+        StatsService statsService = null;
+        StatsTransformer statsTransformer = null;
+
         if (capes) {
             CapeService service = new CapeService(base);
-            instrumentation.addTransformer(new AuthlibTransformer(), false);
+            authlibTransformer = new AuthlibTransformer();
             hooks[0] = (BiFunction<Object, Object, Object>) service::packed;
             hooks[1] = (BiFunction<Object, Object, Object>) service::unpack;
             hooks[2] = (BiFunction<Object, Object, Object>) service::textures;
         }
         if (badge) {
-            BadgeService badges = new BadgeService(base, nick);
-            badges.start();
-            instrumentation.addTransformer(new TabTransformer(), false);
+            badges = new BadgeService(base, nick);
+            tabTransformer = new TabTransformer();
+            TabFinder.find(new byte[0]);
             hooks[3] = (BiFunction<Object, Object, Object>) badges::tab;
         }
         if (stats) {
             // Сохраняем исходный stdout процесса до того, как Minecraft заменит System.out на LoggedPrintStream
             PrintStream rawOut = System.out;
-            StatsService service = new StatsService(statsToken, nick, rawOut);
-            instrumentation.addTransformer(new StatsTransformer(service), false);
-            hooks[4] = (BiConsumer<String, Object>) service::onEvent;
-            service.emitReady();
+            statsService = new StatsService(statsToken, nick, rawOut);
+            statsTransformer = new StatsTransformer(statsService);
+            StatsFinder.find("", new byte[0]);
+            hooks[4] = (BiConsumer<String, Object>) statsService::onEvent;
         }
+
+        // 2. Регистрируем трансформеры только после загрузки всех классов агента
+        if (authlibTransformer != null) instrumentation.addTransformer(authlibTransformer, false);
+        if (tabTransformer != null) instrumentation.addTransformer(tabTransformer, false);
+        if (statsTransformer != null) instrumentation.addTransformer(statsTransformer, false);
+
+        // 3. Фоновые потоки и вывод запускаем в самом конце
+        if (badges != null) badges.start();
+        if (statsService != null) statsService.emitReady();
         System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : ""));
         return hooks;
     }

@@ -18,7 +18,17 @@ final class TabTransformer implements ClassFileTransformer {
 
     @Override
     public byte[] transform(ClassLoader loader, String className, Class<?> redefined, ProtectionDomain domain, byte[] bytes) {
-        if (redefined != null || bytes == null) return null;
+        if (redefined != null || bytes == null || loader == null || loader == TabTransformer.class.getClassLoader()) return null;
+        if (className == null
+                || className.startsWith("java/")
+                || className.startsWith("javax/")
+                || className.startsWith("jdk/")
+                || className.startsWith("sun/")
+                || className.startsWith("com/sun/")
+                || className.startsWith("xyz/rxlauncher/")
+                || className.startsWith("org/objectweb/")) {
+            return null;
+        }
         try {
             String[] target = TabFinder.find(bytes);
             return target == null ? null : patch(bytes, target[0], target[1], className);
