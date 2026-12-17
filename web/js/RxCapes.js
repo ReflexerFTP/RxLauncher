@@ -3,7 +3,7 @@
 // у сервера плащ по нику игрока — поэтому плащи видят только те, кто играет через RxLauncher
 class RxCapes {
     // Агент лежит в assets/agents; перед запуском копируется в кэш и сверяется по SHA-256
-    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "94b61c9f5bbec2b877880ea20a331438b4ed0c2b271ac3d79a4e26a03c54a95e"});
+    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "ca7056c45c8f21f558d6b26dfdd0d710ebbf5876e6f1a87e16db8ff71b422166"});
     static GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static CONFIG_KEY = "rxCapesInGame";
     static BADGE_KEY = "rxBadgeInGame";
