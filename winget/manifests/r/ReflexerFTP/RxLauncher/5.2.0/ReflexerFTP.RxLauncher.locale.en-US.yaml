@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: ReflexerFTP.RxLauncher
+PackageVersion: 5.2.0
+PackageLocale: en-US
+Publisher: ReflexerFTP
+PublisherUrl: https://rxlauncher.xyz
+PublisherSupportUrl: https://rxlauncher.xyz/contacts/
+PrivacyUrl: https://rxlauncher.xyz/privacy/
+PackageName: RxLauncher
+PackageUrl: https://rxlauncher.xyz
+License: GPL-3.0
+LicenseUrl: https://github.com/ReflexerFTP/RxLauncher/blob/tauri/LICENSE
+ShortDescription: Fast open-source Minecraft Java Edition launcher built with Tauri and Rust.
+Description: >-
+  RxLauncher is a lightweight, open-source Minecraft Java Edition launcher for Windows built on Tauri and Rust.
+  Features isolated instances, NTFS hardlink mod deduplication, automatic Java management, 1-click FPS Boost & Comfort presets,
+  Modrinth/CurseForge/FTB/Technic catalog, automatic crash diagnosis with 1-click fixes, version migration with snapshot rollback,
+  portable mode, and pre-launch static JAR scanning for stealers and malicious webhooks.
+Tags:
+  - minecraft
+  - launcher
+  - modrinth
+  - fabric
+  - forge
+  - neoforge
+  - gaming
+ReleaseNotesUrl: https://github.com/ReflexerFTP/RxLauncher/releases/tag/v5.2.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

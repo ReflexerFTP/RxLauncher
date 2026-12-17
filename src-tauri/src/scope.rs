@@ -152,7 +152,15 @@ pub fn property_game_dir(text: &str) -> Option<PathBuf> {
 }
 
 fn foreign_launchers(appdata: &Path, home: Option<&Path>, local: Option<&Path>) -> Vec<PathBuf> {
-    let mut dirs = vec![appdata.join(".tlauncher"), appdata.join("PrismLauncher"), appdata.join("PolyMC"), PathBuf::from("C:\\MultiMC"), PathBuf::from("D:\\MultiMC")];
+    let mut dirs = vec![
+        appdata.join(".tlauncher"),
+        appdata.join("PrismLauncher"),
+        appdata.join("PolyMC"),
+        appdata.join("ModrinthApp"),
+        appdata.join("com.modrinth.theseus"),
+        PathBuf::from("C:\\MultiMC"),
+        PathBuf::from("D:\\MultiMC"),
+    ];
     if let Some(home) = home {
         dirs.push(home.join("MultiMC"));
         dirs.push(home.join("Desktop").join("MultiMC"));
@@ -189,6 +197,9 @@ pub fn init(app: &AppHandle, user_data: &Path, web_root: &Path) {
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| home.as_ref().map(|dir| dir.join("AppData").join("Local")));
     let mut roots = Vec::new();
     push_root(&mut roots, user_data, true, false);
+    if let Some(portable_game) = crate::paths::portable_game_dir() {
+        push_root(&mut roots, &portable_game, true, false);
+    }
     push_root(&mut roots, &std::env::temp_dir(), true, false);
     push_root(&mut roots, &appdata.join(".minecraft"), true, false);
     if let Some(home) = &home {
@@ -316,7 +327,7 @@ pub fn guard(op: &str, args: &Value) -> Result<Option<Value>, BridgeError> {
         "fs.open" => need("path", if text("flags").unwrap_or("r") == "r" { Read } else { Write })?,
         "fs.writeFile" | "fs.mkdir" | "fs.rm" | "fs.rmdir" | "fs.unlink" | "fs.truncate" | "fs.utimes" => need("path", Write)?,
         "fs.mkdtemp" => need("prefix", Write)?,
-        "fs.rename" => {
+        "fs.rename" | "fs.link" => {
             need("from", Write)?;
             need("to", Write)?;
         }

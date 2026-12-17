@@ -16,6 +16,18 @@
     </div>
 </div>
 
+<!-- Дедупликация одинаковых модов между сборками (NTFS Hardlinks) -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">compress</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.startup.dedupMods.title}}</span>
+        <div class="description">{{settings.startup.dedupMods.description}}</div>
+    </div>
+    <button type="button" class="small secondary" id="deduplicateModsBtn" data-rx-onclick="runModDeduplication()">{{settings.startup.dedupMods.button}}</button>
+</div>
+
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">
         <span class="material-symbols-outlined">system_update</span>
@@ -275,6 +287,33 @@
     }).on("change", () => {
         RxConfig.write("gameStartParams", $gameArgs.val());
     });
+
+    async function runModDeduplication() {
+        const $btn = $("#deduplicateModsBtn");
+        if ($btn.prop("disabled") || typeof RxModStore === "undefined") return;
+        const t = MESSAGES.settings?.startup?.dedupMods || {};
+        $btn.prop("disabled", true).text(t.working || "Сканируем…");
+        try {
+            const res = await RxModStore.deduplicateAll();
+            if (!res.supported) {
+                RxToasts.create(t.unsupported || "Диск не поддерживает жёсткие ссылки", "info", "", "warning");
+            } else if (res.linked > 0) {
+                RxToasts.create(
+                    (t.saved || "Освобождено: {0}").replace("{0}", RxUtils.humanFileSize(res.savedBytes)),
+                    "compress",
+                    (t.linkedCount || "Связано файлов: {0}").replace("{0}", res.linked),
+                    "success"
+                );
+            } else {
+                RxToasts.create(t.nothing || "Дубликатов модов не найдено", "check_circle", "", "info");
+            }
+        } catch (error) {
+            RxCollector.writeLog(`ModStore: Deduplicate failed [error=${error?.message || error}]`);
+            RxToasts.create(t.failed || "Не удалось оптимизировать файлы", "error", "", "error");
+        } finally {
+            $btn.prop("disabled", false).text(t.button || "Оптимизировать");
+        }
+    }
 
     function changeGameDirectory() {
         ipcRenderer.invoke("open-dialog", {

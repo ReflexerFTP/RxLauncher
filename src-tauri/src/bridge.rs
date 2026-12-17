@@ -196,7 +196,12 @@ async fn dispatch(app: &AppHandle, op: &str, args: Value, payload: Vec<u8>) -> B
         "system.uptime" => ok(crate::system::uptime()),
         "app.paths" => {
             let state = tauri::Manager::state::<crate::state::AppState>(app);
-            ok(serde_json::json!({"webRoot": state.web_root, "userData": state.user_data}))
+            ok(serde_json::json!({
+                "webRoot": state.web_root,
+                "userData": state.user_data,
+                "portable": crate::paths::is_portable(),
+                "portableGameDir": crate::paths::portable_game_dir(),
+            }))
         }
         "hash" => {
             let algorithm = arg_str(&args, "algorithm")?.to_string();

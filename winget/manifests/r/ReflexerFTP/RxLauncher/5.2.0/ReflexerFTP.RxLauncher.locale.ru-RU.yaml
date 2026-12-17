@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.6.0.schema.json
+
+PackageIdentifier: ReflexerFTP.RxLauncher
+PackageVersion: 5.2.0
+PackageLocale: ru-RU
+Publisher: ReflexerFTP
+PublisherUrl: https://rxlauncher.xyz
+PublisherSupportUrl: https://rxlauncher.xyz/contacts/
+PrivacyUrl: https://rxlauncher.xyz/privacy/
+PackageName: RxLauncher
+PackageUrl: https://rxlauncher.xyz
+License: GPL-3.0
+LicenseUrl: https://github.com/ReflexerFTP/RxLauncher/blob/tauri/LICENSE
+ShortDescription: Быстрый открытый лаунчер Minecraft Java Edition на Tauri и Rust.
+Description: >-
+  RxLauncher — быстрый открытый лаунчер Minecraft для Windows на Tauri и Rust.
+  Изолированные сборки, дедупликация модов через NTFS Hardlinks, автоподбор Java и ОЗУ, пресеты FPS Boost и Комфорт/PvP в 1 клик,
+  каталог Modrinth/CurseForge/FTB/Technic, авто-фикс крашей, миграция версий со снимками отката,
+  портативный режим и проверка модов на стилеры перед запуском.
+ReleaseNotesUrl: https://github.com/ReflexerFTP/RxLauncher/releases/tag/v5.2.0
+ManifestType: locale
+ManifestVersion: 1.6.0

@@ -181,17 +181,40 @@ class RxImport {
             instance: {name, game, loader: loader ? loader[1].toLowerCase() : "vanilla", loaderVersion: loader ? loader[2] : ""}};
     };
 
+    // Папка сборки Modrinth App: profile.json, игра — в самой папке профиля
+    static readModrinthAppInstance = (dir) => {
+        let info = null;
+        try { info = JSON.parse(fs.readFileSync(path.join(dir, "profile.json"), "utf8")); } catch (_) { return null; }
+        const game = String(info?.metadata?.game_version || info?.game_version || "");
+        if (!/^\d+\.\d+(\.\d+)?$/.test(game)) return null;
+        const rawLoader = String(info?.metadata?.loader || info?.loader || "vanilla").toLowerCase();
+        const loader = ["fabric", "quilt", "neoforge", "forge"].includes(rawLoader) ? rawLoader : "vanilla";
+        const loaderVersion = String(info?.metadata?.loader_version?.id || info?.loader_version || "");
+        const name = String(info?.metadata?.name || info?.name || path.basename(dir)).slice(0, 64);
+        return {name: `Modrinth App · ${name}`, path: path.resolve(dir), kind: "modrinth",
+            instance: {name, game, loader, loaderVersion}};
+    };
+
     // Все сборки внутри папки лаунчера (или сама папка — уже сборка)
     static instancesIn = (root, label, kind) => {
-        const one = kind === "curseforge" ? RxImport.readCurseForgeInstance(root) : RxImport.readMultiMcInstance(root, label, kind);
+        const reader = (dir) => kind === "curseforge"
+            ? RxImport.readCurseForgeInstance(dir)
+            : kind === "modrinth"
+                ? RxImport.readModrinthAppInstance(dir)
+                : RxImport.readMultiMcInstance(dir, label, kind);
+        const one = reader(root);
         if (one) return [one];
         let instancesDir = root;
-        const config = RxImport.readProperties(path.join(root, kind === "prism" ? "prismlauncher.cfg" : kind === "polymc" ? "polymc.cfg" : "multimc.cfg"));
-        if (config.InstanceDir) instancesDir = path.isAbsolute(config.InstanceDir) ? config.InstanceDir : path.join(root, config.InstanceDir);
-        else if (RxImport.isDirectory(path.join(root, "instances"))) instancesDir = path.join(root, "instances");
-        else if (RxImport.isDirectory(path.join(root, "Instances"))) instancesDir = path.join(root, "Instances");
+        if (kind === "modrinth") {
+            if (RxImport.isDirectory(path.join(root, "profiles"))) instancesDir = path.join(root, "profiles");
+        } else {
+            const config = RxImport.readProperties(path.join(root, kind === "prism" ? "prismlauncher.cfg" : kind === "polymc" ? "polymc.cfg" : "multimc.cfg"));
+            if (config.InstanceDir) instancesDir = path.isAbsolute(config.InstanceDir) ? config.InstanceDir : path.join(root, config.InstanceDir);
+            else if (RxImport.isDirectory(path.join(root, "instances"))) instancesDir = path.join(root, "instances");
+            else if (RxImport.isDirectory(path.join(root, "Instances"))) instancesDir = path.join(root, "Instances");
+        }
         return RxImport.listDirs(instancesDir).slice(0, 200)
-            .map(name => kind === "curseforge" ? RxImport.readCurseForgeInstance(path.join(instancesDir, name)) : RxImport.readMultiMcInstance(path.join(instancesDir, name), label, kind))
+            .map(name => reader(path.join(instancesDir, name)))
             .filter(Boolean);
     };
 
@@ -200,6 +223,8 @@ class RxImport {
         const home = os.homedir();
         const local = process.env.LOCALAPPDATA || path.join(home, "AppData", "Local");
         const roots = [
+            [path.join(appData, "ModrinthApp"), "Modrinth App", "modrinth"],
+            [path.join(appData, "com.modrinth.theseus"), "Modrinth App", "modrinth"],
             [path.join(appData, "PrismLauncher"), "Prism Launcher", "prism"],
             [path.join(appData, "PolyMC"), "PolyMC", "polymc"],
             // MultiMC переносной: ищем в обычных местах

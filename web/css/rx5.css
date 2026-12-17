@@ -1753,3 +1753,20 @@ html body #modal-versions .versions-list .item.active { box-shadow: inset 0 0 0 
 .rx5-qchip .material-symbols-outlined { font-size: 16px !important; color: var(--acc) !important; flex: none; }
 .rx5-qchip.srv .material-symbols-outlined { color: #60a5fa !important; }
 .rx5-qchip span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Быстрая кнопка копирования последнего скриншота прямо с главной карточки */
+.rx5-card-copy {
+    margin-left: auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    background: rgba(255, 255, 255, .08);
+    color: var(--fg2);
+    transition: background .18s, color .18s, transform .18s;
+}
+.rx5-card-copy[hidden] { display: none !important; }
+.rx5-card-copy:hover { background: rgba(255, 255, 255, .18); color: #fff; transform: scale(1.06); }
+.rx5-card-copy .material-symbols-outlined { font-size: 16px !important; }

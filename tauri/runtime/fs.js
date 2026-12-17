@@ -136,6 +136,9 @@ const fs = {
     copyFileSync(from, to, mode = 0) {
         sync("copyFile", {from: toPath(from), to: toPath(to), exclusive: Boolean(mode & constants.COPYFILE_EXCL)});
     },
+    linkSync(from, to, options = {}) {
+        sync("link", {from: toPath(from), to: toPath(to), force: Boolean(options && options.force)});
+    },
     cpSync(from, to, options = {}) {
         sync("cp", {from: toPath(from), to: toPath(to), recursive: Boolean(options.recursive), force: options.force !== false, errorOnExist: Boolean(options.errorOnExist)});
     },
@@ -239,6 +242,7 @@ const promises = {
     async unlink(path) { await call("unlink", {path: toPath(path)}); },
     async rename(from, to) { await call("rename", {from: toPath(from), to: toPath(to)}); },
     async copyFile(from, to, mode = 0) { await call("copyFile", {from: toPath(from), to: toPath(to), exclusive: Boolean(mode & constants.COPYFILE_EXCL)}); },
+    async link(from, to, options = {}) { await call("link", {from: toPath(from), to: toPath(to), force: Boolean(options && options.force)}); },
     async cp(from, to, options = {}) {
         await call("cp", {from: toPath(from), to: toPath(to), recursive: Boolean(options.recursive), force: options.force !== false, errorOnExist: Boolean(options.errorOnExist)});
     },

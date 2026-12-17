@@ -18,11 +18,24 @@ class RxCatalog {
     static installed = new Set();
     static busy = new Set();
     static hashCache = new Map(); // путь файла → {stamp, projectId}
+    static searchCache = new Map(); // queryString → {at, result}
+    static SEARCH_CACHE_TTL = 60000;
     static gameVersions = null;
 
     static escape = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"})[char]);
     static t = (key, fallback = key) => MESSAGES.catalog?.[key] ?? fallback;
     static call = (method, apiPath, body = null) => RxHttp.json(`${RxCatalog.API}${apiPath}`, {method, body, timeout: 20000});
+    static cachedSearch = async (queryString) => {
+        const hit = RxCatalog.searchCache.get(queryString);
+        if (hit && Date.now() - hit.at < RxCatalog.SEARCH_CACHE_TTL) return hit.result;
+        const result = await RxCatalog.call("GET", `/search?${queryString}`);
+        if (RxCatalog.searchCache.size >= 60) {
+            const firstKey = RxCatalog.searchCache.keys().next().value;
+            if (firstKey !== undefined) RxCatalog.searchCache.delete(firstKey);
+        }
+        RxCatalog.searchCache.set(queryString, {at: Date.now(), result});
+        return result;
+    };
     static $modal = () => $("#modal-catalog");
 
     // ---------- цель установки ----------
@@ -34,6 +47,7 @@ class RxCatalog {
     static shaderLoaders = (loader) => {
         const type = RxVersionsManager.parseVersionID(RxVersionsManager.getActiveVersion()).type;
         if (type === "forgeOptiFine") return ["optifine"];
+        if (loader === "forge") return ["oculus", "optifine"];
         return ["fabric", "quilt", "neoforge"].includes(loader) ? ["iris", "optifine"] : [];
     };
 
@@ -104,7 +118,7 @@ class RxCatalog {
             offset: String(state.offset)
         });
         try {
-            const [result] = await Promise.all([RxCatalog.call("GET", `/search?${query}`), RxCatalog.loadInstalled(state.type)]);
+            const [result] = await Promise.all([RxCatalog.cachedSearch(query.toString()), RxCatalog.loadInstalled(state.type)]);
             if (generation !== state.generation) return;
             const hits = result.hits || [];
             state.offset += hits.length;

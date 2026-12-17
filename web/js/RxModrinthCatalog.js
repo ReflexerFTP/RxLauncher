@@ -211,17 +211,36 @@ class RxModrinthCatalog {
 
     static primaryFile = (version) => (version.files || []).find(file => file.primary) || (version.files || [])[0];
 
-    // Файл проверяется по хешу из Modrinth и на стилеры во временной папке, и только потом ложится в моды
+    // Файл проверяется по хешу из Modrinth и на стилеры во временной папке, и только потом ложится в моды.
+    // Если точно такой же SHA-1 уже есть в локальном RxModStore — привязываем жёсткой ссылкой без повторной закачки
     static download = async (file, modsPath) => {
         const fileName = path.basename(String(file.filename || ""));
         if (!/\.jar$/i.test(fileName)) throw new Error("Not a jar file");
+        const target = path.join(modsPath, fileName);
+        const sha1 = String(file.hashes?.sha1 || "").toLowerCase();
+        if (sha1 && typeof RxModStore !== "undefined") {
+            const cached = RxModStore.entryPath(sha1, ".jar");
+            if (cached && fs.existsSync(cached)) {
+                const ok = await RxModStore.placeFromCache(sha1, target, ".jar");
+                if (ok) {
+                    if (!(await RxModScan.checkBeforeInstall([target])).length) {
+                        try { fs.unlinkSync(target); } catch (_) {}
+                        throw new Error("blockedByScan");
+                    }
+                    return fileName;
+                }
+            }
+        }
         const stage = path.join(GAME_DATA, "cache", "mod-stage", crypto.randomUUID());
         const staged = path.join(stage, fileName);
         try {
             await RxHttp.download(file.url, staged, {hashes: file.hashes});
             if (!(await RxModScan.checkBeforeInstall([staged])).length) throw new Error("blockedByScan");
-            const target = path.join(modsPath, fileName);
-            try { fs.renameSync(staged, target); } catch (_) { fs.copyFileSync(staged, target); }
+            if (typeof RxModStore !== "undefined") {
+                await RxModStore.storeAndPlace(staged, target, sha1);
+            } else {
+                try { fs.renameSync(staged, target); } catch (_) { fs.copyFileSync(staged, target); }
+            }
         } finally {
             try { fs.rmSync(stage, {recursive: true, force: true}); } catch (_) {}
         }

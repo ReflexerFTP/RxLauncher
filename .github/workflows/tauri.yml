@@ -70,6 +70,8 @@ jobs:
           cp src-tauri/target/release/bundle/nsis/*.exe out/
           # Красивый установщик (окно RxSetup) поверх NSIS — основной файл для скачивания
           node tauri/build-setup.cjs "$(ls src-tauri/target/release/bundle/nsis/*_x64-setup.exe)" out
+          # Портативный архив для флешки и запуска без установки
+          node tauri/build-portable.cjs out
 
       - name: Upload unsigned installers for SignPath
         id: unsigned
@@ -170,6 +172,7 @@ jobs:
           version=$(node -p "require('./src-tauri/tauri.conf.json').version")
           node tauri/release-notes.cjs > notes.md
           files=("out/RxLauncher Setup ${version}.exe" out/RxLauncher_${version}_x64-setup.exe)
+          if [ -f "out/RxLauncher-${version}-portable-x64.zip" ]; then files+=("out/RxLauncher-${version}-portable-x64.zip"); fi
           if [ -f out/rxlauncher-tauri-update.json ]; then files+=(out/rxlauncher-tauri-update.json); fi
           for file in "${files[@]}"; do test -f "$file" || { echo "Missing $file"; exit 1; }; done
           # Релиз уже есть — только добавляем подписанный манифест обновления

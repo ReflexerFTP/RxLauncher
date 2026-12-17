@@ -38,17 +38,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Ускорение запуска, ноль фризов и быстрое ядро");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, авто-фикс крашей, миграция версий и Portable-режим");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "2x faster startup, zero UI freezes and faster Rust core");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, 1-click crash autofix, version migration and Portable mode");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Szybsze uruchamianie, zero zacięć UI i szybszy rdzeń Rust");
-assert.strictEqual(context.RxPatchNotes.getAll()[8].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, auto-naprawa crashy, migracja wersji i tryb Portable");
+assert.strictEqual(context.RxPatchNotes.getAll()[9].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "2x faster startup, zero UI freezes and faster Rust core");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "NTFS Hardlinks, 1-click crash autofix, version migration and Portable mode");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;
