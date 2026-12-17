@@ -53,8 +53,44 @@ class RxTogetherUI {
         customVersion: RxTogetherUI.t("customVersion"),
         badCode: RxTogetherUI.t("badCode"),
         badServer: RxTogetherUI.t("badServer"),
-        noSource: RxTogetherUI.t("noSource")
+        noSource: RxTogetherUI.t("noSource"),
+        needAccount: RxTogetherUI.t("needAccount") || MESSAGES.tunnel?.needAccount || "Войдите в аккаунт RxLauncher"
     })[error?.message] || RxTogetherUI.t("offline");
+
+    static publishLiveSync = async ($button) => {
+        const versionId = RxTogetherUI.shareSource();
+        const server = RxTogetherUI.serverValue();
+        if (!versionId || server === null) return;
+        if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) {
+            RxToasts.create(RxTogetherUI.errorText({message: "needAccount"}), "person", "", "warning");
+            if (typeof RxFriendsUI !== "undefined") RxFriendsUI.openAccount("login");
+            return;
+        }
+        RxTogetherUI.setBusy($button, true, "sync");
+        try {
+            const result = await RxShare.publishLivePack(versionId, server);
+            RxTogetherUI.lastShared = result;
+            const esc = RxTogetherUI.escape;
+            const $result = RxTogetherUI.$modal().find("[data-share-result]").prop("hidden", false);
+            $result.find("[data-share-code]").text(result.code);
+            const total = result.data.m.length + result.data.r.length + result.data.s.length;
+            const parts = [
+                `<span><span class="material-symbols-outlined">sync</span>${esc((RxTogetherUI.t("liveSyncRev") || "Автосинхронизация · рев. #{0}").replace("{0}", result.revision))}</span>`,
+                `<span><span class="material-symbols-outlined">deployed_code</span>${esc(`${RxTogetherUI.loaderLabel(result.data.l)} ${result.data.g}`)}</span>`,
+                `<span><span class="material-symbols-outlined">extension</span>${esc(RxTogetherUI.t("filesInCode").replace("{0}", total))}</span>`
+            ];
+            if (result.data.sv) parts.push(`<span><span class="material-symbols-outlined">dns</span>${esc(result.data.sv)}</span>`);
+            if (result.unknown.length) parts.push(`<span class="warn"><span class="material-symbols-outlined">warning</span>${esc(RxTogetherUI.t("notOnModrinth").replace("{0}", result.unknown.length))}</span>`);
+            $result.find("[data-share-meta]").html(parts.join(""));
+            RxTogetherUI.copy(RxTogetherUI.inviteText(result.data, result.code), RxTogetherUI.t("inviteCopied"));
+            RxTogetherUI.renderHistory();
+        } catch (error) {
+            RxCollector.writeLog(`Share: Live sync publish failed [error=${error?.stack || error}]`);
+            RxToasts.create(RxTogetherUI.t("codeFailed"), "error", RxTogetherUI.errorText(error), "error");
+        } finally {
+            RxTogetherUI.setBusy($button, false, "sync");
+        }
+    };
 
     static makeCode = async ($button) => {
         const versionId = RxTogetherUI.shareSource();
@@ -124,20 +160,25 @@ class RxTogetherUI {
         }
     };
 
-    // ---------- принять код ----------
-    static check = (text = null) => {
+    // ---------- принять код (поддерживает и статический RX1-, и живой RXS-код автосинхронизации) ----------
+    static check = async (text = null) => {
         const $modal = RxTogetherUI.$modal();
         const value = text ?? String($modal.find("[data-join-code]").val() || "");
         try {
-            const data = RxShare.decode(value);
+            const syncCode = RxShare.extractSyncCode(value);
+            const data = syncCode ? await RxShare.fetchLivePack(syncCode) : RxShare.decode(value);
             RxTogetherUI.pending = data;
             const esc = RxTogetherUI.escape;
             $modal.find("[data-join-name]").text(data.n);
             $modal.find("[data-join-sub]").text(data.by ? RxTogetherUI.t("fromPlayer").replace("{0}", data.by) : RxTogetherUI.t("fromFriend"));
-            const stats = [
+            const stats = [];
+            if (data.syncCode) {
+                stats.push(`<span><span class="material-symbols-outlined">sync</span>${esc((RxTogetherUI.t("liveSyncRev") || "Автосинхронизация · рев. #{0}").replace("{0}", data.revision || 1))}</span>`);
+            }
+            stats.push(
                 `<span><span class="material-symbols-outlined">deployed_code</span>${esc(`${RxTogetherUI.loaderLabel(data.l)} ${data.g}`)}</span>`,
                 `<span><span class="material-symbols-outlined">extension</span>${esc(RxTogetherUI.t("modsCount").replace("{0}", data.m.length))}</span>`
-            ];
+            );
             if (data.r.length) stats.push(`<span><span class="material-symbols-outlined">texture</span>${esc(RxTogetherUI.t("rpCount").replace("{0}", data.r.length))}</span>`);
             if (data.s.length) stats.push(`<span><span class="material-symbols-outlined">wb_sunny</span>${esc(RxTogetherUI.t("shaderCount").replace("{0}", data.s.length))}</span>`);
             if (data.sv) stats.push(`<span><span class="material-symbols-outlined">dns</span>${esc(data.sv)}</span>`);
@@ -159,7 +200,7 @@ class RxTogetherUI {
         const $buttons = RxTogetherUI.$modal().find("[data-join-action^='install']").prop("disabled", true);
         RxTogetherUI.setBusy($button, true, play ? "play_arrow" : "download");
         try {
-            const {id, missing} = await RxShare.install(data);
+            const {id, missing} = data.syncCode ? await RxShare.installLivePack(data) : await RxShare.install(data);
             const name = RxPacks.getModpackManifest(id)?.displayName || data.n;
             RxToasts.create(RxTogetherUI.t("installed"), "task_alt", missing.length ? RxTogetherUI.t("missingFiles").replace("{0}", missing.length) : name, missing.length ? "warning" : "success");
             RxTogetherUI.renderHistory();
@@ -224,6 +265,7 @@ class RxTogetherUI {
             RxTogetherUI.renderHistory();
         });
         $modal.on("click", "[data-server-chip]", function () { $modal.find("[data-share-server]").val($(this).attr("data-server-chip")); });
+        $modal.on("click", '[data-share-action="sync-publish"]', function () { RxTogetherUI.publishLiveSync($(this)); });
         $modal.on("click", '[data-share-action="code"]', function () { RxTogetherUI.makeCode($(this)); });
         $modal.on("click", '[data-share-action="mrpack"]', function () { RxTogetherUI.exportMrpack($(this)); });
         $modal.on("click", '[data-share-action="copy-invite"]', () => {
@@ -236,7 +278,7 @@ class RxTogetherUI {
         $modal.on("click", '[data-join-action="paste"]', () => {
             const text = RxTogetherUI.clipboard().readText();
             $modal.find("[data-join-code]").val(text);
-            if (/RX1-/.test(text)) RxTogetherUI.check(text);
+            if (/RX[1S]-/i.test(text)) RxTogetherUI.check(text);
         });
         $modal.on("click", '[data-join-action="check"]', () => RxTogetherUI.check());
         $modal.on("input", "[data-join-code]", () => $modal.find("[data-join-preview]").prop("hidden", true));

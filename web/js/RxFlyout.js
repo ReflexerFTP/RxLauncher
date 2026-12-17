@@ -114,6 +114,9 @@ class RxFlyout {
         }
 
         const request = {accountId: RxAccountsManager.getActiveAccount(), server: selectedServerFromList || "", world: ""};
+        if (typeof RxShare !== "undefined" && typeof RxShare.syncBeforeLaunch === "function") {
+            await RxShare.syncBeforeLaunch(activeVersion, request);
+        }
         if (!(await RxLaunchCheck.run(activeVersion))) {
             return false;
         }
@@ -143,6 +146,9 @@ class RxFlyout {
             return false;
         }
         const request = {accountId: RxAccountsManager.getActiveAccount(), server: server || "", world: world || ""};
+        if (typeof RxShare !== "undefined" && typeof RxShare.syncBeforeLaunch === "function") {
+            await RxShare.syncBeforeLaunch(activeVersion, request);
+        }
         if (!(await RxLaunchCheck.run(activeVersion))) {
             return false;
         }

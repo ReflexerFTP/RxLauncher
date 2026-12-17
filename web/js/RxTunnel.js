@@ -62,6 +62,9 @@ class RxTunnel {
                 ttlSec: Number(opened.ttlSec) || Number(ticketData.ttlSec) || 7200
             };
             RxTunnel.publishToFriends(opened.address);
+            if (typeof RxShare !== "undefined" && typeof RxShare.updateHostTunnelAddress === "function") {
+                RxShare.updateHostTunnelAddress(opened.address).catch(() => {});
+            }
             $("#modal-together [data-share-server]").val(opened.address);
             try { require("electron").clipboard.writeText(opened.address); } catch (_) {}
             RxToasts.create(RxTunnel.t("opened", "Мир открыт для друзей"), "public", opened.address, "success");

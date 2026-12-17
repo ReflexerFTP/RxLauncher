@@ -82,7 +82,8 @@
                 </label>
                 <div class="tg-chips" data-share-servers></div>
                 <div class="tg-actions">
-                    <button data-share-action="code"><span class="material-symbols-outlined">key</span><span>{{together.makeCode}}</span></button>
+                    <button data-share-action="sync-publish"><span class="material-symbols-outlined">sync</span><span>{{together.liveSyncPublish}}</span></button>
+                    <button class="transparent" data-share-action="code"><span class="material-symbols-outlined">key</span><span>{{together.makeCode}}</span></button>
                     <button class="transparent" data-share-action="mrpack"><span class="material-symbols-outlined">archive</span><span>{{together.exportMrpack}}</span></button>
                 </div>
                 <div class="tg-result" data-share-result hidden>
@@ -104,7 +105,7 @@
                         <p>{{together.joinText}}</p>
                     </div>
                 </div>
-                <textarea class="tg-input" data-join-code rows="4" spellcheck="false" placeholder="RX1-…"></textarea>
+                <textarea class="tg-input" data-join-code rows="4" spellcheck="false" placeholder="RXS-… / RX1-…"></textarea>
                 <div class="tg-actions">
                     <button data-join-action="paste" class="transparent"><span class="material-symbols-outlined">content_paste</span><span>{{together.paste}}</span></button>
                     <button data-join-action="check"><span class="material-symbols-outlined">search</span><span>{{together.check}}</span></button>

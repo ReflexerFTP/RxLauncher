@@ -74,6 +74,17 @@
             <button class="transparent mods-updates-close" data-mods-action="hide-updates" title="{{commons.close}}"><span class="material-symbols-outlined">close</span></button>
         </section>
 
+        <!-- Предзапускная проверка зависимостей и конфликтов модов (v5.3.0) -->
+        <section class="mods-updates mods-compat-bar" data-mods-compat hidden>
+            <span class="material-symbols-outlined">warning</span>
+            <div class="mods-updates-copy">
+                <strong data-mods-compat-title></strong>
+                <span data-mods-compat-list></span>
+            </div>
+            <button data-mods-action="install-deps" hidden><span class="material-symbols-outlined">download</span><span data-mods-deps-label></span></button>
+            <button class="transparent" data-mods-action="disable-broken" hidden><span class="material-symbols-outlined">block</span><span data-mods-broken-label></span></button>
+        </section>
+
         <!-- Мастер бинарного поиска конфликтного мода (50/50 Bisect) -->
         <section class="mods-bisect" data-mods-bisect hidden></section>
 

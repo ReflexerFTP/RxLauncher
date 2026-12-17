@@ -89,6 +89,62 @@
                 </article>
             </section>
 
+            <!-- Облако, публичная карточка и таблица лидеров друзей -->
+            <section class="st-cloud-bar" id="stats-cloud-bar">
+                <div class="st-cloud-head">
+                    <span class="material-symbols-outlined st-cloud-icon">cloud_sync</span>
+                    <div class="st-cloud-copy">
+                        <strong>{{statistics.cloud.title}}</strong>
+                        <span id="stats-cloud-status">{{statistics.cloud.subtitle}}</span>
+                    </div>
+                </div>
+                <div class="st-cloud-actions" id="stats-cloud-actions">
+                    <button type="button" class="transparent" id="stats-public-toggle" title="{{statistics.cloud.publicOn}}">
+                        <span class="material-symbols-outlined">public</span>
+                        <span data-public-label>{{statistics.cloud.publicOn}}</span>
+                    </button>
+                    <button type="button" class="transparent" id="stats-public-copy">
+                        <span class="material-symbols-outlined">content_copy</span>
+                        <span>{{statistics.cloud.copyCard}}</span>
+                    </button>
+                    <button type="button" class="transparent" id="stats-public-open">
+                        <span class="material-symbols-outlined">open_in_new</span>
+                        <span>{{statistics.cloud.openCard}}</span>
+                    </button>
+                    <button type="button" class="transparent" id="stats-cloud-restore">
+                        <span class="material-symbols-outlined">cloud_download</span>
+                        <span>{{statistics.cloud.restore}}</span>
+                    </button>
+                    <button type="button" id="stats-cloud-save">
+                        <span class="material-symbols-outlined">cloud_upload</span>
+                        <span>{{statistics.cloud.save}}</span>
+                    </button>
+                </div>
+                <div class="st-cloud-guest" id="stats-cloud-guest" hidden>
+                    <span>{{statistics.cloud.loginHint}}</span>
+                    <button type="button" id="stats-cloud-login">
+                        <span class="material-symbols-outlined">login</span>
+                        <span>{{statistics.cloud.loginBtn}}</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="st-card st-leaderboard" id="stats-leaderboard-card">
+                <div class="st-card-head">
+                    <div>
+                        <h2>{{statistics.cloud.leaderboardTitle}}</h2>
+                        <p>{{statistics.cloud.leaderboardHint}}</p>
+                    </div>
+                    <div class="mods-tabs st-lb-tabs" id="stats-lb-sort">
+                        <button type="button" class="mods-tab active" data-lb-sort="kills">{{statistics.cloud.sortKills}}</button>
+                        <button type="button" class="mods-tab" data-lb-sort="kd">{{statistics.cloud.sortKd}}</button>
+                        <button type="button" class="mods-tab" data-lb-sort="playSeconds">{{statistics.cloud.sortTime}}</button>
+                        <button type="button" class="mods-tab" data-lb-sort="bestStreak">{{statistics.cloud.sortStreak}}</button>
+                    </div>
+                </div>
+                <div class="st-lb-list" id="stats-leaderboard-list"></div>
+            </section>
+
             <!-- Где и как играете -->
             <section class="st-rankings">
                 <article class="st-card" data-ranking="servers">

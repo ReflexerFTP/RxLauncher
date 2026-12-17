@@ -285,17 +285,20 @@ class RxModrinthCatalog {
         return result?.hits?.[0]?.project_id || null;
     };
 
-    // Поставить мод по названию вместе с зависимостями (кнопка в окне разбора вылета)
-    static installByName = async (nameOrId, modsPath) => {
-        const target = RxModrinthCatalog.target();
+    // Поставить мод по названию вместе с зависимостями (кнопка в окне разбора вылета и предзапускной проверки)
+    static installByName = async (nameOrId, modsPath, targetOverride = null) => {
+        const target = targetOverride && targetOverride.loader && targetOverride.game ? targetOverride : RxModrinthCatalog.target();
         if (!target?.loader || !target.game) throw new Error("noLoader");
-        const projectId = await RxModrinthCatalog.findProject(nameOrId, target);
+        const query = typeof RxLaunchCheck !== "undefined" && typeof RxLaunchCheck.resolveDepSlug === "function"
+            ? RxLaunchCheck.resolveDepSlug(nameOrId)
+            : nameOrId;
+        const projectId = await RxModrinthCatalog.findProject(query, target);
         if (!projectId) throw new Error("notFound");
         await RxModrinthCatalog.loadInstalled(true);
         RxModsManager.ensureDirectory(modsPath);
         const files = await RxModrinthCatalog.installProject(projectId, target, modsPath);
         RxModrinthCatalog.installedKey = "";
-        RxCollector.writeLog(`Modrinth: Installed by name [query=${nameOrId}] [project=${projectId}] [files=${files.join(", ")}]`);
+        RxCollector.writeLog(`Modrinth: Installed by name [query=${query}] [project=${projectId}] [files=${files.join(", ")}]`);
         return files;
     };
 

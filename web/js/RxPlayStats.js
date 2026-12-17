@@ -1240,6 +1240,9 @@ class RxPlayStats {
         RxPlayStats.saveStats();
         RxPlayStats.emitUpdate();
         RxCollector.writeLog(`Statistics: Session closed [seconds=${session.playSeconds}] [kills=${session.kills}] [deaths=${session.deaths}]`);
+        if (typeof RxPlayStats.syncCloud === "function") {
+            RxPlayStats.syncCloud({includeBackup: true, quiet: true}).catch(() => {});
+        }
         return true;
     };
 
@@ -1492,6 +1495,192 @@ class RxPlayStats {
     static getByIngameTime = () => {
         RxPlayStats.getAllStats();
         return RxPlayStats.getLegacyVersionList().sort((a, b) => b.inGame - a.inGame);
+    };
+
+    // ---------- Облачная синхронизация статистики, настроек и таблицы лидеров (v5.3.0) ----------
+    static CLOUD_SETTINGS_KEYS = [
+        "language", "theme", "autoMemory", "xmxMemory", "autoSelectJava", "checkModsBeforeLaunch",
+        "rxCapesInGame", "rxBadgeInGame", "preferDiscreteGpu", "discordRpc", "lowEndMode",
+        "closeOnLaunch", "showSnapshots", "hardlinkMods", "statsPublicCard"
+    ];
+    static lastCloudSync = 0;
+
+    static isPublicCardEnabled = () => typeof RxConfig === "undefined" || RxConfig.read("statsPublicCard", true) !== false;
+
+    static setPublicCardEnabled = (enabled) => {
+        if (typeof RxConfig !== "undefined") RxConfig.write("statsPublicCard", enabled === true);
+    };
+
+    static publicProfileUrl = (nick = "") => {
+        const clean = String(nick || (typeof RxAccount !== "undefined" ? RxAccount.user?.nick : "") || "").trim();
+        if (!clean) return "";
+        const base = typeof SITE_URL === "string" && SITE_URL ? SITE_URL.replace(/\/+$/, "") : "https://rxlauncher.xyz";
+        return `${base}/u/${encodeURIComponent(clean)}`;
+    };
+
+    static buildCloudSummary = () => {
+        const dash = RxPlayStats.getDashboard({period: "all", nickname: "all"});
+        const topServer = dash.rankings.servers[0]?.name || "";
+        const topVersion = dash.rankings.versions[0]?.name || "";
+        return {
+            playSeconds: RxPlayStats.number(dash.totals.playSeconds),
+            sessions: RxPlayStats.number(dash.totals.sessions),
+            kills: RxPlayStats.number(dash.totals.kills),
+            deaths: RxPlayStats.number(dash.totals.deaths),
+            bestStreak: RxPlayStats.number(dash.totals.bestKillStreak),
+            topServer: RxPlayStats.cleanText(topServer, 80),
+            topVersion: RxPlayStats.cleanText(topVersion, 64),
+            publicCard: RxPlayStats.isPublicCardEnabled()
+        };
+    };
+
+    static buildCloudBackup = () => {
+        RxPlayStats.getAllStats();
+        const data = RxPlayStats.data;
+        const settings = {};
+        if (typeof RxConfig !== "undefined") {
+            RxPlayStats.CLOUD_SETTINGS_KEYS.forEach(key => {
+                const val = RxConfig.read(key, undefined);
+                if (val !== undefined) settings[key] = val;
+            });
+        }
+        let servers = [];
+        if (typeof RxMinecraftServers !== "undefined" && typeof RxMinecraftServers.getSavedServers === "function") {
+            try {
+                servers = RxMinecraftServers.getSavedServers().slice(0, 80).map(item => ({
+                    name: RxPlayStats.cleanText(item?.name, 64),
+                    ip: RxPlayStats.cleanText(item?.ip, 120)
+                })).filter(item => item.ip);
+            } catch (_) {}
+        }
+        const recentSessions = (data.sessions || []).slice(-60);
+        const backup = {
+            v: 1,
+            createdAt: Date.now(),
+            stats: {
+                createdAt: data.createdAt,
+                detailedTrackingSince: data.detailedTrackingSince,
+                totals: data.totals,
+                dimensions: data.dimensions,
+                days: data.days,
+                sessions: recentSessions
+            },
+            settings,
+            servers
+        };
+        // Ограничиваем размер JSON в пределах серверного лимита (180 КБ)
+        if (Buffer.byteLength(JSON.stringify(backup), "utf8") > 175 * 1024) {
+            backup.stats.sessions = recentSessions.slice(-20);
+        }
+        if (Buffer.byteLength(JSON.stringify(backup), "utf8") > 175 * 1024) {
+            backup.stats.sessions = [];
+        }
+        return backup;
+    };
+
+    static syncCloud = async ({includeBackup = false, quiet = true} = {}) => {
+        if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) return {ok: false, skipped: true};
+        const payload = RxPlayStats.buildCloudSummary();
+        if (includeBackup) payload.backup = RxPlayStats.buildCloudBackup();
+        const result = await RxAccount.call("stats/sync", payload);
+        RxPlayStats.lastCloudSync = Date.now();
+        if (!quiet) RxCollector.writeLog(`Statistics: Synced to cloud [backup=${includeBackup}] [kills=${payload.kills}] [deaths=${payload.deaths}]`);
+        return result;
+    };
+
+    static applyCloudBackup = (backup) => {
+        if (!backup || typeof backup !== "object") return {restored: false, sessions: 0, servers: 0, settings: 0};
+        RxPlayStats.getAllStats();
+        let restoredSessions = 0;
+        let restoredSettings = 0;
+        let restoredServers = 0;
+
+        if (backup.stats && typeof backup.stats === "object") {
+            const incoming = RxPlayStats.normalizeData(backup.stats);
+            const cur = RxPlayStats.data;
+            cur.totals.playSeconds = Math.max(cur.totals.playSeconds, incoming.totals.playSeconds);
+            cur.totals.sessions = Math.max(cur.totals.sessions, incoming.totals.sessions);
+            cur.totals.kills = Math.max(cur.totals.kills, incoming.totals.kills);
+            cur.totals.deaths = Math.max(cur.totals.deaths, incoming.totals.deaths);
+            cur.totals.bestKillStreak = Math.max(cur.totals.bestKillStreak, incoming.totals.bestKillStreak);
+            cur.createdAt = Math.min(cur.createdAt || incoming.createdAt, incoming.createdAt || cur.createdAt);
+
+            for (const dim of ["versions", "nicknames", "servers", "worlds"]) {
+                Object.entries(incoming.dimensions[dim] || {}).forEach(([key, rec]) => {
+                    const prev = cur.dimensions[dim][key];
+                    if (!prev) {
+                        cur.dimensions[dim][key] = {...rec};
+                    } else {
+                        prev.playSeconds = Math.max(prev.playSeconds, rec.playSeconds);
+                        prev.sessions = Math.max(prev.sessions, rec.sessions);
+                        prev.kills = Math.max(prev.kills, rec.kills);
+                        prev.deaths = Math.max(prev.deaths, rec.deaths);
+                        prev.bestKillStreak = Math.max(prev.bestKillStreak, rec.bestKillStreak);
+                        prev.lastPlayed = Math.max(prev.lastPlayed, rec.lastPlayed);
+                    }
+                });
+            }
+            Object.entries(incoming.days || {}).forEach(([day, rec]) => {
+                const prev = cur.days[day];
+                if (!prev) {
+                    cur.days[day] = {...rec};
+                } else {
+                    prev.playSeconds = Math.max(prev.playSeconds, rec.playSeconds);
+                    prev.sessions = Math.max(prev.sessions, rec.sessions);
+                    prev.kills = Math.max(prev.kills, rec.kills);
+                    prev.deaths = Math.max(prev.deaths, rec.deaths);
+                    prev.bestKillStreak = Math.max(prev.bestKillStreak, rec.bestKillStreak);
+                }
+            });
+            const knownIds = new Set((cur.sessions || []).map(s => s.id));
+            (incoming.sessions || []).forEach(session => {
+                if (session?.id && !knownIds.has(session.id)) {
+                    cur.sessions.push(session);
+                    knownIds.add(session.id);
+                    restoredSessions++;
+                }
+            });
+            cur.sessions.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+            RxPlayStats.saveStats();
+            RxPlayStats.emitUpdate();
+        }
+
+        if (backup.settings && typeof backup.settings === "object" && typeof RxConfig !== "undefined") {
+            const allowed = new Set(RxPlayStats.CLOUD_SETTINGS_KEYS);
+            Object.entries(backup.settings).forEach(([key, value]) => {
+                if (!allowed.has(key) || value === undefined || value === null) return;
+                RxConfig.write(key, value);
+                restoredSettings++;
+            });
+        }
+
+        if (Array.isArray(backup.servers) && typeof RxMinecraftServers !== "undefined" && typeof RxMinecraftServers.add === "function") {
+            const existing = new Set((RxMinecraftServers.getSavedServers?.() || []).map(s => String(s?.ip || "").toLowerCase()));
+            backup.servers.slice(0, 80).forEach(item => {
+                const ip = RxPlayStats.cleanText(item?.ip, 120);
+                if (!ip || existing.has(ip.toLowerCase())) return;
+                try {
+                    RxMinecraftServers.add({name: RxPlayStats.cleanText(item?.name, 64) || ip, ip});
+                    existing.add(ip.toLowerCase());
+                    restoredServers++;
+                } catch (_) {}
+            });
+        }
+        return {restored: true, sessions: restoredSessions, servers: restoredServers, settings: restoredSettings};
+    };
+
+    static restoreCloud = async () => {
+        if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) return {restored: false, noAccount: true};
+        const data = await RxAccount.call("stats/backup", {});
+        if (!data?.backup) return {restored: false, empty: true, stats: data?.stats || null};
+        const res = RxPlayStats.applyCloudBackup(data.backup);
+        RxCollector.writeLog(`Statistics: Restored from cloud [sessions=${res.sessions}] [servers=${res.servers}] [settings=${res.settings}]`);
+        return {...res, updated: data.stats?.updated || 0};
+    };
+
+    static fetchLeaderboard = async () => {
+        if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) return {entries: [], noAccount: true};
+        return RxAccount.call("stats/leaderboard", {});
     };
 }
 

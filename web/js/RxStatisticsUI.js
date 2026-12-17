@@ -4,6 +4,9 @@ class RxStatisticsUI {
     static sessionPage = 1;
     static sessionPageSize = 5;
     static refreshTimer = null;
+    static lbSort = "kills";
+    static lbEntries = [];
+    static cloudBusy = false;
 
     static locale = () => {
         return {en: "en-US", pl: "pl-PL"}[String(RxTranslator.getCurrentLanguage() || "ru").toLowerCase()] || "ru-RU";
@@ -15,10 +18,17 @@ class RxStatisticsUI {
         $(document).on("showModalEvent", (event) => {
             if (event.originalEvent?.detail?.modal !== "statistics") return;
             RxStatisticsUI.render(true);
+            RxStatisticsUI.renderCloudBar();
+            RxStatisticsUI.loadLeaderboard();
             clearInterval(RxStatisticsUI.refreshTimer);
             RxStatisticsUI.refreshTimer = setInterval(() => {
                 if (RxModals.isModalShown("statistics")) RxStatisticsUI.render(false);
             }, 15000);
+        });
+
+        document.addEventListener("rxAccountChanged", () => {
+            RxStatisticsUI.renderCloudBar();
+            if (RxModals.isModalShown("statistics")) RxStatisticsUI.loadLeaderboard();
         });
 
         $(document).on("hideModalEvent", (event) => {
@@ -58,9 +68,37 @@ class RxStatisticsUI {
             RxStatisticsUI.render(false);
         });
 
-        $("#stats-refresh-button").on("click", () => RxStatisticsUI.render(true));
+        $("#stats-refresh-button").on("click", () => {
+            RxStatisticsUI.render(true);
+            RxStatisticsUI.loadLeaderboard();
+        });
         $("#stats-open-folder-button").on("click", () => openExternal(path.dirname(RxPlayStats.getStoragePath())));
         $("#stats-export-button").on("click", () => RxStatisticsUI.exportStatistics());
+
+        $("#stats-cloud-login").on("click", () => {
+            if (typeof RxFriendsUI !== "undefined") RxFriendsUI.openAccount("login");
+        });
+        $("#stats-cloud-save").on("click", () => RxStatisticsUI.saveCloud());
+        $("#stats-cloud-restore").on("click", () => RxStatisticsUI.restoreCloud());
+        $("#stats-public-open").on("click", () => {
+            const url = RxPlayStats.publicProfileUrl();
+            if (url) openExternal(url);
+        });
+        $("#stats-public-copy").on("click", () => {
+            const url = RxPlayStats.publicProfileUrl();
+            if (!url) return;
+            try { require("electron").clipboard.writeText(url); } catch (_) {}
+            RxToasts.create(MESSAGES.statistics.cloud.linkCopied, "content_copy", url, "success");
+        });
+        $("#stats-public-toggle").on("click", () => RxStatisticsUI.togglePublicCard());
+        $("#stats-lb-sort").on("click", "[data-lb-sort]", function () {
+            const sort = String($(this).data("lb-sort") || "kills");
+            if (RxStatisticsUI.lbSort === sort) return;
+            RxStatisticsUI.lbSort = sort;
+            $("#stats-lb-sort [data-lb-sort]").removeClass("active");
+            $(this).addClass("active");
+            RxStatisticsUI.renderLeaderboard();
+        });
     };
 
     static formatNumber = (value) => new Intl.NumberFormat(RxStatisticsUI.locale()).format(Number(value) || 0);
@@ -305,6 +343,146 @@ class RxStatisticsUI {
             RxToasts.create(MESSAGES.statistics.exportFailed, "error");
             return false;
         }
+    };
+
+    // ---------- Облако, карточка игрока и таблица лидеров друзей (v5.3.0) ----------
+    static renderCloudBar = () => {
+        const loggedIn = typeof RxAccount !== "undefined" && RxAccount.isLoggedIn();
+        $("#stats-cloud-actions").prop("hidden", !loggedIn);
+        $("#stats-cloud-guest").prop("hidden", loggedIn);
+        const pub = RxPlayStats.isPublicCardEnabled();
+        const t = MESSAGES.statistics.cloud;
+        const $pubBtn = $("#stats-public-toggle");
+        $pubBtn.find(".material-symbols-outlined").text(pub ? "public" : "lock");
+        $pubBtn.find("[data-public-label]").text(pub ? t.publicOn : t.publicOff);
+        $pubBtn.attr("title", pub ? t.publicOn : t.publicOff);
+        if (loggedIn) {
+            const url = RxPlayStats.publicProfileUrl();
+            const synced = RxPlayStats.lastCloudSync ? ` · ${t.syncedAt.replace("{0}", RxStatisticsUI.formatDate(RxPlayStats.lastCloudSync))}` : "";
+            $("#stats-cloud-status").text(`${url}${synced}`);
+        } else {
+            $("#stats-cloud-status").text(t.subtitle);
+        }
+    };
+
+    static togglePublicCard = async () => {
+        const next = !RxPlayStats.isPublicCardEnabled();
+        RxPlayStats.setPublicCardEnabled(next);
+        RxStatisticsUI.renderCloudBar();
+        try {
+            await RxPlayStats.syncCloud({includeBackup: false, quiet: false});
+            const t = MESSAGES.statistics.cloud;
+            RxToasts.create(next ? t.publicOn : t.publicOff, next ? "public" : "lock", RxPlayStats.publicProfileUrl(), "success");
+        } catch (error) {
+            RxToasts.create(MESSAGES.statistics.cloud.failed, "error", RxAccount.errorText(error), "error");
+        }
+    };
+
+    static saveCloud = async () => {
+        if (RxStatisticsUI.cloudBusy) return;
+        RxStatisticsUI.cloudBusy = true;
+        const t = MESSAGES.statistics.cloud;
+        const $btn = $("#stats-cloud-save").prop("disabled", true);
+        $btn.find("span:last").text(t.saving);
+        try {
+            await RxPlayStats.syncCloud({includeBackup: true, quiet: false});
+            RxStatisticsUI.renderCloudBar();
+            RxToasts.create(t.saved, "cloud_done", RxPlayStats.publicProfileUrl(), "success");
+            RxStatisticsUI.loadLeaderboard();
+        } catch (error) {
+            RxCollector.writeLog(`Statistics: Cloud save failed [error=${error?.message || error}]`);
+            RxToasts.create(t.failed, "error", RxAccount.errorText(error), "error");
+        } finally {
+            RxStatisticsUI.cloudBusy = false;
+            $btn.prop("disabled", false).find("span:last").text(t.save);
+        }
+    };
+
+    static restoreCloud = async () => {
+        if (RxStatisticsUI.cloudBusy) return;
+        const t = MESSAGES.statistics.cloud;
+        const ok = await RxDialog.confirm({
+            icon: "cloud_download",
+            title: t.restoreConfirmTitle,
+            text: t.restoreConfirmText,
+            confirmText: t.restore
+        });
+        if (!ok) return;
+        RxStatisticsUI.cloudBusy = true;
+        const $btn = $("#stats-cloud-restore").prop("disabled", true);
+        $btn.find("span:last").text(t.restoring);
+        try {
+            const res = await RxPlayStats.restoreCloud();
+            if (res.empty) {
+                RxToasts.create(t.noBackup, "cloud_off", "", "warning");
+            } else if (res.restored) {
+                RxStatisticsUI.render(true);
+                RxStatisticsUI.renderCloudBar();
+                RxToasts.create(t.restored, "cloud_done", "", "success");
+            }
+        } catch (error) {
+            RxCollector.writeLog(`Statistics: Cloud restore failed [error=${error?.message || error}]`);
+            RxToasts.create(t.failed, "error", RxAccount.errorText(error), "error");
+        } finally {
+            RxStatisticsUI.cloudBusy = false;
+            $btn.prop("disabled", false).find("span:last").text(t.restore);
+        }
+    };
+
+    static loadLeaderboard = async () => {
+        const $list = $("#stats-leaderboard-list");
+        const t = MESSAGES.statistics.cloud;
+        if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) {
+            RxStatisticsUI.lbEntries = [];
+            $list.empty().append(RxStatisticsUI.emptyState(t.leaderboardLogin));
+            return;
+        }
+        try {
+            // Заодно мягко обновляем свою сводку, чтобы таблица лидеров всегда была свежей
+            if (Date.now() - RxPlayStats.lastCloudSync > 120000) {
+                await RxPlayStats.syncCloud({includeBackup: false, quiet: true}).catch(() => {});
+                RxStatisticsUI.renderCloudBar();
+            }
+            const data = await RxPlayStats.fetchLeaderboard();
+            RxStatisticsUI.lbEntries = Array.isArray(data?.entries) ? data.entries : [];
+            RxStatisticsUI.renderLeaderboard();
+        } catch (_) {
+            $list.empty().append(RxStatisticsUI.emptyState(t.leaderboardEmpty));
+        }
+    };
+
+    static renderLeaderboard = () => {
+        const $list = $("#stats-leaderboard-list").empty();
+        const t = MESSAGES.statistics.cloud;
+        if (!RxStatisticsUI.lbEntries.length) {
+            $list.append(RxStatisticsUI.emptyState(t.leaderboardEmpty));
+            return;
+        }
+        const key = RxStatisticsUI.lbSort;
+        const sorted = [...RxStatisticsUI.lbEntries].sort((a, b) => (Number(b[key]) || 0) - (Number(a[key]) || 0) || (b.kills || 0) - (a.kills || 0));
+        sorted.slice(0, 15).forEach((entry, idx) => {
+            const avatar = typeof RxFriendsUI !== "undefined" ? RxFriendsUI.avatar(entry, 32) : "";
+            const url = RxPlayStats.publicProfileUrl(entry.nick);
+            const $row = $("<div>").addClass(`st-lb-row${entry.self ? " self" : ""}${idx < 3 ? ` top-${idx + 1}` : ""}`);
+            const $avatar = $("<div>").addClass("st-lb-avatar").append($("<img>").attr({src: avatar, alt: "", loading: "lazy"}));
+            if (entry.online) $avatar.append($("<i>"));
+            const $name = $("<div>").addClass("st-lb-name").append(
+                $("<strong>").text(entry.nick).append(entry.self ? $("<span>").addClass("st-lb-you").text(t.you) : null),
+                $("<small>").text(entry.topServer ? `${entry.topServer} · ${RxStatisticsUI.formatDuration(entry.playSeconds, true)}` : RxStatisticsUI.formatDuration(entry.playSeconds, true))
+            );
+            const $metrics = $("<div>").addClass("st-lb-metrics").append(
+                $("<span>").append($("<b>").text(RxStatisticsUI.formatNumber(entry.kills)), document.createTextNode(` / ${RxStatisticsUI.formatNumber(entry.deaths)}`)),
+                $("<span>").text(`K/D ${Number(entry.kd || 0).toLocaleString(RxStatisticsUI.locale(), {maximumFractionDigits: 2})}`),
+                $("<span>").text(`🔥 ${RxStatisticsUI.formatNumber(entry.bestStreak)}`)
+            );
+            const $open = entry.publicCard && url
+                ? $("<button>").addClass("transparent st-lb-open").attr({type: "button", title: t.openCard})
+                    .append($("<span>").addClass("material-symbols-outlined").text("open_in_new"))
+                    .on("click", () => openExternal(url))
+                : $("<span>");
+            $row.append($("<span>").addClass("st-lb-rank").text(idx + 1), $avatar, $name, $metrics, $open);
+            $list.append($row);
+        });
     };
 }
 

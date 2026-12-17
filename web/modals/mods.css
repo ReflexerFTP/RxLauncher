@@ -223,11 +223,27 @@
 .mods-info-compat-head b { font-size: 9.5pt; }
 .mods-info-compat-head span { color: var(--text-sub); font-size: 8pt; }
 
-.mods-check { display: flex; align-items: flex-start; gap: 6px; font-size: 9pt; line-height: 1.35; color: var(--text-color); }
+.mods-check { display: flex; align-items: center; gap: 6px; font-size: 9pt; line-height: 1.35; color: var(--text-color); flex-wrap: wrap; }
 .mods-check .material-symbols-outlined { flex: 0 0 auto; font-size: 16px; }
 .mods-check.ok .material-symbols-outlined { color: var(--success); }
 .mods-check.warn .material-symbols-outlined { color: var(--warning); }
 .mods-check.error .material-symbols-outlined { color: var(--error); }
+.mods-check-install {
+    margin-left: auto;
+    height: 24px !important;
+    padding: 0 8px !important;
+    border-radius: 7px !important;
+    font-size: 8pt !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.mods-check-install .material-symbols-outlined { font-size: 14px !important; color: inherit !important; }
+.mods-compat-bar {
+    border-color: color-mix(in srgb, var(--error) 42%, transparent) !important;
+    background: color-mix(in srgb, var(--error) 10%, var(--theme-primaryBgLight)) !important;
+}
+.mods-compat-bar > .material-symbols-outlined { color: var(--error) !important; }
 
 /* Сортировка */
 .mods-sort {

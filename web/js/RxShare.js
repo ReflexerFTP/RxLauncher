@@ -279,4 +279,189 @@ class RxShare {
         RxCollector.writeLog(`Share: Exported ${source.name} to ${target} [modrinth=${files.length}] [embedded=${collected.unknown.length}] [loader=${dependencies[loaderKey] || "-"}]`);
         return {files: files.length, embedded: collected.unknown.length, loaderVersion: dependencies[loaderKey] || ""};
     };
+
+    // ---------- Живая автосинхронизация сборок для друзей и RxTunnel (RXS-код, v5.3.0) ----------
+    static SYNC_CODE_RE = /RXS-[A-Z0-9]{6,10}/i;
+
+    static extractSyncCode = (text) => {
+        const match = String(text || "").toUpperCase().match(/RXS-[A-Z0-9]{6,10}/);
+        return match ? match[0] : "";
+    };
+
+    static publishLivePack = async (versionId, server = "", {existingCode = ""} = {}) => {
+        if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) throw new Error("needAccount");
+        const source = RxShare.describe(versionId);
+        const collected = await RxShare.collect(source);
+        const loaderVersion = source.loaderVersion || await RxShare.loaderVersion(source.loader, source.game);
+        if (source.loader !== "vanilla" && !loaderVersion) throw new Error("Cannot determine loader version");
+        const parsed = RxVersionsManager.parseVersionID(versionId);
+        const existingManifest = parsed.type === "pack" ? RxPacks.getModpackManifest(parsed.name) : null;
+        const codeToUse = existingCode || (existingManifest?.syncPack?.role === "host" ? existingManifest.syncPack.code : "");
+        const tunnelAddr = !server && typeof RxTunnel !== "undefined" && RxTunnel.state?.state === "open" ? RxTunnel.state.address : "";
+        const finalServer = server ? RxMinecraftServers.normalizeAddress(server) : (tunnelAddr || "");
+        const payload = {v: 1, g: source.game, l: source.loader, m: collected.m, r: collected.r, s: collected.s};
+        if (loaderVersion) payload.lv = loaderVersion;
+        if (finalServer) payload.sv = finalServer;
+        const res = await RxAccount.call("syncpack/publish", {code: codeToUse, name: source.name.slice(0, 64), payload});
+        if (existingManifest) {
+            existingManifest.syncPack = {code: res.code, role: "host", revision: res.revision, updated: res.updated || Date.now()};
+            RxPacks.writeModpackManifest(parsed.name, existingManifest);
+        }
+        const data = {
+            v: 1, syncCode: res.code, revision: res.revision, n: res.name || source.name,
+            g: payload.g, l: payload.l, lv: payload.lv || "", m: payload.m, r: payload.r, s: payload.s,
+            by: res.ownerNick || RxShare.nickname(), ...(finalServer ? {sv: finalServer} : {})
+        };
+        RxShare.remember({direction: "sent", code: res.code, name: data.n, server: finalServer, live: true, revision: res.revision});
+        RxCollector.writeLog(`Share: Published live sync pack [code=${res.code}] [rev=${res.revision}] [files=${payload.m.length + payload.r.length + payload.s.length}]`);
+        return {code: res.code, revision: res.revision, data, unknown: collected.unknown};
+    };
+
+    static fetchLivePack = async (codeText) => {
+        const code = RxShare.extractSyncCode(codeText);
+        if (!code) throw new Error("badCode");
+        const base = typeof SITE_URL === "string" && SITE_URL ? SITE_URL.replace(/\/+$/, "") : "https://rxlauncher.xyz";
+        const res = await RxHttp.json(`${base}/api/syncpack/get`, {method: "POST", body: {code}, timeout: 10000});
+        if (!res?.ok || !res.payload) throw new Error(res?.error === "notFound" ? "badCode" : "offline");
+        const p = res.payload;
+        const ids = arr => Array.isArray(arr) && arr.length <= RxShare.MAX_FILES && arr.every(id => /^[A-Za-z0-9]{8}$/.test(id));
+        if (!/^[\w.\-]{1,32}$/.test(String(p.g || "")) || !RxShare.LOADERS.includes(p.l) || !ids(p.m || []) || !ids(p.r || []) || !ids(p.s || [])) {
+            throw new Error("badCode");
+        }
+        const clean = {
+            v: 1,
+            syncCode: res.code,
+            revision: Number(res.revision) || 1,
+            n: String(res.name || "RxLauncher").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 64) || "RxLauncher",
+            g: String(p.g),
+            l: p.l,
+            m: p.m || [],
+            r: p.r || [],
+            s: p.s || [],
+            by: String(res.ownerNick || "").replace(/[^\w.\-]/g, "").slice(0, 32)
+        };
+        if (p.lv && /^[A-Za-z0-9][A-Za-z0-9_.+-]{0,79}$/.test(String(p.lv))) clean.lv = String(p.lv);
+        if (p.sv) clean.sv = RxMinecraftServers.normalizeAddress(String(p.sv));
+        return clean;
+    };
+
+    static installLivePack = async (liveData) => {
+        const {id, missing} = await RxShare.install(liveData);
+        const manifest = RxPacks.getModpackManifest(id);
+        if (manifest) {
+            manifest.syncPack = {
+                code: liveData.syncCode,
+                role: "client",
+                revision: Number(liveData.revision) || 1,
+                autoSync: true,
+                owner: liveData.by || "",
+                updated: Date.now()
+            };
+            RxPacks.writeModpackManifest(id, manifest);
+        }
+        RxShare.remember({
+            direction: "received", code: liveData.syncCode, name: liveData.n,
+            server: liveData.sv || "", from: liveData.by || "", instance: id,
+            live: true, revision: Number(liveData.revision) || 1
+        });
+        RxCollector.writeLog(`Share: Linked live sync pack ${id} [code=${liveData.syncCode}] [rev=${liveData.revision}]`);
+        return {id, missing, code: liveData.syncCode, revision: liveData.revision};
+    };
+
+    static syncPackInstance = async (packId, {quiet = false} = {}) => {
+        const manifest = RxPacks.getModpackManifest(packId);
+        if (!manifest?.syncPack || manifest.syncPack.role !== "client" || manifest.syncPack.autoSync === false || !manifest.syncPack.code) {
+            return {skipped: true};
+        }
+        let remote;
+        try {
+            remote = await RxShare.fetchLivePack(manifest.syncPack.code);
+        } catch (error) {
+            RxCollector.writeLog(`Share: Sync check offline [pack=${packId}] [code=${manifest.syncPack.code}] [error=${error?.message || error}]`);
+            return {offline: true, server: manifest.source?.server || ""};
+        }
+        if (Number(remote.revision) === Number(manifest.syncPack.revision)) {
+            if (remote.sv && remote.sv !== manifest.source?.server) {
+                manifest.source = {...(manifest.source || {}), server: remote.sv};
+                RxPacks.writeModpackManifest(packId, manifest);
+            }
+            return {updated: false, revision: remote.revision, server: remote.sv || manifest.source?.server || ""};
+        }
+
+        const {files, missing} = await RxShare.resolveFiles(remote);
+        if (missing.length) throw new Error(`Unavailable Modrinth files: ${missing.join(", ")}`);
+        const packRoot = path.resolve(GAME_DATA, "modpacks", packId);
+        const oldFiles = Array.isArray(manifest.files) ? manifest.files : [];
+        const newPathSet = new Set(files.map(item => String(item.path || "").replaceAll("\\", "/").toLowerCase()));
+        const oldPathSet = new Set(oldFiles.map(item => String(item.path || "").replaceAll("\\", "/").toLowerCase()));
+        let removedCount = 0;
+        let addedCount = 0;
+
+        // Удалённые хостом файлы не уничтожаем безвозвратно, а убираем в .rx-sync-removed
+        const removedDir = path.join(packRoot, ".rx-sync-removed");
+        for (const oldItem of oldFiles) {
+            const rel = String(oldItem.path || "").replaceAll("\\", "/");
+            if (!rel || newPathSet.has(rel.toLowerCase())) continue;
+            const full = path.resolve(packRoot, rel);
+            if (!full.startsWith(packRoot + path.sep) || !fs.existsSync(full)) continue;
+            try {
+                fs.mkdirSync(removedDir, {recursive: true});
+                fs.renameSync(full, path.join(removedDir, `${Date.now()}-${path.basename(full)}`));
+                removedCount++;
+            } catch (_) {}
+        }
+        for (const nextItem of files) {
+            const rel = String(nextItem.path || "").replaceAll("\\", "/").toLowerCase();
+            if (rel && !oldPathSet.has(rel)) addedCount++;
+        }
+
+        manifest.baseVersion = {full: `${remote.l}-${remote.g}`, type: remote.l, number: remote.g, loaderVersion: remote.lv || manifest.baseVersion?.loaderVersion || ""};
+        manifest.files = files;
+        manifest.source = {...(manifest.source || {}), server: remote.sv || manifest.source?.server || ""};
+        manifest.syncPack = {...manifest.syncPack, revision: remote.revision, updated: Date.now()};
+        RxPacks.writeModpackManifest(packId, manifest);
+
+        try {
+            if (await RxPacks.verifyAndInstall(packId) === false) throw new Error("Modpack sync incomplete");
+        } finally {
+            if (typeof RxFlyout !== "undefined") await RxFlyout.changeMode("idle");
+        }
+        if (addedCount > 0 && typeof RxModScan !== "undefined") {
+            await RxModScan.reviewInstalled(path.join(packRoot, "mods"), manifest.displayName || packId);
+        }
+        RxCollector.writeLog(`Share: Auto-synced ${packId} to rev #${remote.revision} [added=${addedCount}] [removed=${removedCount}]`);
+        if (!quiet && typeof RxToasts !== "undefined") {
+            const title = (MESSAGES.together?.syncedToast || "Сборка обновлена от хоста (рев. #{0})").replace("{0}", remote.revision);
+            const desc = `+${addedCount} / -${removedCount}`;
+            RxToasts.create(title, "sync", desc, "success");
+        }
+        return {updated: true, revision: remote.revision, added: addedCount, removed: removedCount, server: remote.sv || ""};
+    };
+
+    static syncBeforeLaunch = async (versionId, request = null) => {
+        if (!String(versionId || "").startsWith("pack-")) return {skipped: true};
+        const packId = String(versionId).slice(5);
+        try {
+            const res = await RxShare.syncPackInstance(packId, {quiet: false});
+            if (res?.server && request && !request.server) {
+                request.server = res.server;
+            }
+            return res;
+        } catch (error) {
+            RxCollector.writeLog(`Share: Pre-launch sync failed [pack=${packId}] [error=${error?.message || error}]`);
+            return {failed: true};
+        }
+    };
+
+    static updateHostTunnelAddress = async (address) => {
+        if (!address || typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) return false;
+        const active = typeof RxVersionsManager !== "undefined" ? RxVersionsManager.getActiveVersion() : "";
+        if (!String(active || "").startsWith("pack-")) return false;
+        const packId = active.slice(5);
+        const manifest = RxPacks.getModpackManifest(packId);
+        if (!manifest?.syncPack || manifest.syncPack.role !== "host" || !manifest.syncPack.code) return false;
+        await RxShare.publishLivePack(active, address, {existingCode: manifest.syncPack.code});
+        RxCollector.writeLog(`Share: Updated live sync pack ${manifest.syncPack.code} with RxTunnel ${address}`);
+        return true;
+    };
 }
