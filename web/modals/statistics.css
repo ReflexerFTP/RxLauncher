@@ -335,6 +335,72 @@
 
 #modal-statistics .st-storage button .material-symbols-outlined { font-size: 17px; color: inherit; }
 
+/* ===== Облако, карточка и таблица лидеров друзей (v5.3.0) ===== */
+#modal-statistics .st-cloud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 15px;
+    border-radius: 16px;
+    border: 1px solid color-mix(in srgb, var(--theme-primary) 28%, var(--rx-stroke));
+    background: color-mix(in srgb, var(--theme-primary) 7%, var(--theme-primaryBgLight));
+}
+#modal-statistics .st-cloud-head { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 220px; }
+#modal-statistics .st-cloud-icon { font-size: 22px; color: var(--theme-primaryLighter); flex-shrink: 0; }
+#modal-statistics .st-cloud-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#modal-statistics .st-cloud-copy strong { font-size: 10pt; }
+#modal-statistics .st-cloud-copy span { color: var(--text-sub); font-size: 8.5pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modal-statistics .st-cloud-actions,
+#modal-statistics .st-cloud-guest { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#modal-statistics .st-cloud-guest span { color: var(--text-sub); font-size: 8.5pt; }
+#modal-statistics .st-cloud-bar button {
+    height: 34px !important;
+    padding: 0 11px !important;
+    border-radius: 10px !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 8.5pt;
+}
+#modal-statistics .st-cloud-bar button .material-symbols-outlined { font-size: 16px; color: inherit; }
+
+#modal-statistics .st-lb-tabs .mods-tab { height: 30px !important; padding: 0 10px !important; font-size: 8.5pt; }
+#modal-statistics .st-lb-list { display: flex; flex-direction: column; gap: 6px; }
+#modal-statistics .st-lb-row {
+    display: grid;
+    grid-template-columns: 28px 34px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--theme-primaryBg);
+    border: 1px solid transparent;
+}
+#modal-statistics .st-lb-row.self {
+    border-color: color-mix(in srgb, var(--theme-primary) 42%, transparent);
+    background: color-mix(in srgb, var(--theme-primary) 8%, var(--theme-primaryBg));
+}
+#modal-statistics .st-lb-rank {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    font-size: 8.5pt; font-weight: 800; color: var(--text-sub); background: var(--theme-primaryBgLighter);
+}
+#modal-statistics .st-lb-row.top-1 .st-lb-rank { background: rgba(251, 191, 36, .2); color: #fbbf24; }
+#modal-statistics .st-lb-row.top-2 .st-lb-rank { background: rgba(148, 163, 184, .22); color: #cbd5e1; }
+#modal-statistics .st-lb-row.top-3 .st-lb-rank { background: rgba(217, 119, 6, .2); color: #f59e0b; }
+#modal-statistics .st-lb-avatar { position: relative; width: 32px; height: 32px; }
+#modal-statistics .st-lb-avatar img { width: 32px; height: 32px; border-radius: 8px; object-fit: cover; image-rendering: pixelated; }
+#modal-statistics .st-lb-avatar i { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--success); border: 2px solid var(--theme-primaryBg); }
+#modal-statistics .st-lb-name { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#modal-statistics .st-lb-name strong { font-size: 9.5pt; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modal-statistics .st-lb-name small { color: var(--text-sub); font-size: 8pt; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#modal-statistics .st-lb-you { padding: 1px 6px; border-radius: 6px; font-size: 7.5pt; background: color-mix(in srgb, var(--theme-primary) 22%, transparent); color: var(--theme-primaryLighter); }
+#modal-statistics .st-lb-metrics { display: flex; align-items: center; gap: 12px; font-size: 8.5pt; color: var(--text-sub); white-space: nowrap; }
+#modal-statistics .st-lb-metrics b { color: var(--text-color); font-size: 9.5pt; }
+#modal-statistics .st-lb-open { width: 30px; height: 30px !important; padding: 0 !important; display: grid; place-items: center; border-radius: 8px !important; }
+#modal-statistics .st-lb-open .material-symbols-outlined { font-size: 16px; }
+
 @media (max-width: 1200px) {
     #modal-statistics .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #modal-statistics .st-row { grid-template-columns: minmax(0, 1fr); }

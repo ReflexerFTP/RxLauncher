@@ -189,8 +189,85 @@ class RxModsManager {
         });
         if (RxModsManager.getSort() === "problems" || String($("#modal-mods [data-mods-search]").val() || "").trim()) RxModsManager.render();
         else files.forEach(file => RxModsManager.updateRow(file));
+        RxModsManager.renderCompatBanner();
         RxModsManager.loadVerified(generation);
         return true;
+    };
+
+    // Сводная панель нехватки зависимостей и конфликтов с установкой/отключением в 1 клик (v5.3.0)
+    static compatState = {missingDeps: [], brokenFiles: []};
+
+    static renderCompatBanner = () => {
+        const $bar = $("#modal-mods [data-mods-compat]");
+        if (!$bar.length) return;
+        const depSet = new Set();
+        const broken = [];
+        for (const file of RxModsManager.files) {
+            if (!file.enabled || file.compat?.verdict !== "error") continue;
+            let hasOther = false;
+            for (const check of (file.compat.checks || [])) {
+                if (check.level !== "error") continue;
+                if (check.dependency) {
+                    const slug = typeof RxLaunchCheck !== "undefined" ? RxLaunchCheck.resolveDepSlug(check.dependency) : check.dependency;
+                    if (slug) depSet.add(slug);
+                } else {
+                    hasOther = true;
+                }
+            }
+            if (hasOther) broken.push(file.fileName);
+        }
+        const missingDeps = [...depSet];
+        RxModsManager.compatState = {missingDeps, brokenFiles: broken};
+        if (!missingDeps.length && !broken.length) {
+            $bar.prop("hidden", true);
+            return;
+        }
+        const parts = [];
+        if (missingDeps.length) parts.push(`${MESSAGES.launchCheck?.missingDepsLabel || "Не хватает библиотек"}: ${missingDeps.slice(0, 6).join(", ")}`);
+        if (broken.length) parts.push(`${MESSAGES.launchCheck?.conflictsLabel || "Несовместимые/конфликты"}: ${broken.slice(0, 4).join(", ")}`);
+        $bar.find("[data-mods-compat-title]").text(
+            (MESSAGES.launchCheck?.bannerTitle || "Найдены проблемы совместимости ({0})").replace("{0}", missingDeps.length + broken.length)
+        );
+        $bar.find("[data-mods-compat-list]").text(parts.join(" · "));
+        const $depBtn = $bar.find('[data-mods-action="install-deps"]').prop("hidden", !missingDeps.length);
+        $depBtn.find("[data-mods-deps-label]").text((MESSAGES.launchCheck?.installDeps || "Установить зависимости ({0})").replace("{0}", missingDeps.length));
+        const $brokenBtn = $bar.find('[data-mods-action="disable-broken"]').prop("hidden", !broken.length);
+        $brokenBtn.find("[data-mods-broken-label]").text((MESSAGES.launchCheck?.disableBroken || "Отключить несовместимые ({0})").replace("{0}", broken.length));
+        $bar.prop("hidden", false);
+    };
+
+    static installMissingDeps = async (specificSlug = "") => {
+        const context = RxModsManager.getContext();
+        if (!context || typeof RxLaunchCheck === "undefined") return;
+        const deps = specificSlug ? [specificSlug] : RxModsManager.compatState.missingDeps;
+        if (!deps.length) return;
+        const $btn = $('#modal-mods [data-mods-action="install-deps"]').prop("disabled", true);
+        try {
+            RxToasts.create(MESSAGES.launchCheck?.installingDeps || "Устанавливаем недостающие зависимости…", "download", deps.slice(0, 4).join(", "));
+            const res = await RxLaunchCheck.installMissingDeps(context.versionId, deps);
+            if (res.installed.length) {
+                RxToasts.create((MESSAGES.launchCheck?.depsInstalled || "Зависимости установлены ({0})").replace("{0}", res.installed.length),
+                    "download_done", res.installed.slice(0, 4).join(", "), "success");
+            }
+            if (res.failed.length) {
+                RxToasts.create(MESSAGES.launchCheck?.depsFailed || "Не все зависимости нашлись на Modrinth",
+                    "warning", res.failed.join(", "), "warning");
+            }
+            RxModsManager.refresh();
+        } finally {
+            $btn.prop("disabled", false);
+        }
+    };
+
+    static disableBrokenMods = () => {
+        const context = RxModsManager.getContext();
+        if (!context || typeof RxLaunchCheck === "undefined" || !RxModsManager.compatState.brokenFiles.length) return;
+        const disabled = RxLaunchCheck.disableIncompatible(context.versionId, RxModsManager.compatState.brokenFiles);
+        if (disabled.length) {
+            RxToasts.create((MESSAGES.launchCheck?.brokenDisabled || "Отключено несовместимых модов: {0}").replace("{0}", disabled.length),
+                "block", disabled.slice(0, 4).join(", "), "success");
+            RxModsManager.refresh();
+        }
     };
 
     // Значок «Проверено Modrinth»: SHA-1 берём из проверки на стилеры (кеш), сверка — одним запросом
@@ -302,9 +379,18 @@ class RxModsManager {
                 $("<span>").text(file.enabled ? RxModsManager.message("checking", "Проверка…") : RxModsManager.message("disabled", "Отключён"))));
         }
         const icons = {ok: "check_circle", warn: "help", error: "cancel"};
-        checks.forEach(check => $compat.append($("<div>").addClass(`mods-check ${check.level}`).append(
-            $("<span>").addClass("material-symbols-outlined").text(icons[check.level]),
-            $("<span>").text(check.text))));
+        checks.forEach(check => {
+            const $row = $("<div>").addClass(`mods-check ${check.level}`).append(
+                $("<span>").addClass("material-symbols-outlined").text(icons[check.level]),
+                $("<span>").text(check.text)
+            );
+            if (check.level === "error" && check.dependency) {
+                $row.append($("<button>").attr("type", "button").addClass("mods-check-install")
+                    .append($("<span>").addClass("material-symbols-outlined").text("download"), $("<span>").text(MESSAGES.crash?.installMod || "Установить"))
+                    .on("click", (ev) => { ev.stopPropagation(); RxModsManager.installMissingDeps(check.dependency); }));
+            }
+            $compat.append($row);
+        });
         $info.append($compat);
         return $info;
     };
@@ -619,6 +705,8 @@ class RxModsManager {
             if (action === "rollback") RxModsManager.rollback();
             if (action === "folder") RxModsManager.openFolder();
             if (action === "stealer-scan") RxModScan.showReport();
+            if (action === "install-deps") RxModsManager.installMissingDeps();
+            if (action === "disable-broken") RxModsManager.disableBrokenMods();
             if (action === "delete-all") RxModsManager.removeAll();
             if (action === "last-crash") RxCrashUI.show(RxCrashAnalyzer.loadLastReport());
         });

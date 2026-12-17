@@ -139,7 +139,7 @@ class RxFriendsUI {
             await RxModals.switchModal("together");
             const $modal = RxTogetherUI.$modal();
             $modal.find("[data-join-code]").val(item.code);
-            if (RxTogetherUI.check(item.code)) setTimeout(() => RxUtils.scrollWithin($modal.find("[data-join-preview]")[0]), 200);
+            if (await RxTogetherUI.check(item.code)) setTimeout(() => RxUtils.scrollWithin($modal.find("[data-join-preview]")[0]), 200);
             RxFriends.dropShare(id);
             return;
         }

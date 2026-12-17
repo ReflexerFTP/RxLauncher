@@ -1,6 +1,43 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.3.0-cloud-stats-deps-syncpack",
+            version: "5.3.0",
+            date: "2026-12-17T21:30:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "КРУПНОЕ", en: "MAJOR", pl: "DUŻA"},
+            title: {
+                ru: "Облачная статистика, лидерборд друзей, автоустановка зависимостей и автосинхронизация сборок",
+                en: "Cloud statistics, friends leaderboard, 1-click mod dependencies & live pack auto-sync",
+                pl: "Statystyki w chmurze, ranking znajomych, zależności modów i auto-synchronizacja paczek"
+            },
+            summary: {
+                ru: "Облачный бэкап статистики, настроек и серверов, публичная карточка игрока на rxlauncher.xyz/u/<ник>, таблица лидеров среди друзей, установка недостающих библиотек модов в 1 клик до запуска и живая автосинхронизация сборок по коду RXS в связке с RxTunnel.",
+                en: "Cloud backup for stats, settings and servers, public player cards at rxlauncher.xyz/u/<nick>, friends leaderboard, 1-click pre-launch mod dependency installer & conflict disabler, plus live RXS pack auto-sync linked with RxTunnel.",
+                pl: "Kopia statystyk, ustawień i serwerów w chmurze, publiczna karta gracza rxlauncher.xyz/u/<nick>, ranking znajomych, instalacja brakujących bibliotek modów w 1 kliknięciu oraz żywa auto-synchronizacja paczek RXS z RxTunnel."
+            },
+            changes: {
+                ru: [
+                    "Облачная синхронизация статистики, настроек и servers.dat в аккаунт RxLauncher: автоматическая выгрузка после игровой сессии и восстановление в 1 клик при переустановке Windows без потери прогресса.",
+                    "Публичная карточка игрока на https://rxlauncher.xyz/u/<ник> (время в игре, убийства, смерти, K/D, лучшая серия, любимый сервер и достижения) с переключателем приватности и встроенной таблицей лидеров друзей прямо во вкладке «Статистика».",
+                    "Предзапускная проверка и автоустановка зависимостей модов в 1 клик: лаунчер находит недостающие библиотеки (Fabric API, Cloth Config, Architectury, GeckoLib, YACL, Curios и др.) и несовместимые моды до старта игры и позволяет докачать зависимости или отключить конфликты прямо из диалога запуска и панели в «Модах».",
+                    "Живая автосинхронизация сборок с друзьями по короткому коду RXS-XXXXXX в связке с RxTunnel: хост публикует или обновляет сборку одной кнопкой (при открытии RxTunnel адрес обновляется сам), а у друзей новые моды скачиваются автоматически перед запуском, с проверкой на стилеры и безопасным переносом удалённых файлов."
+                ],
+                en: [
+                    "Cloud sync for statistics, launcher settings and servers.dat via RxLauncher Account: automatic upload after each session and 1-click restore on a fresh Windows install without losing progress.",
+                    "Public player profile card at https://rxlauncher.xyz/u/<nick> (playtime, kills, deaths, K/D, best kill streak, top server and achievements) with privacy toggle and a live Friends Leaderboard inside the Statistics tab.",
+                    "1-click pre-launch mod dependency installer & conflict checker: detects missing libraries (Fabric API, Cloth Config, Architectury, GeckoLib, YACL, Curios, etc.) and incompatible/conflicting JARs before launch, offering 1-click Modrinth installation or safe disabling both pre-launch and inside the Mods tab.",
+                    "Live pack auto-sync for friends & SMP via short RXS-XXXXXX codes linked with RxTunnel: host publishes/updates revisions in 1 click (auto-updating the live RxTunnel address), while friends automatically sync added/removed mods before launch with stealer scanning and recoverable removal."
+                ],
+                pl: [
+                    "Synchronizacja statystyk, ustawień i servers.dat z chmurą RxLauncher: automatyczny zapis po sesji i przywracanie w 1 kliknięciu po reinstalacji systemu.",
+                    "Publiczna karta gracza rxlauncher.xyz/u/<nick> (czas gry, zabójstwa, śmierci, K/D, najlepsza seria, serwer i osiągnięcia) z przełącznikiem prywatności oraz rankingiem znajomych w zakładce Statystyki.",
+                    "Sprawdzanie zależności i konfliktów modów przed startem z instalacją brakujących bibliotek z Modrinth oraz wyłączaniem niezgodnych modów w 1 kliknięciu.",
+                    "Żywa auto-synchronizacja paczek dla znajomych po krótkim kodzie RXS-XXXXXX połączona z RxTunnel: host aktualizuje paczkę jednym przyciskiem, a znajomi dostają nowe mody i adres tunelu automatycznie przed uruchomieniem gry."
+                ]
+            }
+        },
+        {
             id: "5.2.1-ingame-stats-agent",
             version: "5.2.1",
             date: "2026-12-17T20:25:00+03:00",
