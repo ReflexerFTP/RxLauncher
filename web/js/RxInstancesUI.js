@@ -197,6 +197,7 @@ class RxInstancesUI {
         $dialog.find("[data-instance-advanced]").prop("open", Boolean(id) && (settings.javaMode !== "auto" || !settings.useGlobalArgs || !settings.optimizations || Boolean(settings.env)));
         $dialog.find("[data-instance-fps-boost]").prop("checked", false);
         $dialog.find("[data-instance-fps-shaders]").prop("checked", false);
+        $dialog.find("[data-instance-pvp-preset]").prop("checked", false);
         RxInstancesUI.syncMemoryField();
         RxInstancesUI.syncJavaFields();
         RxInstancesUI.syncFpsBoost();
@@ -321,6 +322,7 @@ class RxInstancesUI {
         const templateId = RxInstancesUI.editingId ? "" : String($dialog.find("[data-instance-template]").val() || "");
         const fpsBoostWanted = !RxInstancesUI.editingId && $dialog.find("[data-instance-fps-boost]").is(":checked");
         const fpsShadersWanted = fpsBoostWanted && $dialog.find("[data-instance-fps-shaders]").is(":checked");
+        const pvpPresetWanted = !RxInstancesUI.editingId && $dialog.find("[data-instance-pvp-preset]").is(":checked");
         let id = RxInstancesUI.editingId;
         if (id) {
             const previous = RxPacks.getModpackManifest(id);
@@ -360,9 +362,9 @@ class RxInstancesUI {
         RxInstancesUI.closeDialog();
         RxInstancesUI.render();
         RxVersionsUI.loadVersions();
-        if (fpsBoostWanted && typeof RxFpsBoost !== "undefined") {
+        if ((fpsBoostWanted || pvpPresetWanted) && typeof RxFpsBoost !== "undefined") {
             const target = RxFpsBoost.parseTarget(versionId);
-            if (target) RxFpsBoost.install(id, {mcVersion: target.mcVersion, loader: target.loader, shaders: fpsShadersWanted});
+            if (target) RxFpsBoost.install(id, {mcVersion: target.mcVersion, loader: target.loader, shaders: fpsShadersWanted, fps: fpsBoostWanted, comfort: pvpPresetWanted});
         }
     };
 
@@ -413,10 +415,14 @@ class RxInstancesUI {
         const source = RxInstancesUI.dirFor(id);
         RxToasts.create(MESSAGES.instances.cloning, "content_copy", name, 2500);
         try {
-            await fsExtra.copy(source, RxInstancesUI.dirFor(newId), {filter: item => {
-                const relative = path.relative(source, item);
-                return !relative || (!skip.has(relative.split(path.sep)[0].toLowerCase()) && !fs.lstatSync(item).isSymbolicLink());
-            }});
+            if (typeof RxModStore !== "undefined") {
+                await RxModStore.copyTreeSmart(source, RxInstancesUI.dirFor(newId), skip);
+            } else {
+                await fsExtra.copy(source, RxInstancesUI.dirFor(newId), {filter: item => {
+                    const relative = path.relative(source, item);
+                    return !relative || (!skip.has(relative.split(path.sep)[0].toLowerCase()) && !fs.lstatSync(item).isSymbolicLink());
+                }});
+            }
             if (mode !== "full") fs.mkdirSync(path.join(RxInstancesUI.dirFor(newId), "saves"), {recursive: true});
             RxPacks.writeModpackManifest(newId, {...instance, id: newId, uuid: crypto.randomUUID(), displayName: name, created: Date.now(), lastPlayed: 0});
             RxInstanceSettings.copy(id, newId);
@@ -469,6 +475,8 @@ class RxInstancesUI {
                 return openExternal(RxInstancesUI.dirFor(id));
             case "edit":
                 return RxInstancesUI.openDialog(id);
+            case "migrate":
+                return RxInstancesUI.openMigrate(id, instance);
             case "share":
                 return RxTogetherUI.openFor(`pack-${id}`);
             case "shortcut":
@@ -498,6 +506,46 @@ class RxInstancesUI {
         }
     };
 
+    // Умная миграция сборки на другую версию Minecraft с обновлением модов Modrinth и снимком отката
+    static openMigrate = async (id, instance) => {
+        const current = instance?.baseVersion || {};
+        const loader = String(current.type || "");
+        if (!loader || !current.number) return;
+        const all = RxVersionsManager.getAllVersions(false) || {};
+        const list = Array.isArray(all[loader]) ? all[loader] : [];
+        const releases = list.filter(v => /^\d+\.\d+(?:\.\d+)?$/.test(v) && `${loader}-${v}` !== current.full).slice(0, 14);
+        if (!releases.length) {
+            return RxToasts.create(MESSAGES.instances.migrateNoVersions || "Нет доступных версий для обновления", "info");
+        }
+        const label = RxVersionsUI.TYPE_LABELS?.[loader] || RxUtils.capitalizeWord(loader);
+        const picked = await RxDialog.choose({
+            icon: "upgrade",
+            title: MESSAGES.instances.migrateTitle || "Обновить версию Minecraft",
+            text: (MESSAGES.instances.migrateHint || "Текущая: {0}. Будет создан снимок для отката, совместимые моды обновятся с Modrinth, а несовместимые аккуратно отключатся.").replace("{0}", `${label} ${current.number}`),
+            choices: releases.map(ver => ({
+                value: `${loader}-${ver}`,
+                icon: "upgrade",
+                title: `${label} ${ver}`,
+                text: `${current.number} → ${ver}`
+            }))
+        });
+        if (!picked) return;
+        RxToasts.create(MESSAGES.instances.migrating || "Обновляем сборку и моды…", "upgrade", `${instance.displayName} → ${picked}`, 4000);
+        try {
+            const res = await RxPacks.migrateVersion(id, picked);
+            const summary = (MESSAGES.instances.migrateSummary || "Обновлено модов: {0} · Отключено несовместимых: {1}")
+                .replace("{0}", res.updated)
+                .replace("{1}", res.disabled);
+            RxToasts.create(MESSAGES.instances.migrateDone || "Версия сборки обновлена", "check_circle", summary, "success");
+            RxVersionsUI.loadVersions();
+            RxInstancesUI.render();
+            if (typeof Rx5 !== "undefined") Rx5.renderHome();
+        } catch (error) {
+            RxCollector.writeLog(`Instances: Migrate failed [pack=${id}] [to=${picked}] [error=${error?.message || error}]`);
+            RxToasts.create(MESSAGES.instances.migrateFailed || "Не удалось обновить версию сборки", "error", error?.message || "", "error");
+        }
+    };
+
     // Импорт файла сборки: .mrpack (Modrinth) или .zip (CurseForge)
     static importMrpack = async () => {
         const result = await ipcRenderer.invoke("open-dialog", {
@@ -508,18 +556,22 @@ class RxInstancesUI {
         let imported = false;
         if (/\.zip$/i.test(result[0])) {
             const status = await ipcRenderer.invoke("curseforge-key-status");
-            if (!status?.configured) {
-                RxToasts.create(MESSAGES.platforms?.keyTitle || "Нужен ключ CurseForge API", "key", MESSAGES.platforms?.keyImport || "", "warning");
-                RxWorldsUI.setView("platforms");
-                return RxPlatforms.setProvider("curseforge");
-            }
             RxToasts.create(MESSAGES.packs.importing, "publish", path.parse(result[0]).name, 2500);
             try {
-                const before = new Set(RxPacks.getPacksList());
-                imported = await RxCurseForge.importModpack(result[0], {name: path.parse(result[0]).name}, {displayName: ""});
-                const id = RxPacks.getPacksList().find(item => !before.has(item));
-                if (id) await RxPacks.verifyAndInstall(id);
-                RxToasts.create(MESSAGES.packs.imported, "check", path.parse(result[0]).name, "success");
+                if (status?.configured) {
+                    const before = new Set(RxPacks.getPacksList());
+                    imported = await RxCurseForge.importModpack(result[0], {name: path.parse(result[0]).name}, {displayName: ""});
+                    const id = RxPacks.getPacksList().find(item => !before.has(item));
+                    if (id) await RxPacks.verifyAndInstall(id);
+                    RxToasts.create(MESSAGES.packs.imported, "check", path.parse(result[0]).name, "success");
+                } else {
+                    const res = await RxCurseForge.importLocalZipFallback(result[0]);
+                    imported = Boolean(res?.packId);
+                    const detail = res.missingModsCount > 0
+                        ? (MESSAGES.packs.curseforgeZipNoKey || "Конфиги и загрузчик импортированы. Модов CurseForge без ключа API: {0}").replace("{0}", res.missingModsCount)
+                        : res.displayName;
+                    RxToasts.create(MESSAGES.packs.imported, "check", detail, res.missingModsCount > 0 ? "warning" : "success");
+                }
             } catch (error) {
                 RxCollector.writeLog(`Instances: CurseForge import failed [file=${result[0]}] [error=${error}]`);
                 RxToasts.create(MESSAGES.packs.importFailed, "error", error.message, "error");

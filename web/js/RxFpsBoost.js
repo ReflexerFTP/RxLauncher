@@ -60,14 +60,58 @@ class RxFpsBoost {
         return list;
     };
 
-    static install = async (packId, {mcVersion, loader, shaders = false} = {}) => {
-        const items = RxFpsBoost.plan(loader, shaders);
+    static comfortPlan = (loader) => {
+        const l = String(loader || "").toLowerCase();
+        if (!RxFpsBoost.SUPPORTED_LOADERS.includes(l)) return [];
+        if (l === "fabric") {
+            return [
+                {slug: "fabric-api"},
+                {slug: "zoomify"},
+                {slug: "appleskin"},
+                {slug: "shulkerboxtooltip"},
+                {slug: "betterf3"},
+                {slug: "modmenu"}
+            ];
+        }
+        if (l === "quilt") {
+            return [
+                {slug: "qsl", fallback: "fabric-api"},
+                {slug: "zoomify"},
+                {slug: "appleskin"},
+                {slug: "shulkerboxtooltip"},
+                {slug: "betterf3"},
+                {slug: "modmenu"}
+            ];
+        }
+        return [
+            {slug: "zoomify", fallback: "ok-zoomer"},
+            {slug: "appleskin"},
+            {slug: "shulkerboxtooltip"},
+            {slug: "betterf3"},
+            {slug: "configured"}
+        ];
+    };
+
+    static install = async (packId, {mcVersion, loader, shaders = false, comfort = false, fps = true} = {}) => {
+        const combined = [];
+        const seen = new Set();
+        const addAll = (list) => {
+            for (const item of list) {
+                if (!seen.has(item.slug)) {
+                    seen.add(item.slug);
+                    combined.push(item);
+                }
+            }
+        };
+        if (fps) addAll(RxFpsBoost.plan(loader, shaders));
+        if (comfort) addAll(RxFpsBoost.comfortPlan(loader));
+        const items = combined;
         if (!items.length || !mcVersion || !packId) return {installed: [], skipped: []};
         const modsPath = path.join(RxInstancesUI.dirFor(packId), "mods");
         fs.mkdirSync(modsPath, {recursive: true});
         const target = {loader, game: mcVersion};
         const t = MESSAGES.instances || {};
-        RxToasts.create(t.fpsInstalling || "Устанавливаем моды оптимизации FPS…", "speed", `${loader} ${mcVersion}`, 3500);
+        RxToasts.create(fps ? (t.fpsInstalling || "Устанавливаем моды оптимизации FPS…") : (t.pvpInstalling || "Устанавливаем пресет Комфорт / PvP…"), "speed", `${loader} ${mcVersion}`, 3500);
 
         const installed = [];
         const skipped = [];
@@ -95,13 +139,13 @@ class RxFpsBoost {
                 }
             }
         };
-        await Promise.all([worker(), worker()]);
+        await Promise.all([worker(), worker(), worker()]);
         RxCollector.writeLog(`FpsBoost: Done [pack=${packId}] [installed=${installed.length}] [skipped=${skipped.length}]`);
         if (installed.length > 0) {
-            const msg = (t.fpsInstalled || "Установлено модов оптимизации: {0}").replace("{0}", installed.length);
+            const msg = (t.fpsInstalled || "Установлено модов: {0}").replace("{0}", installed.length);
             RxToasts.create(msg, "bolt", installed.map(item => item.slug).join(", "), "success");
         } else {
-            RxToasts.create(t.fpsNone || "Под эту версию пока нет готовых модов FPS", "info", `${loader} ${mcVersion}`, "warning");
+            RxToasts.create(t.fpsNone || "Под эту версию пока нет готовых модов", "info", `${loader} ${mcVersion}`, "warning");
         }
         try {
             RxInstancesUI.render();

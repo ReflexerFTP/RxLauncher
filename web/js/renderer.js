@@ -77,7 +77,12 @@ if (IS_APP_IN_DEV) {
 // Пути к файлам
 global.USERDATA_PATH = path.normalize(ipcRenderer.sendSync("get-userdata-path"));
 global.CONFIG_PATH = path.join(global.USERDATA_PATH, "config.json");
-if (process.platform === "win32") {
+let portableInfo = null;
+try { portableInfo = ipcRenderer.sendSync("get-portable-info"); } catch (_) {}
+global.IS_PORTABLE = Boolean(portableInfo?.portable);
+if (portableInfo?.portable && portableInfo?.gameDir) {
+    global.DOT_MC_PATH = path.normalize(portableInfo.gameDir);
+} else if (process.platform === "win32") {
     global.DOT_MC_PATH = path.join(os.homedir(), "AppData", "Roaming", ".minecraft");
 } else {
     global.DOT_MC_PATH = path.join(os.homedir(), ".minecraft");

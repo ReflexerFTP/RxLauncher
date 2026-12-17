@@ -17,6 +17,7 @@
                 </div>
                 <span class="inDev" style="display: none">Development</span>
                 <span class="inRelease" style="display: none">Release</span>
+                <span class="inPortable" style="display: none"> · Portable</span>
             </div>
             <div class="microdot">
                 <div class="dot"></div>
@@ -143,5 +144,8 @@
         $("#launcherVersion .inDev").show();
     } else {
         $("#launcherVersion .inRelease").show();
+    }
+    if (global.IS_PORTABLE) {
+        $("#launcherVersion .inPortable").show();
     }
 </script>

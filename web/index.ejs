@@ -49,6 +49,7 @@
     <script type="application/x-rx-script" src="./js/RxLaunchConfigurator.js"></script>
     <script type="application/x-rx-script" src="./js/RxModals.js"></script>
     <script type="application/x-rx-script" src="./js/RxModMeta.js"></script>
+    <script type="application/x-rx-script" src="./js/RxModStore.js"></script>
     <script type="application/x-rx-script" src="./js/RxModsManager.js"></script>
     <script type="application/x-rx-script" src="./js/RxModBisect.js"></script>
     <script type="application/x-rx-script" src="./js/RxPackManagerUI.js"></script>
@@ -293,6 +294,8 @@
         loadSettingsUI();
         RxBlockIcons.bind();
         Rx5.init();
+        // Допереводим динамические блоки, смонтированные Rx5Pages (например, шапку «Модов»)
+        RxTranslator.translateAllNodes();
         Rx5.Onboarding.bind();
         Rx5.Tour.bind();
         RxTray.init();

@@ -707,6 +707,14 @@ class Rx5 {
     // Последний скриншот: кэшируем результат на 30 с, чтобы rxFriendsChanged и листание плиток не сканировали 20 папок каждый раз
     static shotCacheAt = 0;
     static shotScanning = false;
+    static lastShotFile = "";
+
+    static copyLastShot = async () => {
+        if (!Rx5.lastShotFile || !fs.existsSync(Rx5.lastShotFile)) return false;
+        const ok = await ipcRenderer.invoke("screenshot-action", {action: "copy", file: Rx5.lastShotFile}).catch(() => false);
+        if (ok) RxToasts.create(MESSAGES.screenshots?.copied || "Скриншот скопирован", "content_copy", path.basename(Rx5.lastShotFile), "success");
+        return Boolean(ok);
+    };
 
     static renderShotCard = async (force = false) => {
         if (Rx5.shotScanning || (!force && Date.now() - Rx5.shotCacheAt < 30000)) return;
@@ -727,10 +735,14 @@ class Rx5 {
             }
             Rx5.shotCacheAt = Date.now();
             if (!latest) {
+                Rx5.lastShotFile = "";
+                $("[data-rx5-copy-shot]").prop("hidden", true);
                 $("[data-rx5-card-shot]").html(`<span class="material-symbols-outlined">photo_library</span>`).css("background-image", "");
                 $("[data-rx5-card-shot-text]").text(Rx5.t("cards.shotNone"));
                 return;
             }
+            Rx5.lastShotFile = latest.file;
+            $("[data-rx5-copy-shot]").prop("hidden", false);
             $("[data-rx5-card-shot]").html("").css("background-image", `url("${RxScreenshotsUI.fileUrl(latest.file)}")`);
             const match = path.basename(latest.file).match(/(\d{4})-(\d{2})-(\d{2})_(\d{2})\.(\d{2})/);
             $("[data-rx5-card-shot-text]").text(match ? new Date(+match[1], match[2] - 1, +match[3], +match[4], +match[5]).toLocaleString(RxTranslator.getCurrentLanguage(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : path.basename(latest.file));
@@ -1261,6 +1273,11 @@ class Rx5 {
         Rx5.bindRowDrag();
         Rx5.renderNoteBadge();
         Rx5.bindDeepLinks();
+        $(document).on("click", "[data-rx5-copy-shot]", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            Rx5.copyLastShot();
+        });
         setTimeout(Rx5.moveNavLine, 300);
     };
 

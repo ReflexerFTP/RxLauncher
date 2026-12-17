@@ -854,4 +854,163 @@ class RxPacks {
         RxPacksUI.refreshDirectorySelect();
         return true;
     }
+
+    // Умная миграция сборки на другую версию Minecraft (с откатом через RxSnapshots и пакетным обновлением модов Modrinth)
+    static migrateVersion = async (packId, targetVersionId, {onProgress = null} = {}) => {
+        if (!RxPacks.isSafePackId(packId)) throw new Error("Invalid modpack ID");
+        const manifest = RxPacks.getModpackManifest(packId);
+        if (!manifest) throw new Error("Modpack not found");
+        const parsed = typeof RxVersionsManager !== "undefined"
+            ? RxVersionsManager.parseVersionID(targetVersionId)
+            : {type: String(targetVersionId).split("-")[0], name: String(targetVersionId).split("-").slice(1).join("-")};
+        if (!parsed.type || !parsed.name) throw new Error("Invalid target version");
+
+        const fromVersion = manifest.baseVersion?.full || "";
+        if (fromVersion === targetVersionId) return {updated: 0, disabled: 0, kept: 0, incompatible: [], fromVersion, toVersion: targetVersionId};
+
+        return RxPacks.withPackFiles(packId, async () => {
+            const packDir = path.join(GAME_DATA, "modpacks", packId);
+            const modsDir = path.join(packDir, "mods");
+            const snap = typeof RxSnapshots !== "undefined"
+                ? RxSnapshots.begin(packDir, {kind: "migrate", label: `${fromVersion} → ${targetVersionId}`, packId})
+                : null;
+
+            const updated = [];
+            const incompatible = [];
+            let kept = 0;
+            try {
+                const modFiles = fs.existsSync(modsDir)
+                    ? (await fsPromises.readdir(modsDir)).filter(name => /\.jar$/i.test(name)).map(name => ({name, file: path.join(modsDir, name)}))
+                    : [];
+
+                const loaders = ["fabric", "forge", "neoforge", "quilt"].includes(parsed.type)
+                    ? (typeof RxModrinthCatalog !== "undefined" ? RxModrinthCatalog.loadersFor(parsed.type) : [parsed.type])
+                    : [];
+
+                // Хешируем моды параллельно (4 потока)
+                const hashes = new Map(); // sha1 → {name, file}
+                let cursor = 0;
+                const hashWorker = async () => {
+                    while (cursor < modFiles.length) {
+                        const item = modFiles[cursor++];
+                        try {
+                            const h = typeof RxModStore !== "undefined"
+                                ? await RxModStore.hashFile(item.file)
+                                : await RxModrinthCatalog.sha1(item.file);
+                            if (h) hashes.set(h, item);
+                        } catch (_) {}
+                    }
+                };
+                await Promise.all(Array.from({length: Math.min(4, modFiles.length)}, hashWorker));
+
+                // Одним пакетным запросом забираем совместимые версии под новую версию MC
+                let matched = {};
+                if (hashes.size && loaders.length && typeof RxModrinthCatalog !== "undefined") {
+                    try {
+                        matched = await RxModrinthCatalog.call("POST", "/version_files/update", {
+                            hashes: [...hashes.keys()],
+                            algorithm: "sha1",
+                            loaders,
+                            game_versions: [parsed.name]
+                        }) || {};
+                    } catch (error) {
+                        RxCollector.writeLog(`Migrate: Modrinth batch update failed [pack=${packId}] [error=${error?.message || error}]`);
+                        throw error;
+                    }
+                }
+
+                const byFile = new Map();
+                for (const [sha1, item] of hashes.entries()) {
+                    const ver = matched[sha1];
+                    const primary = ver && typeof RxModrinthCatalog !== "undefined" ? RxModrinthCatalog.primaryFile(ver) : null;
+                    byFile.set(item.name, primary ? {sha1, version: ver, file: primary} : null);
+                }
+
+                const nextFilesList = Array.isArray(manifest.files) ? manifest.files.map(f => ({...f})) : [];
+                let done = 0;
+                const total = modFiles.length;
+
+                // Загружаем совместимые обновления в 4 потока, несовместимые — аккуратно отключаем (.disabled)
+                let dlIdx = 0;
+                const migrateWorker = async () => {
+                    while (dlIdx < modFiles.length) {
+                        const item = modFiles[dlIdx++];
+                        const target = byFile.get(item.name);
+                        if (target && target.file) {
+                            const sameHash = String(target.file.hashes?.sha1 || "").toLowerCase() === target.sha1;
+                            if (sameHash) {
+                                kept++;
+                            } else {
+                                try {
+                                    if (snap && path.basename(String(target.file.filename || "")).toLowerCase() === item.name.toLowerCase()) {
+                                        RxSnapshots.keepCopy(snap, item.file);
+                                    }
+                                    const newName = await RxModrinthCatalog.download(target.file, modsDir);
+                                    const newFile = path.join(modsDir, newName);
+                                    if (snap && newName.toLowerCase() !== item.name.toLowerCase()) RxSnapshots.added(snap, newFile);
+                                    if (newName.toLowerCase() !== item.name.toLowerCase() && fs.existsSync(item.file)) {
+                                        if (snap) RxSnapshots.moveOut(snap, item.file);
+                                        else await fsPromises.unlink(item.file).catch(() => {});
+                                    }
+                                    const oldKey = RxPacks.modKey(`mods/${item.name}`);
+                                    const entry = nextFilesList.find(f => RxPacks.modKey(f.path || f.name || "") === oldKey);
+                                    if (entry) {
+                                        Object.assign(entry, {
+                                            path: `mods/${newName}`,
+                                            name: newName,
+                                            url: target.file.url,
+                                            size: target.file.size,
+                                            hashes: {...(target.file.hashes?.sha1 ? {sha1: target.file.hashes.sha1} : {}), ...(target.file.hashes?.sha512 ? {sha512: target.file.hashes.sha512} : {})}
+                                        });
+                                    }
+                                    updated.push({from: item.name, to: newName, version: target.version.version_number || ""});
+                                } catch (error) {
+                                    RxCollector.writeLog(`Migrate: Download failed [mod=${item.name}] [error=${error?.message || error}]`);
+                                    if (snap) RxSnapshots.keepCopy(snap, item.file);
+                                    const disabledPath = `${item.file}.disabled`;
+                                    try {
+                                        await fsPromises.rename(item.file, disabledPath);
+                                        if (snap) RxSnapshots.added(snap, disabledPath);
+                                        incompatible.push(item.name);
+                                    } catch (_) {}
+                                }
+                            }
+                        } else if (loaders.length) {
+                            // Нет версии на Modrinth под новую версию MC — отключаем, чтобы игра не падала при старте
+                            if (snap) RxSnapshots.keepCopy(snap, item.file);
+                            const disabledPath = `${item.file}.disabled`;
+                            try {
+                                await fsPromises.rename(item.file, disabledPath);
+                                if (snap) RxSnapshots.added(snap, disabledPath);
+                                incompatible.push(item.name);
+                            } catch (_) {}
+                        }
+                        done++;
+                        if (typeof onProgress === "function") onProgress(done, total, item.name);
+                    }
+                };
+                await Promise.all(Array.from({length: Math.min(4, Math.max(1, modFiles.length))}, migrateWorker));
+
+                const nextBase = {full: targetVersionId, type: parsed.type, number: parsed.name};
+                RxPacks.writeModpackManifest(packId, {
+                    ...manifest,
+                    baseVersion: nextBase,
+                    files: nextFilesList
+                });
+                if (snap) RxSnapshots.commit(snap);
+                return {
+                    updated: updated.length,
+                    disabled: incompatible.length,
+                    kept,
+                    incompatible,
+                    updatedMods: updated,
+                    fromVersion,
+                    toVersion: targetVersionId
+                };
+            } catch (error) {
+                if (snap) RxSnapshots.discard(snap);
+                throw error;
+            }
+        });
+    };
 }

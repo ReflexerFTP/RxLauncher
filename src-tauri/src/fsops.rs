@@ -456,6 +456,35 @@ pub fn run(app: &AppHandle, op: &str, args: &Value, payload: Vec<u8>) -> BridgeR
             fs::copy(from, to).map_err(|e| io_error(e, "copyfile", from, Some(to)))?;
             ok(Value::Null)
         }
+        "link" => {
+            let (from, to) = (arg_str(args, "from")?, arg_str(args, "to")?);
+            let src = Path::new(from);
+            let dst = Path::new(to);
+            let meta = fs::symlink_metadata(src).map_err(|e| io_error(e, "link", from, Some(to)))?;
+            if is_link(&meta) || !meta.is_file() {
+                return Err(node_error("EPERM", -4048, "operation not permitted", "link", from));
+            }
+            let same_path = matches!((crate::scope::key(from), crate::scope::key(to)), (Some(a), Some(b)) if a == b)
+                || matches!((dunce::canonicalize(src), dunce::canonicalize(dst)), (Ok(a), Ok(b)) if a == b);
+            if same_path {
+                return ok(Value::Null);
+            }
+            if let Some(parent) = dst.parent() {
+                fs::create_dir_all(parent).map_err(|e| io_error(e, "mkdir", &parent.to_string_lossy(), None))?;
+            }
+            if arg_bool(args, "force") {
+                if let Ok(dst_meta) = fs::symlink_metadata(dst) {
+                    if !dst_meta.is_dir() && !is_link(&dst_meta) {
+                        if fs::remove_file(dst).is_err() {
+                            clear_readonly(dst);
+                            fs::remove_file(dst).map_err(|e| io_error(e, "unlink", to, None))?;
+                        }
+                    }
+                }
+            }
+            fs::hard_link(src, dst).map_err(|e| io_error(e, "link", from, Some(to)))?;
+            ok(Value::Null)
+        }
         "cp" => {
             let (from, to) = (arg_str(args, "from")?, arg_str(args, "to")?);
             if Path::new(from).is_dir() {

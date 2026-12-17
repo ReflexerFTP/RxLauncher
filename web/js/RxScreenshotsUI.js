@@ -107,6 +107,8 @@ class RxScreenshotsUI {
 
     static escape = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"})[char]);
 
+    static locale = () => ({en: "en-US", pl: "pl-PL"}[RxTranslator.getCurrentLanguage()] || "ru-RU");
+
     static dayLabel = (time) => {
         const day = new Date(time);
         const today = new Date();
@@ -114,7 +116,7 @@ class RxScreenshotsUI {
         const diff = Math.round((startOf(today) - startOf(day)) / 86400000);
         if (diff === 0) return MESSAGES.screenshots.today;
         if (diff === 1) return MESSAGES.screenshots.yesterday;
-        return new Intl.DateTimeFormat(RxTranslator.getCurrentLanguage() === "en" ? "en-US" : "ru-RU",
+        return new Intl.DateTimeFormat(RxScreenshotsUI.locale(),
             {day: "numeric", month: "long", year: day.getFullYear() === today.getFullYear() ? undefined : "numeric"}).format(day);
     };
 
@@ -174,7 +176,7 @@ class RxScreenshotsUI {
         $viewer.find("[data-shots-image]").attr("src", RxScreenshotsUI.fileUrl(item.file));
         $viewer.find("[data-shots-name]").text(item.name);
         $viewer.find("[data-shots-meta]").text([
-            new Date(item.time).toLocaleString(RxTranslator.getCurrentLanguage() === "en" ? "en-US" : "ru-RU"),
+            new Date(item.time).toLocaleString(RxScreenshotsUI.locale()),
             RxUtils.humanFileSize(item.size),
             item.label
         ].join(" · "));

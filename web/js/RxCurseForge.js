@@ -494,6 +494,68 @@ class RxCurseForge {
         }
     }
 
+    // Локальный импорт CurseForge .zip без API-ключа: создаёт сборку, настраивает загрузчик и безопасно переносит overrides/
+    static importLocalZipFallback = async (archivePath) => {
+        const modpacksPath = path.join(GAME_DATA, "modpacks");
+        const tempPath = path.join(modpacksPath, `.rx-curseforge-local-${crypto.randomUUID()}`);
+        let createdPackPath = false;
+        try {
+            fs.mkdirSync(tempPath, {recursive: true});
+            await RxUtils.unpackArchive(archivePath, tempPath);
+            const manifestPath = path.join(tempPath, "manifest.json");
+            if (!fs.existsSync(manifestPath)) throw new Error(MESSAGES.packs?.curseforge?.invalidManifest || "Invalid CurseForge manifest");
+            const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+            if (!manifest.minecraft?.version || !Array.isArray(manifest.files)) {
+                throw new Error(MESSAGES.packs?.curseforge?.invalidManifest || "Invalid CurseForge manifest");
+            }
+            const fallbackName = path.parse(archivePath).name;
+            const displayName = `${manifest.name || fallbackName}${manifest.version ? ` ${manifest.version}` : ""}`.trim().slice(0, 64);
+            let packId = RxPacks.modpackCleanID(displayName) || `curseforge_${Date.now()}`;
+            if (fs.existsSync(path.join(modpacksPath, packId))) packId = `${packId}_${Date.now().toString(36).slice(-4)}`;
+            const packPath = path.join(modpacksPath, packId);
+
+            fs.mkdirSync(path.join(packPath, "mods"), {recursive: true});
+            createdPackPath = packPath;
+            const overridesDirectory = RxCurseForge.safeOverridesDir(tempPath, manifest.overrides);
+            if (overridesDirectory) {
+                await fsExtra.copy(overridesDirectory, packPath, {
+                    overwrite: true,
+                    dereference: false,
+                    filter: (source) => !fs.lstatSync(source).isSymbolicLink()
+                });
+            }
+
+            const loaderId = String(manifest.minecraft.modLoaders?.find((loader) => loader.primary)?.id || manifest.minecraft.modLoaders?.[0]?.id || "vanilla");
+            const loaderType = loaderId.startsWith("neoforge") ? "neoforge"
+                : loaderId.startsWith("forge") ? "forge"
+                    : loaderId.includes("fabric") ? "fabric"
+                        : loaderId.includes("quilt") ? "quilt" : "vanilla";
+            const loaderVersion = RxCurseForge.loaderVersion(loaderId, loaderType);
+            RxPacks.writeModpackManifest(packId, {
+                id: packId,
+                uuid: crypto.randomUUID(),
+                displayName,
+                baseVersion: {
+                    full: `${loaderType}-${manifest.minecraft.version}`,
+                    type: loaderType,
+                    number: manifest.minecraft.version,
+                    ...(loaderVersion ? {loaderVersion} : {})
+                },
+                files: [],
+                icon: false,
+                source: {provider: "curseforge-zip", file: path.basename(archivePath)}
+            });
+            await fsPromises.copyFile(manifestPath, path.join(packPath, "curseforge-manifest.json"));
+            const missingModsCount = manifest.files.filter(f => f && f.required !== false && Number.isInteger(Number(f.fileID))).length;
+            return {packId, displayName, loaderType, gameVersion: manifest.minecraft.version, missingModsCount};
+        } catch (error) {
+            if (createdPackPath && fs.existsSync(createdPackPath)) await fsPromises.rm(createdPackPath, {recursive: true, force: true});
+            throw error;
+        } finally {
+            await fsPromises.rm(tempPath, {recursive: true, force: true});
+        }
+    }
+
     static downloadFile = async (modId, fileId, buttonElement = false) => {
         const selectedModpackId = $("#modal-installMods #packs_dirList").val() || "default";
         let projectData = false;

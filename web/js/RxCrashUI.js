@@ -28,6 +28,80 @@ class RxCrashUI {
         ordered.forEach((finding) => $list.append(RxCrashUI.buildFinding(finding)));
     };
 
+    static relaunch = async (report = RxCrashUI.report) => {
+        await RxCrashUI.hide();
+        await RxModals.switchModal("content");
+        if (!report?.versionId || report.versionId === RxVersionsManager.getActiveVersion()) {
+            RxFlyout.startSelectedVersion();
+        }
+    };
+
+    // Авто-фикс ОЗУ в 1 клик: для OutOfMemory добавляем +2 ГБ (не выше 72% всей ОЗУ ПК),
+    // для reserveMemory — переводим на безопасный авто-подбор памяти
+    static applyMemoryFix = (report = RxCrashUI.report, mode = "increase") => {
+        const totalMb = Math.round(os.totalmem() / 1024 / 1024);
+        const maxSafeMb = Math.max(2048, Math.min(16384, Math.floor((totalMb * 0.72) / 512) * 512));
+        const versionId = String(report?.versionId || "");
+        const packId = versionId.startsWith("pack-") ? versionId.slice(5) : "";
+
+        if (mode === "auto") {
+            if (packId && typeof RxPacks !== "undefined") {
+                const manifest = RxPacks.getModpackManifest(packId);
+                if (manifest) {
+                    RxPacks.writeModpackManifest(packId, {...manifest, memory: {...(manifest.memory || {}), mode: "auto"}});
+                }
+            }
+            RxConfig.write("autoMemory", true);
+            return {mode: "auto", nextMb: 0};
+        }
+
+        let currentMb = Number(RxConfig.read("xmxMemory", 4096)) || 4096;
+        if (typeof RxMemoryAdvisor !== "undefined") {
+            try { currentMb = RxMemoryAdvisor.launchMemoryMb(versionId || undefined) || currentMb; } catch (_) {}
+        }
+        if (packId && typeof RxPacks !== "undefined") {
+            const manifest = RxPacks.getModpackManifest(packId);
+            if (manifest) {
+                if (manifest.memory?.mode === "manual" && Number(manifest.memory.mb) > 0) currentMb = Number(manifest.memory.mb);
+                const nextMb = Math.min(maxSafeMb, Math.max(currentMb + 2048, 4096));
+                RxPacks.writeModpackManifest(packId, {...manifest, memory: {mode: "manual", mb: nextMb}});
+                return {mode: "manual", nextMb, packId};
+            }
+        }
+        const nextMb = Math.min(maxSafeMb, Math.max(currentMb + 2048, 4096));
+        RxConfig.write("autoMemory", false);
+        RxConfig.write("xmxMemory", nextMb);
+        return {mode: "manual", nextMb, packId: ""};
+    };
+
+    // Авто-фикс Java в 1 клик: сбрасываем ручной путь Java на автоматический подбор под версию игры
+    static applyJavaAutoFix = (report = RxCrashUI.report) => {
+        const versionId = String(report?.versionId || "");
+        const packId = versionId.startsWith("pack-") ? versionId.slice(5) : "";
+        if (packId && typeof RxInstanceSettings !== "undefined") {
+            const current = RxInstanceSettings.get(packId) || {};
+            RxInstanceSettings.set(packId, {...current, javaMode: "auto", javaPath: ""});
+        }
+        RxConfig.write("autoSelectJava", true);
+        RxConfig.write("selectedJava", "");
+        return true;
+    };
+
+    // Авто-фикс конфликта OptiFine + Sodium/Iris: отключаем все активные OptiFine/OptiFabric JAR
+    static applyOptifineFix = (report = RxCrashUI.report) => {
+        const modsDir = report?.modsDir || "";
+        if (!modsDir || !fs.existsSync(modsDir)) return [];
+        const disabled = [];
+        try {
+            for (const name of fs.readdirSync(modsDir)) {
+                if (/\.jar$/i.test(name) && /optifine|optifabric/i.test(name)) {
+                    if (RxCrashAnalyzer.disableMod(report, name)) disabled.push(name);
+                }
+            }
+        } catch (_) {}
+        return disabled;
+    };
+
     static buildFinding = (finding) => {
         const $card = $("<article>").addClass(`crash-finding ${finding.severity}`);
         $card.append($("<span>").addClass("material-symbols-outlined crash-finding-icon").text(finding.severity === "error" ? "error" : "help"));
@@ -50,10 +124,37 @@ class RxCrashUI {
             $actions.prepend(RxCrashUI.actionButton("restart_alt", RxCrashUI.message("disableRelaunch", "Отключить и запустить снова"), async () => {
                 if (!RxCrashAnalyzer.disableMod(RxCrashUI.report, finding.fileName)) return;
                 RxToasts.create(RxCrashUI.message("modDisabled", "Мод отключён"), "block", finding.fileName, "success");
-                await RxCrashUI.hide();
-                await RxModals.switchModal("content");
-                // Только та же версия, что вылетела: иначе отключение мода ничего не проверит
-                if (!RxCrashUI.report.versionId || RxCrashUI.report.versionId === RxVersionsManager.getActiveVersion()) RxFlyout.startSelectedVersion();
+                await RxCrashUI.relaunch();
+            }).removeClass("transparent"));
+        }
+        // Авто-фиксы системных проблем в 1 клик
+        if (finding.rule === "outOfMemory") {
+            $actions.prepend(RxCrashUI.actionButton("memory", RxCrashUI.message("fixRamAdd", "+2 ГБ ОЗУ и запустить"), async () => {
+                const res = RxCrashUI.applyMemoryFix(RxCrashUI.report, "increase");
+                RxToasts.create(RxCrashUI.message("fixRamApplied", "Память увеличена"), "memory", `${(res.nextMb / 1024).toFixed(1).replace(/\.0$/, "")} ${MESSAGES.units?.gb || "ГБ"}`, "success");
+                await RxCrashUI.relaunch();
+            }).removeClass("transparent"));
+        }
+        if (finding.rule === "reserveMemory") {
+            $actions.prepend(RxCrashUI.actionButton("memory", RxCrashUI.message("fixRamAuto", "Авто-ОЗУ и запустить"), async () => {
+                RxCrashUI.applyMemoryFix(RxCrashUI.report, "auto");
+                RxToasts.create(RxCrashUI.message("fixRamAutoApplied", "Включён авто-подбор ОЗУ"), "memory", "", "success");
+                await RxCrashUI.relaunch();
+            }).removeClass("transparent"));
+        }
+        if (finding.rule === "javaVersion") {
+            $actions.prepend(RxCrashUI.actionButton("coffee", RxCrashUI.message("fixJavaAuto", "Java: Авто и запустить"), async () => {
+                RxCrashUI.applyJavaAutoFix(RxCrashUI.report);
+                RxToasts.create(RxCrashUI.message("fixJavaApplied", "Включён авто-подбор Java"), "coffee", "", "success");
+                await RxCrashUI.relaunch();
+            }).removeClass("transparent"));
+        }
+        if (finding.rule === "optifineSodium" && modsDir) {
+            $actions.prepend(RxCrashUI.actionButton("block", RxCrashUI.message("fixOptifine", "Отключить OptiFine и запустить"), async () => {
+                const removed = RxCrashUI.applyOptifineFix(RxCrashUI.report);
+                if (!removed.length) return RxToasts.create(RxCrashUI.message("openMods", "Открыть моды"), "info");
+                RxToasts.create(RxCrashUI.message("modDisabled", "Мод отключён"), "block", removed.join(", "), "success");
+                await RxCrashUI.relaunch();
             }).removeClass("transparent"));
         }
         if (finding.dependency && modsDir) {
@@ -64,6 +165,10 @@ class RxCrashUI {
                     $install.find(".material-symbols-outlined").text("check");
                     $install.find("span:last").text(RxCrashUI.message("installed", "Установлено"));
                     RxToasts.create(RxCrashUI.message("installed", "Установлено"), "download_done", files.reverse().join(", ") || finding.dependency, "success");
+                    if (!$actions.find("[data-crash-relaunch]").length) {
+                        $actions.prepend(RxCrashUI.actionButton("play_arrow", RxCrashUI.message("relaunchNow", "Запустить снова"), () => RxCrashUI.relaunch())
+                            .removeClass("transparent").attr("data-crash-relaunch", "1"));
+                    }
                 } catch (error) {
                     RxCollector.writeLog(`Crash: Dependency install failed [dep=${finding.dependency}] [error=${error.message}]`);
                     $install.prop("disabled", false).find("span:last").text(RxCrashUI.message("installMod", "Установить"));

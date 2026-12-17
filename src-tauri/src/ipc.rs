@@ -20,6 +20,10 @@ pub async fn dispatch(app: &AppHandle, input: Value) -> BridgeResult {
     let user_data = state.user_data.clone();
     match channel.as_str() {
         "get-userdata-path" => ok(user_data),
+        "get-portable-info" => ok(json!({
+            "portable": crate::paths::is_portable(),
+            "gameDir": crate::paths::portable_game_dir(),
+        })),
         "isAppInDev" | "isAppInTest" => ok(false),
         "accounts-read" => ok(match crate::secure::read_accounts(&user_data) {
             Ok(accounts) => json!({"ok": true, "accounts": accounts}),

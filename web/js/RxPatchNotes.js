@@ -1,6 +1,49 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.2.0-hardlinks-migrate-autofix-portable",
+            version: "5.2.0",
+            date: "2026-12-17T20:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "КРУПНОЕ", en: "MAJOR", pl: "DUŻA"},
+            title: {
+                ru: "NTFS Hardlinks, авто-фикс крашей, миграция версий и Portable-режим",
+                en: "NTFS Hardlinks, 1-click crash autofix, version migration and Portable mode",
+                pl: "NTFS Hardlinks, auto-naprawa crashy, migracja wersji i tryb Portable"
+            },
+            summary: {
+                ru: "Экономия гигабайтов диска через общие жёсткие ссылки модов, лечение вылетов в 1 клик, автоматический переезд сборок на новую версию Minecraft, портативный режим для флешки, импорт из Modrinth App и мгновенный вход без заставки.",
+                en: "Save gigabytes via NTFS hardlink mod deduplication, fix crashes in 1 click, migrate instances to newer Minecraft versions with snapshot rollback, run portably from USB, import from Modrinth App and open Home instantly.",
+                pl: "Oszczędzaj gigabajty dzięki twardym linkom NTFS dla modów, naprawiaj crashe w 1 kliknięciu, migruj paczki na nowsze wersje Minecrafta z kopią zapasową, uruchamiaj z pendrive'a i importuj profile Modrinth App."
+            },
+            changes: {
+                ru: [
+                    "Хранилище модов на NTFS Hardlinks (RxModStore): одинаковые .jar/.zip между сборками больше не дублируют место на диске, клонирование сборок работает мгновенно, а в настройках «Запуск» появилась кнопка «Оптимизировать» для дедупликации уже установленных сборок.",
+                    "Авто-фикс вылетов в 1 клик: в окне разбора краша появились прямые кнопки «+2 ГБ ОЗУ и запустить» (при OutOfMemory), «Авто-ОЗУ и запустить» (при reserveMemory), «Java: Авто и запустить», «Отключить OptiFine и запустить» и мгновенный перезапуск после установки недостающей зависимости.",
+                    "Умная миграция версий сборок: в меню «⋯» сборки появилась кнопка «Обновить версию MC» — автоматически создаётся снимок отката, одним пакетным запросом к Modrinth обновляются совместимые моды, а несовместимые аккуратно отключаются.",
+                    "Портативный режим (Portable ZIP) и WinGet: положите файл portable.txt рядом с RxLauncher.exe — и все настройки, аккаунты и игра будут храниться прямо в папке с лаунчером; в релизе теперь выходит готовый архив RxLauncher-portable-x64.zip и добавлены манифесты WinGet.",
+                    "Пресет «Комфорт / PvP» в 1 клик (Zoomify, AppleSkin, ShulkerBoxTooltip, BetterF3, Mod Menu / Configured), быстрый кэш каталога, поддержка шейдеров для Forge (Oculus/OptiFine), копирование последнего скриншота прямо с главной, импорт сборок из Modrinth App и локальных CurseForge .zip без API-ключа.",
+                    "Мгновенный повторный запуск сразу на главную (без клика «Далее») и исправлены непереведённые ключи интерфейса на странице «Моды»."
+                ],
+                en: [
+                    "NTFS Hardlink Mod Store (RxModStore): identical .jar/.zip files across instances share disk blocks without breaking isolation, cloning packs is near-instant, and Startup Settings adds an Optimize button to deduplicate existing instances.",
+                    "1-click Crash Auto-Fix: crash diagnostics now offer direct buttons for +2 GB RAM & relaunch (OutOfMemory), Auto RAM & relaunch (reserveMemory), Auto Java & relaunch, Disable OptiFine & relaunch, and instant relaunch after installing missing dependencies.",
+                    "Smart Instance Version Migration: new 'Update MC version' action in the instance menu creates a rollback snapshot, batch-updates compatible mods from Modrinth in one API call, and safely disables incompatible JARs.",
+                    "Portable Mode (Portable ZIP) & WinGet: placing portable.txt next to RxLauncher.exe stores data/ and minecraft/ directly beside the executable; releases now ship RxLauncher-portable-x64.zip alongside ready WinGet manifests.",
+                    "1-Click Comfort / PvP preset (Zoomify, AppleSkin, ShulkerBoxTooltip, BetterF3, Mod Menu / Configured), 60-second catalog search caching, Forge shader support (Oculus/OptiFine), 1-click Home screenshot copy, Modrinth App profile auto-import, and keyless CurseForge .zip overrides import.",
+                    "Instant repeat launch straight to Home (no repeated splash click) and fixed untranslated template keys on the Mods page."
+                ],
+                pl: [
+                    "Magazyn modów NTFS Hardlinks (RxModStore): identyczne pliki .jar/.zip między paczkami nie zajmują dodatkowego miejsca, klonowanie paczek jest błyskawiczne, a w ustawieniach pojawił się przycisk deduplikacji.",
+                    "Auto-naprawa crashy w 1 kliknięciu: bezpośrednie przyciski +2 GB RAM i uruchom, Auto RAM, Auto Java, wyłączenie OptiFine oraz szybki restart po doinstalowaniu zależności.",
+                    "Inteligentna migracja wersji paczki: nowa opcja w menu paczki tworzy kopię zapasową, aktualizuje zgodne mody jednym zapytaniem Modrinth i bezpiecznie wyłącza niezgodne.",
+                    "Tryb Portable (ZIP) i WinGet: plik portable.txt obok RxLauncher.exe zapisuje dane i grę w folderze launchera; wydania zawierają archiwum portable-x64.zip oraz manifesty WinGet.",
+                    "Preset Komfort / PvP w 1 kliknięciu, pamięć podręczna katalogu, shadery Forge (Oculus/OptiFine), szybkie kopiowanie ostatniego zrzutu ekranu z głównego ekranu, import z Modrinth App oraz lokalnych archiwów CurseForge .zip.",
+                    "Natychmiastowe uruchamianie prosto na ekran główny i naprawione klucze tłumaczeń na stronie Mody."
+                ]
+            }
+        },
+        {
             id: "5.1.1-turbo-performance",
             version: "5.1.1",
             date: "2026-12-17T00:15:00+03:00",
