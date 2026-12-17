@@ -102,6 +102,27 @@
 
         RxCollector.writeLog("Config: Setup of authlib-injector and resolving promises");
         resultConfig = await RxLaunchConfigurator.setupAuthlib(resultConfig, activeAccount);
+        if (!resultConfig.horizon) {
+            let token = "";
+            if (typeof crypto !== "undefined" && crypto) {
+                if (typeof crypto.randomBytes === "function") {
+                    token = crypto.randomBytes(8).toString("hex");
+                } else if (typeof crypto.getRandomValues === "function") {
+                    const bytes = new Uint8Array(8);
+                    crypto.getRandomValues(bytes);
+                    token = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+                }
+            } else if (typeof require === "function") {
+                try {
+                    const nodeCrypto = require("crypto");
+                    if (typeof nodeCrypto?.randomBytes === "function") token = nodeCrypto.randomBytes(8).toString("hex");
+                } catch {}
+            }
+            if (token) {
+                resultConfig.rxStatsToken = token;
+                if (typeof RxCollector !== "undefined" && typeof RxCollector?.addSecrets === "function") RxCollector.addSecrets(token);
+            }
+        }
         return RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed);
     }
 

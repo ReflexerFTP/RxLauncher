@@ -3,7 +3,7 @@
 // у сервера плащ по нику игрока — поэтому плащи видят только те, кто играет через RxLauncher
 class RxCapes {
     // Агент лежит в assets/agents; перед запуском копируется в кэш и сверяется по SHA-256
-    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "bd99c51feea45c8b4d60e782e393eec09e4d41d62a9b1bd973c8038eb0f3e136"});
+    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "94b61c9f5bbec2b877880ea20a331438b4ed0c2b271ac3d79a4e26a03c54a95e"});
     static GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static CONFIG_KEY = "rxCapesInGame";
     static BADGE_KEY = "rxBadgeInGame";
@@ -22,11 +22,14 @@ class RxCapes {
     static isAllowedGroup = (group) => RxCapes.GROUPS.includes(group);
 
     // Подключить агент к запуску. Любая ошибка здесь не мешает игре запуститься
-    // Один агент на плащи и значок Rx в табе; аргумент: «адрес;capes=on;badge=on;nick=Steve»
+    // Один агент на плащи, значок Rx в табе и точную игровую статистику (убийства/смерти);
+    // аргумент: «адрес;capes=on;badge=on;stats=<токен>;nick=Steve»
     static setupLaunch = async (config, activeAccount, versionParsed = null) => {
         const capes = RxCapes.enabledInGame();
         const badge = RxCapes.badgeInGame() && RxCapes.badgeVersion(versionParsed);
-        if (!capes && !badge) return config;
+        const rawStatsToken = String(config?.rxStatsToken || "");
+        const statsToken = /^[0-9a-f]{12,64}$/i.test(rawStatsToken) ? rawStatsToken : "";
+        if (!capes && !badge && !statsToken) return config;
         try {
             const source = path.join(__dirname, "assets", "agents", RxCapes.AGENT.file);
             const target = path.join(GAME_DATA, "cache", `rxcapes-${RxCapes.AGENT.sha256.slice(0, 12)}.jar`);
@@ -38,11 +41,12 @@ class RxCapes {
             if (!await RxHttp.isFileValid(target, hashes)) throw new Error("Unverified cape agent");
             if (!Array.isArray(config.customArgs)) config.customArgs = [];
             const options = [`capes=${capes ? "on" : "off"}`, `badge=${badge ? "on" : "off"}`];
-            // Свой ник агент отмечает в API, пока игра запущена: значок видят другие игроки RxLauncher
+            if (statsToken) options.push(`stats=${statsToken}`);
+            // Свой ник агент отмечает в API (для значка) и использует для сверки убийств/смертей
             const nick = String(RxAccountsManager.getAccount(activeAccount)?.nickname || "");
-            if (badge && RxCapes.NICK.test(nick)) options.push(`nick=${nick}`);
+            if ((badge || statsToken) && RxCapes.NICK.test(nick)) options.push(`nick=${nick}`);
             config.customArgs.push(`-javaagent:${target.replaceAll("\\", "/")}=${SITE_URL};${options.join(";")}`);
-            RxCollector.writeLog(`RxCapes: Agent attached [${options.filter(option => !option.startsWith("nick=")).join(" ")}]`);
+            RxCollector.writeLog(`RxCapes: Agent attached [${options.filter(option => !option.startsWith("nick=") && !option.startsWith("stats=")).join(" ")}${statsToken ? " stats=on" : ""}]`);
             if (capes) RxCapes.bindGameNick(activeAccount);
         } catch (error) {
             RxCollector.writeLog(`RxCapes: Agent not attached [error=${error?.message || error}]`);

@@ -1,9 +1,10 @@
 package xyz.rxlauncher.capes;
 
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 
 /**
- * Точка входа для кода, вставленного в authlib. Он находит этот класс через системный загрузчик
+ * Точка входа для кода, вставленного в authlib и клиент игры. Он находит этот класс через системный загрузчик
  * (там лежит агент) и вызывает функции — так вставка работает и в Fabric, и в Forge, и в vanilla.
  */
 public final class Bridge {
@@ -15,6 +16,8 @@ public final class Bridge {
     public static volatile BiFunction<Object, Object, Object> TEXTURES = (result, profile) -> result;
     /** Ник игрока для таба (строка или текстовый компонент) → со значком Rx */
     public static volatile BiFunction<Object, Object, Object> TAB = (result, info) -> result;
+    /** Игровые события статистики: (тип события, объект/массив аргументов) */
+    public static volatile BiConsumer<String, Object> STATS = (event, payload) -> {};
 
     private Bridge() {
     }

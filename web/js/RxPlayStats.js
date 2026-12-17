@@ -183,8 +183,12 @@ class RxPlayStats {
                 logKills: RxPlayStats.number(source.sources?.logKills),
                 logDeaths: RxPlayStats.number(source.sources?.logDeaths),
                 vanillaKills: RxPlayStats.number(source.sources?.vanillaKills),
-                vanillaDeaths: RxPlayStats.number(source.sources?.vanillaDeaths)
+                vanillaDeaths: RxPlayStats.number(source.sources?.vanillaDeaths),
+                agentKills: RxPlayStats.number(source.sources?.agentKills),
+                agentDeaths: RxPlayStats.number(source.sources?.agentDeaths)
             },
+            agentToken: isActive && typeof source.agentToken === "string" && /^[0-9a-f]{12,64}$/i.test(source.agentToken) ? source.agentToken : "",
+            agentReady: isActive && source.agentReady === true,
             currentContext: null,
             pendingServer: null,
             exitCode: typeof source.exitCode === "number" ? source.exitCode : null,
@@ -472,6 +476,8 @@ class RxPlayStats {
             gameDirectory,
             playerUuid: payload.playerUuid,
             pid: payload.pid,
+            agentToken: typeof payload.agentToken === "string" ? payload.agentToken : "",
+            agentReady: false,
             endReason: "running",
             pendingServer: initialServer ? {name: initialServer, detectedAt: now, source: "selected"} : null
         }, true);
@@ -684,9 +690,14 @@ class RxPlayStats {
     static handleGameLogLine = (rawLine) => {
         const session = RxPlayStats.currentSession;
         if (!session) return false;
+        const now = Date.now();
+        // Точные внутриигровые события от агента rxcapes.jar (защищены одноразовым токеном сессии)
+        const agentMatch = String(rawLine || "").trim().match(/^\[RxStats:([0-9a-fA-F]{12,64})\]\s+(.+)$/);
+        if (agentMatch) {
+            return RxPlayStats.handleAgentEvent(agentMatch[1], agentMatch[2], now);
+        }
         const line = RxPlayStats.cleanText(rawLine, 2000);
         if (!line) return false;
-        const now = Date.now();
         const isChatLine = /\[CHAT\]|ChatComponent/i.test(line);
 
         if (!isChatLine) {
@@ -779,28 +790,105 @@ class RxPlayStats {
     })();
 
     static FIRST_PERSON_KILL = new RegExp(
-        `${RxPlayStats.COMBAT_PREFIX}(?:(?:Вы|Ты)\\s+убил[аи]?(?:\\s+игрока)?|You\\s+(?:killed|slew))\\s+${RxPlayStats.COMBAT_NAME}`, "iu");
+        `${RxPlayStats.COMBAT_PREFIX}(?:(?:Вы|Ты)\\s+убил[аи]?(?:\\s+игрока)?|You\\s+(?:killed|slew)|Убит\\s+игрок|Убийство\\s+игрока)\\s+${RxPlayStats.COMBAT_NAME}`, "iu");
     static FIRST_PERSON_DEATH = new RegExp(
-        `${RxPlayStats.COMBAT_PREFIX}(?:Вы\\s+(?:погибли|умерли)|Ты\\s+погиб(?:ла)?|You\\s+died|You\\s+were\\s+killed|You\\s+have\\s+died)(?:\\s|[.,!:;)]|$)`, "iu");
+        `${RxPlayStats.COMBAT_PREFIX}(?:Вы\\s+(?:погибли|умерли|были\\s+убиты)|Ты\\s+(?:погиб(?:ла)?|умер(?:ла)?)|Вас\\s+убил[аи]?|Тебя\\s+убил[аи]?|You\\s+died|You\\s+were\\s+killed|You\\s+have\\s+died)(?:\\s|[.,!:;)]|$)`, "iu");
+    // Короткие уведомления PvP-серверов в Title / Subtitle / ActionBar (не попадают в stdout-чат)
+    static HUD_KILL_HINT = /(?:^\s*(?:⚔|☠|🗡|\+1|\[\+\]|kill\b|final\s+kill|убийство|килл)|(?:\+1|за)\s+(?:убийств[оа]|килл)|\b(?:вы|ты)\s+убил[аи]?\b|\byou\s+(?:killed|slew|eliminated)\b|\bубит\s+игрок\b)/iu;
+    static HUD_DEATH_HINT = /(?:^\s*(?:вы\s+(?:погибли|умерли|были\s+убиты)|ты\s+погиб|вас\s+убил|смерть!?|you\s+died|wasted!?|eliminated!?)(?:\s|[.,!:;)]|$))/iu;
+
+    static handleAgentEvent = (token, payload, timestamp = Date.now()) => {
+        const session = RxPlayStats.currentSession;
+        if (!session || !session.agentToken || token.toLowerCase() !== session.agentToken.toLowerCase()) return false;
+        const nickname = session.nickname.toLocaleLowerCase("en-US");
+        if (payload === "READY" || payload.startsWith("HOOK ")) {
+            if (!session.agentReady) {
+                session.agentReady = true;
+                RxCollector.writeLog("Statistics: In-game stats agent active");
+            }
+            return true;
+        }
+        if (payload.startsWith("DEATH")) {
+            const src = (payload.match(/\bsource=([A-Za-z0-9_-]+)/) || [])[1] || "agent";
+            if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) {
+                RxPlayStats.recordDeath(`agent-${src}`, timestamp);
+            }
+            return true;
+        }
+        if (payload.startsWith("KILL")) {
+            const src = (payload.match(/\bsource=([A-Za-z0-9_-]+)/) || [])[1] || "agent";
+            const kind = (payload.match(/\bkind=([A-Za-z0-9_-]+)/) || [])[1] || "unknown";
+            const victim = ((payload.match(/\bvictim=(\S+)/) || [])[1] || "").toLocaleLowerCase("en-US");
+            if (victim && victim === nickname) return true;
+            // Убийства мобов агент уже дедуплицировал по сущности и паре combat/stat — серия мобов за 1 удар не режется
+            if (kind === "mob") {
+                RxPlayStats.recordKill(`agent-${src}`, timestamp);
+                return true;
+            }
+            if (victim) {
+                if (!RxPlayStats.isDuplicateEvent(`kill:self:${victim}`, timestamp)) {
+                    RxPlayStats.recentLogEvents.set(crypto.createHash("sha1").update(`kill:agent:player`).digest("hex"), timestamp);
+                    RxPlayStats.recordKill(`agent-${src}`, timestamp);
+                }
+                return true;
+            }
+            if (!RxPlayStats.isDuplicateEvent(`kill:agent:${kind}`, timestamp)) {
+                RxPlayStats.recordKill(`agent-${src}`, timestamp);
+            }
+            return true;
+        }
+        if (payload.startsWith("MSG ")) {
+            const match = payload.match(/^MSG\s+kind=([A-Za-z0-9_-]+)\s+text=(.+)$/);
+            if (!match) return false;
+            const kind = match[1];
+            const text = RxPlayStats.normalizeChatText(match[2]);
+            if (!text) return false;
+            // Стандартный разбор сообщений (чат, титлы, actionbar)
+            if (RxPlayStats.detectCombatMessage(text, kind, timestamp)) return true;
+            if (kind === "overlay" || kind === "title" || kind === "subtitle") {
+                if (RxPlayStats.HUD_DEATH_HINT.test(text)) {
+                    if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) {
+                        RxPlayStats.recordDeath(`agent-${kind}`, timestamp);
+                    }
+                    return true;
+                }
+                if (RxPlayStats.HUD_KILL_HINT.test(text)) {
+                    if (!RxPlayStats.isDuplicateEvent(`kill:hud:${text.toLocaleLowerCase("en-US").slice(0, 48)}`, timestamp)) {
+                        RxPlayStats.recordKill(`agent-${kind}`, timestamp);
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+        return false;
+    };
 
     static detectCombatEvent = (line, timestamp = Date.now()) => {
         const session = RxPlayStats.currentSession;
         if (!session || !/(?:\[CHAT\]|ChatComponent|Server thread\/INFO)/i.test(line)) return false;
-        const nickname = session.nickname.toLocaleLowerCase("en-US");
         const message = RxPlayStats.normalizeChatText(
             line.replace(/^.*?(?:\[CHAT\]\s*|ChatComponent\/\]:\s*|Server thread\/INFO\]:\s*)/i, "")
         );
+        return RxPlayStats.detectCombatMessage(message, "server-log", timestamp);
+    };
+
+    static detectCombatMessage = (message, sourceKind = "server-log", timestamp = Date.now()) => {
+        const session = RxPlayStats.currentSession;
+        if (!session || !message) return false;
+        const nickname = session.nickname.toLocaleLowerCase("en-US");
+        const sourcePrefix = sourceKind === "server-log" ? "server-log" : `agent-${sourceKind}`;
         let killer = "";
         let victim = "";
 
-        // Сообщения от первого лица: многие серверы шлют их в чат самому игроку,
+        // Сообщения от первого лица: многие серверы шлют их в чат/ActionBar самому игроку,
         // и только в начале строки, чтобы фраза из чужого сообщения в чате не засчиталась.
         const firstPersonKill = message.match(RxPlayStats.FIRST_PERSON_KILL);
         if (firstPersonKill) {
             killer = session.nickname;
             victim = firstPersonKill[1];
         } else if (RxPlayStats.FIRST_PERSON_DEATH.test(message)) {
-            if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) RxPlayStats.recordDeath("chat-firstperson", timestamp);
+            if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) RxPlayStats.recordDeath(sourceKind === "server-log" ? "chat-firstperson" : sourcePrefix, timestamp);
             return true;
         } else {
             for (const [pattern, killerGroup, victimGroup] of RxPlayStats.COMBAT_PATTERNS) {
@@ -817,7 +905,7 @@ class RxPlayStats {
             // Своя смерть без убийцы-игрока: «Игрок X погиб!», «X был убит!», ванильные смерти от окружения
             const ownDeathPattern = new RegExp(`${RxPlayStats.COMBAT_PREFIX}${RxPlayStats.escapeRegExp(session.nickname)}\\s+(?:погиб(?:ла)?|был[а]?\\s+убит[а]?|умер(?:ла)?|died|drowned|burned to death|went up in flames|hit the ground too hard|fell from a high place|blew up|starved to death|suffocated in a wall|withered away|froze to death|was killed|was slain|tried to swim in lava|was struck by lightning|утонул(?:а)?|сгорел(?:а)?|разбил(?:ся|ась)|упал[а]?\\s+с|взорвал(?:ся|ась)|задохнул(?:ся|ась)|иссох(?:ла)?|замерз(?:ла)?|попытал(?:ся|ась)\\s+переплыть)(?:\\s|[.,!:;)]|$)`, "iu");
             if (ownDeathPattern.test(message)) {
-                if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) RxPlayStats.recordDeath("server-log", timestamp);
+                if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) RxPlayStats.recordDeath(sourcePrefix, timestamp);
                 return true;
             }
             return false;
@@ -828,11 +916,11 @@ class RxPlayStats {
         if (killerLower === nickname && victimLower !== nickname) {
             // Ключ по жертве: одно убийство, о котором сервер пишет несколькими сообщениями, не задваивается
             if (!RxPlayStats.isDuplicateEvent(`kill:self:${victimLower}`, timestamp)) {
-                RxPlayStats.recordKill("server-log", timestamp);
+                RxPlayStats.recordKill(sourcePrefix, timestamp);
             }
         } else if (victimLower === nickname && killerLower !== nickname) {
             if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) {
-                RxPlayStats.recordDeath("server-log", timestamp);
+                RxPlayStats.recordDeath(sourcePrefix, timestamp);
             }
         }
         return true;
@@ -883,7 +971,8 @@ class RxPlayStats {
         RxPlayStats.checkpoint(false, timestamp);
         session.kills++;
         session.currentKillStreak++;
-        session.sources.logKills++;
+        if (String(source).startsWith("agent-")) session.sources.agentKills++;
+        else session.sources.logKills++;
         RxPlayStats.data.totals.kills++;
         RxPlayStats.touchDay(timestamp).kills++;
         RxPlayStats.touchSessionCombatDay(timestamp).kills++;
@@ -912,7 +1001,8 @@ class RxPlayStats {
         if (!session) return false;
         RxPlayStats.checkpoint(false, timestamp);
         session.deaths++;
-        session.sources.logDeaths++;
+        if (String(source).startsWith("agent-")) session.sources.agentDeaths++;
+        else session.sources.logDeaths++;
         RxPlayStats.data.totals.deaths++;
         RxPlayStats.touchDay(timestamp).deaths++;
         RxPlayStats.touchSessionCombatDay(timestamp).deaths++;
