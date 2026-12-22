@@ -38,17 +38,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Исправлено зависание запуска Minecraft при включённых значке и статистике");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Исправлен живой фон, который рвался на прямоугольники");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Fixed Minecraft startup hang when tab badge and in-game stats are both enabled");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Fixed live backgrounds breaking into rectangles");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Naprawiono zawieszanie startu Minecrafta przy włączonym znaczku i statystykach");
-assert.strictEqual(context.RxPatchNotes.getAll()[12].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Naprawiono żywe tło rozpadające się na prostokąty");
+assert.strictEqual(context.RxPatchNotes.getAll()[13].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Fixed Minecraft startup hang when tab badge and in-game stats are both enabled");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Fixed live backgrounds breaking into rectangles");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

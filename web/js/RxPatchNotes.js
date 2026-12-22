@@ -1,6 +1,37 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.3.2-live-background-intel-fix",
+            version: "5.3.2",
+            date: "2026-12-22T12:45:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ХОТФИКС", en: "HOTFIX", pl: "HOTFIX"},
+            title: {
+                ru: "Исправлен живой фон, который рвался на прямоугольники",
+                en: "Fixed live backgrounds breaking into rectangles",
+                pl: "Naprawiono żywe tło rozpadające się na prostokąty"
+            },
+            summary: {
+                ru: "На встроенных видеокартах Intel «Океан», «Золото», «Туманность» и другие живые фоны рисовались с разрывами. Теперь они цельные.",
+                en: "On integrated Intel graphics, Ocean, Gold, Nebula and other live backgrounds were drawn with visible tears. They are now seamless.",
+                pl: "Na zintegrowanych kartach Intel żywe tła, między innymi ocean, złoto i mgławica, były rysowane z rozdarciami. Teraz są jednolite."
+            },
+            changes: {
+                ru: [
+                    "Шум, из которого строятся живые фоны, больше не зависит от точности вычислений видеокарты. Рисунок сцен из-за этого немного изменился.",
+                    "Ролик фона запишется заново при первом показе, а испорченные ролики прошлой версии удалятся с диска."
+                ],
+                en: [
+                    "The noise behind live backgrounds no longer depends on the graphics card's rounding. The scenes look slightly different as a result.",
+                    "The background video is recorded again the first time it is shown, and broken videos from the previous version are removed from disk."
+                ],
+                pl: [
+                    "Szum tworzący żywe tła nie zależy już od dokładności obliczeń karty graficznej. Sceny wyglądają przez to nieco inaczej.",
+                    "Film tła zostanie nagrany ponownie przy pierwszym wyświetleniu, a uszkodzone filmy z poprzedniej wersji zostaną usunięte z dysku."
+                ]
+            }
+        },
+        {
             id: "5.3.1-rxcapes-deadlock-fix",
             version: "5.3.1",
             date: "2026-12-17T23:45:00+03:00",

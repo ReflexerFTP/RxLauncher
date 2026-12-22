@@ -24,10 +24,16 @@ class RxBackdrop {
     static trialKey = "";
     static thumbs = new Map();
 
+    // h — шум по узлам сетки. Считается только на целых числах до 251³ (float хранит их точно): соседние клетки обязаны
+    // получить в общем узле одно и то же значение. Прежний fract(sin(x)*43758) на встроенных Intel давал в них разное —
+    // сцена рвалась на прямоугольники
     static FRAG = `
 precision highp float;
 uniform vec2 R; uniform float T; uniform float M;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float m(float v){return v-251.*floor((v+.5)/251.);}
+float q3(float v){v=m(v);return m(m(v*v)*v);}
+float h(vec2 p){p=floor(p+.5);float x=m(p.x),y=m(p.y),a=q3(q3(x+17.)+y),b=q3(a+x+91.);return (a+(b+.5)/251.)/251.;}
+float grain(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.03;a*=.5;}return v;}
 float stars(vec2 uv,float t,float dens,float sc){vec2 g=uv*vec2(R.x/R.y,1.)*sc;vec2 id=floor(g);vec2 f=fract(g)-.5;float r=h(id);if(r>dens)return 0.;vec2 o=vec2(h(id+3.),h(id+7.))-.5;float d=length(f-o*.6);float tw=.55+.45*sin(t*(.7+r*2.5)+r*40.);return smoothstep(.07,0.,d)*tw;}
@@ -131,7 +137,7 @@ void main(){
       vec3 col=vec3(0.);col[i]=1.;c+=col*b*.5*(.4+.6*fbm(vec2(x*3.,t*.1+fi)));}
     c+=vec3(.55,.65,1.)*pow(fbm(p*3.+t*.05),4.)*.35+vec3(1.)*stars(uv,t,.04,60.)*.4;
   }
-  c+=(h(gl_FragCoord.xy+fract(t*7.)*100.)-.5)*.02;
+  c+=(grain(gl_FragCoord.xy+fract(t*7.)*100.)-.5)*.02;
   c*=1.-.38*length(uv-.5);
   gl_FragColor=vec4(c,1.);
 }`;
@@ -272,7 +278,7 @@ void main(){
     // Видео H.264 декодирует видеокарта: плавные 30 кадров в полном разрешении за ~10% одного ядра
     // (живой холст стоил ~140%). Петля бесшовная: в первые FADE секунд кадр перетекает из сцены (t + LOOP) в сцену t,
     // поэтому последний кадр совпадает с первым
-    static VIDEO_VERSION = 4;
+    static VIDEO_VERSION = 5;
     // Квантователь H.264 (0 — без потерь, 51 — хуже всего): 16 сохраняет звёзды и плавные тёмные переходы
     static QUALITY = 16;
     // Петля 30 с, склейка 2,5 с: две сцены просвечивают друг через друга лишь 8% времени (было 25% — выглядело как просадка качества)
@@ -503,7 +509,11 @@ void main(){
                 return {file, time: (await fsPromises.stat(file)).mtimeMs};
             }));
             files.sort((a, b) => b.time - a.time);
-            for (const {file} of files.filter(item => item.file !== keep).slice(2)) await fsPromises.unlink(file).catch(() => {});
+            // Ролики прошлых версий сцены больше не проигрываются — удаляем сразу
+            const current = `-v${RxBackdrop.VIDEO_VERSION}-`;
+            const extra = files.filter(item => item.file !== keep);
+            const stale = extra.filter(item => !path.basename(item.file).includes(current));
+            for (const {file} of [...stale, ...extra.filter(item => !stale.includes(item)).slice(2)]) await fsPromises.unlink(file).catch(() => {});
         } catch (_) {}
     };
 
