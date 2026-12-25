@@ -512,7 +512,8 @@ class RxPacks {
         for (const overridesDirectory of ["overrides", "client-overrides"]) {
             const sourcePath = path.join(decompPath, overridesDirectory);
             if (fs.existsSync(sourcePath)) {
-                const realSourceRoot = fs.realpathSync(sourcePath);
+                // Тем же способом, что и файлы ниже: синхронный вариант в Node не раскрывает короткие имена (RUNNER~1)
+                const realSourceRoot = await fsPromises.realpath(sourcePath);
                 await fsExtra.copy(sourcePath, modpackPath, {overwrite: true, filter: async (source, destination) => {
                     if (source === sourcePath) return true;
                     const relative = path.relative(sourcePath, source);
