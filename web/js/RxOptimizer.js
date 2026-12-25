@@ -101,17 +101,23 @@ class RxOptimizer {
     static setLowEndMode(enabled) {
         const keys = ["disableAnimations", "disableCssEffects"];
         if (enabled) {
-            RxConfig.write("lowEndPrevious", Object.fromEntries(keys.map(key => [key, RxConfig.read(key, false) === true])));
+            // Повторное включение не должно запомнить уже облегчённые настройки как «прежние»
+            if (!RxConfig.read("lowEndPrevious", null)) {
+                RxConfig.write("lowEndPrevious", Object.fromEntries(keys.map(key => [key, RxConfig.read(key, false) === true])));
+            }
             keys.forEach(key => RxOptimizer.setLauncherSetting(key, true));
         } else {
             const previous = RxConfig.read("lowEndPrevious", null) || {};
             keys.forEach(key => RxOptimizer.setLauncherSetting(key, previous[key] === true));
+            RxConfig.write("lowEndPrevious", null);
         }
         RxCollector.writeLog(`Optimizer: Low-end mode ${enabled ? "enabled" : "disabled"}`);
         RxToasts.create(enabled ? MESSAGES.settings.startup.lowEndMode.enabled : MESSAGES.settings.startup.lowEndMode.disabled, "speed");
     }
 
     static setLauncherSetting(key, value) {
+        // Анимациями управляет уровень (полные, лёгкие, выключены): отдельный флаг он перезаписывал при запуске
+        if (key === "disableAnimations" && typeof Rx5 !== "undefined") return Rx5.setAnimationsOff(value);
         RxConfig.write(key, value);
         document.documentElement.classList.toggle(key === "disableAnimations" ? "noAnimations" : "noEffects", value);
         $(`#modal-settings [data-setting="${key}"] input`).prop("checked", value);

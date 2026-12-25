@@ -15,14 +15,30 @@ class Rx5 {
 
     static setAnimLevel = (level) => {
         if (!["full", "lite", "off"].includes(level)) return;
+        // Чтобы выключатель «без анимаций» и режим слабого ПК вернули именно тот уровень, который был
+        if (level === "off" && Rx5.animLevel() !== "off") RxConfig.write("animLevelBeforeOff", Rx5.animLevel());
         RxConfig.write("animLevel5", level);
         RxConfig.write("disableAnimations", level === "off");
         document.documentElement.classList.toggle("noAnimations", level === "off");
         document.documentElement.classList.toggle("rx5-lite", level === "lite");
         $(`#modal-settings [data-setting="disableAnimations"] input`).prop("checked", level === "off");
         $("[data-rx5-anim] button, [data-rx5-anim-choice] button").each(function () { this.classList.toggle("on", this.dataset.level === level); });
+        // Центр управления и настройки вызывают это при каждом открытии: фон перерисовываем, только если уровень сменился
+        if (Rx5.appliedAnimLevel === level) return;
+        Rx5.appliedAnimLevel = level;
         RxBackdrop.resize();
         RxBackdrop.kick();
+    };
+
+    static appliedAnimLevel = "";
+
+    // Выключатель «без анимаций» (настройки, режим слабого ПК) — тот же уровень, а не отдельный флаг:
+    // раньше флаг сбрасывался при каждом запуске, потому что уровень оставался прежним
+    static setAnimationsOff = (off) => {
+        if (off) return Rx5.setAnimLevel("off");
+        if (Rx5.animLevel() !== "off") return Rx5.setAnimLevel(Rx5.animLevel());
+        const previous = RxConfig.read("animLevelBeforeOff", "full");
+        Rx5.setAnimLevel(previous === "lite" ? "lite" : "full");
     };
 
     // ---------- акцент ----------
@@ -143,17 +159,21 @@ class Rx5 {
     static NAV = ["content", "versions", "catalog", "instances", "mods", "friends"];
     static current = "content";
 
+    // Нажали несколько разделов подряд — остаётся последний, а не тот, чей переход закончился позже
+    static going = 0;
     static go = async (name) => {
         Rx5.closeAll();
         if (name === "more") return Rx5.pop("more", document.querySelector('.rx5-nav a[data-nav="more"]'));
+        const ticket = ++Rx5.going;
         if (name === "versions") {
-            if (RxModals.isModalShown("versions")) return true;
+            if (RxModals.isModalShown("versions") && !RxModals.closing.has("versions")) return true;
             Rx5.current = "versions";
             Rx5.syncNav();
             return RxModals.showModal("versions");
         }
         if (RxModals.isModalShown("versions")) await RxModals.hideModal("versions");
-        if (!$(`.modal#modal-${name}`).length) return false;
+        await RxModals.transition.catch(() => {});
+        if (ticket !== Rx5.going || !$(`.modal#modal-${name}`).length) return false;
         if (RxModals.currentModalName() === name) return true;
         if (Rx5.NAV.includes(Rx5.current) && Rx5.current !== name) Rx5.sfx.swipe();
         return RxModals.switchModal(name);
@@ -170,12 +190,21 @@ class Rx5 {
         Rx5.moveNavLine();
     };
 
+    // Замер — один раз в кадр: переход между разделами звал его трижды, и каждый раз страница раскладывалась заново
+    static navLineFrame = 0;
     static moveNavLine = () => {
+        if (!Rx5.navLineFrame) Rx5.navLineFrame = requestAnimationFrame(Rx5.placeNavLine);
+    };
+
+    static placeNavLine = () => {
+        Rx5.navLineFrame = 0;
         const active = document.querySelector(".rx5-nav a.on");
         const line = document.querySelector(".rx5-navline");
         if (!active || !line) return;
         // Короткая черта по центру активного раздела
-        line.style.left = `${active.offsetLeft + active.offsetWidth / 2 - 9}px`;
+        const left = `${active.offsetLeft + active.offsetWidth / 2 - 9}px`;
+        if (line.style.left === left && line.style.width) return;
+        line.style.left = left;
         line.style.width = "18px";
     };
 
@@ -315,7 +344,7 @@ class Rx5 {
 
     static ago = (time) => {
         const minutes = Math.round((Date.now() - time) / 60000);
-        const rtf = new Intl.RelativeTimeFormat(RxTranslator.getCurrentLanguage(), {numeric: "auto"});
+        const rtf = RxUtils.intl("RelativeTimeFormat", RxTranslator.getCurrentLanguage(), {numeric: "auto"});
         if (minutes < 60) return rtf.format(-minutes, "minute");
         if (minutes < 1440) return rtf.format(-Math.round(minutes / 60), "hour");
         return rtf.format(-Math.round(minutes / 1440), "day");
@@ -371,14 +400,14 @@ class Rx5 {
         const parsed = RxVersionsManager.parseVersionID(versionId);
         const stats = RxPlayStats.getByID(versionId) || {};
         if (parsed.type === "pack") {
-            const manifest = RxPacks.getModpackManifest(parsed.name);
+            const manifest = RxPacks.getPackInfo(parsed.name);
             if (!manifest) return null;
             const base = manifest.baseVersion || {};
             return {
                 id: versionId, pack: parsed.name, name: manifest.displayName || parsed.name,
                 loader: RxVersionsUI.TYPE_LABELS[base.type] || (base.type === "custom" ? MESSAGES.versions.custom : "Minecraft"),
                 version: base.number || "", type: base.type || "vanilla",
-                icon: RxInstancesUI.iconFor({...manifest, id: parsed.name}), customIcon: (manifest.icon === "pack" && !manifest.blockIcon) || /^https:\/\//.test(manifest.icon || ""),
+                icon: RxInstancesUI.iconFor({...manifest, id: parsed.name}), blockIcon: manifest.icon === "pack" && Boolean(manifest.blockIcon), customIcon: (manifest.icon === "pack" && !manifest.blockIcon) || /^https:\/\//.test(manifest.icon || ""),
                 last: manifest.lastPlayed || stats.lastStart || 0, time: stats.inGame || 0
             };
         }
@@ -414,8 +443,8 @@ class Rx5 {
     static cover = (item) => {
         if (item.customIcon && item.icon) return item.icon;
         // Настоящие блоки из клиента игры; пока их нет — нарисованные кодом
-        if (item.pack && item.icon && RxBlockIcons.ready) return item.icon;
-        if (!item.pack && RxBlockIcons.has(RxBlockIcons.forLoader(item.type))) return RxBlockIcons.url(RxBlockIcons.forLoader(item.type));
+        if (item.pack && item.icon && (RxBlockIcons.ready || item.blockIcon)) return item.icon;
+        if (!item.pack && RxBlockIcons.ready) return RxBlockIcons.versionUrl(item.version);
         // Сборки без своей картинки различаются блоком по имени, версии — по загрузчику
         let hash = 0;
         for (const char of String(item.pack || "")) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -430,11 +459,16 @@ class Rx5 {
         Rx5.rowItems = Rx5.collectRow();
         const activeId = RxVersionsManager.getActiveVersion();
         const index = Math.max(0, Rx5.rowItems.findIndex(item => item.id === activeId));
-        $row.html(Rx5.rowItems.map((item, i) => `
+        const html = Rx5.rowItems.map((item, i) => `
             <div class="rx5-tw${i === index ? " on" : ""}" data-rx5-tile="${Rx5.esc(item.id)}" tabindex="0" title="${Rx5.esc(item.name)}">
-                <div class="rx5-tile${item.customIcon ? " own" : RxBlockIcons.ready ? " block" : ""}" style="background-image:url('${Rx5.esc(Rx5.cover(item))}');--blk:url('${Rx5.esc(Rx5.cover(item))}')"></div>
+                <div class="rx5-tile${item.customIcon ? " own" : RxBlockIcons.ready || item.blockIcon ? " block" : ""}" style="background-image:url('${Rx5.esc(Rx5.cover(item))}');--blk:url('${Rx5.esc(Rx5.cover(item))}')">${!item.pack && RxBlockIcons.loaderBadge(item.type) ? `<img class="rx5-tload" src="${RxBlockIcons.loaderBadge(item.type)}" alt=""/>` : ""}</div>
                 <div class="rx5-tname">${Rx5.esc(item.name)}<small>${Rx5.esc([item.loader, item.version].filter(Boolean).join(" · "))}</small></div>
-            </div>`).join("") + `<button type="button" class="rx5-tile add" data-rx5-act="createPack" title="${Rx5.esc(Rx5.t("home.newPack"))}"><span class="material-symbols-outlined">add</span></button>`);
+            </div>`).join("") + `<button type="button" class="rx5-tile add" data-rx5-act="createPack" title="${Rx5.esc(Rx5.t("home.newPack"))}"><span class="material-symbols-outlined">add</span></button>`;
+        // Ряд не изменился — плитки не пересоздаются: картинки не мигают и не декодируются заново
+        if ($row[0].rxHtml !== html || !$row[0].childElementCount) {
+            $row[0].rxHtml = html;
+            $row.html(html);
+        } else $row.children("[data-rx5-tile]").each((i, tile) => { tile.classList.toggle("on", i === index); });
         Rx5.slideRow(index);
         Rx5.renderHero(Rx5.rowItems[index], animate);
         Rx5.renderCards();
@@ -489,6 +523,16 @@ class Rx5 {
             lastX = event.clientX;
             lastT = now;
         });
+        // Жест прервала система (перо, сенсор, переключение окна): ряд возвращается на место, а не «прилипает» к курсору
+        const cancel = () => {
+            if (start === null) return;
+            start = null;
+            if (!moved) return;
+            wrap.classList.remove("dragging");
+            place(base, true);
+        };
+        window.addEventListener("pointercancel", cancel);
+        window.addEventListener("blur", cancel);
         window.addEventListener("pointerup", () => {
             if (start === null) return;
             start = null;
@@ -936,12 +980,15 @@ class Rx5 {
 
     // ---------- поиск Ctrl+K ----------
     static palItems = [];
+    static palSource = null;
     static palSel = 0;
 
     static openPalette = () => {
         Rx5.closeAll();
         $("[data-rx5-palette]").addClass("on");
         $("[data-rx5-pal-q]").val("");
+        // Список собирается один раз при открытии: он читает сборки и статистику, на каждую букву это тормозило
+        Rx5.palSource = Rx5.paletteSource();
         Rx5.renderPalette();
         Rx5.sfx.open();
         setTimeout(() => $("[data-rx5-pal-q]").trigger("focus"), 40);
@@ -972,7 +1019,7 @@ class Rx5 {
 
     static renderPalette = () => {
         const query = String($("[data-rx5-pal-q]").val() || "").trim().toLowerCase();
-        Rx5.palItems = Rx5.paletteSource().filter(item => !query || String(item.t).toLowerCase().includes(query)).slice(0, 9);
+        Rx5.palItems = (Rx5.palSource || Rx5.paletteSource()).filter(item => !query || String(item.t).toLowerCase().includes(query)).slice(0, 9);
         Rx5.palSel = 0;
         $("[data-rx5-pal-res]").html(Rx5.palItems.map((item, index) => `<div class="rx5-pr${index ? "" : " sel"}" data-rx5-pal="${index}">
             <span class="material-symbols-outlined">${Rx5.esc(item.icon)}</span><b>${Rx5.esc(item.t)}</b><small>${Rx5.esc(item.s)}</small></div>`).join("")
@@ -1158,9 +1205,20 @@ class Rx5 {
         document.addEventListener("rx5BackdropChanged", Rx5.renderBgPickers);
         document.addEventListener("rxBlockIconsReady", () => {
             if (RxModals.isModalShown("content")) Rx5.renderHome();
-            if (RxModals.isModalShown("instances")) RxInstancesUI.render();
+            if (RxModals.isModalShown("instances")) {
+                RxInstancesUI.render();
+                if (!$("[data-instance-dialog]").prop("hidden")) {
+                    RxBlockIcons.renderPicker(RxBlockIcons.pending);
+                    Rx5Pages.CreatePack.sync();
+                }
+            }
+            if (RxModals.isModalShown("versions")) RxVersionsUI.render();
+            RxVersionsUI.reloadButtonUI();
         });
-        document.addEventListener("rxFriendsChanged", Rx5.renderCards);
+        // Карточки есть только на главной, а при возвращении на неё они рисуются заново
+        const cards = () => { if (!document.hidden && RxModals.isModalShown("content")) Rx5.renderCards(); };
+        document.addEventListener("rxFriendsChanged", cards);
+        document.addEventListener("visibilitychange", cards);
         document.addEventListener("rxAccountChanged", () => { Rx5.renderCards(); Rx5.renderBgPickers(); });
         document.addEventListener("rxFeedChanged", () => Rx5.renderNoteBadge());
         $(document).on("click", ".flyout #versionSelect", () => setTimeout(Rx5.syncNav, 50));
@@ -1226,17 +1284,18 @@ class Rx5 {
                 const $next = $(`.modal#modal-${modalName}`);
                 if (!$next.length) return false;
                 const current = RxModals.currentModalName();
-                if (current === modalName) return true;
+                if (current === modalName) {
+                    RxModals.closing.delete(modalName); // раздел закрывался — оставляем открытым
+                    return true;
+                }
                 RxCollector.writeLog(`Modal: Switch "${current}" -> "${modalName}"`);
                 if (current) {
                     document.dispatchEvent(new CustomEvent("hideModalEvent", {detail: {modal: current}}));
                     $(`.modal#modal-${current}`).hide().removeClass("rx5-enter");
                 }
                 document.dispatchEvent(new CustomEvent("showModalEvent", {detail: {modal: modalName}}));
-                $next.show();
-                $next.removeClass("rx5-enter");
-                void $next[0].offsetWidth;
-                $next.addClass("rx5-enter");
+                // Раздел был скрыт, поэтому анимация начнётся сама — принудительный пересчёт раскладки не нужен
+                $next.addClass("rx5-enter").show();
                 RxFlyout.unlockFlymenu();
                 Rx5.syncNav();
                 return true;
@@ -1334,7 +1393,11 @@ class Rx5 {
 
     static bindDeepLinks = () => {
         if (typeof ipcRenderer === "undefined") return;
-        ipcRenderer.on("deep-link", (_event, link) => { Rx5.handleDeepLink(link); });
+        ipcRenderer.on("deep-link", (_event, link) => {
+            // Ядро хранит ссылку и «на потом»: забираем её, иначе после перезагрузки интерфейса (смена языка) она сработала бы ещё раз
+            ipcRenderer.invoke("pending-deep-link").catch(() => {});
+            Rx5.handleDeepLink(link);
+        });
         setTimeout(() => {
             ipcRenderer.invoke("pending-deep-link").then(link => {
                 if (link) Rx5.handleDeepLink(link);

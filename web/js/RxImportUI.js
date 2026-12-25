@@ -53,7 +53,7 @@ class RxImportUI {
     static setBusy = (busy) => {
         RxImportUI.busy = busy;
         RxImportUI.$(".import-panel button").prop("disabled", busy);
-        if (!busy) setTimeout(() => RxImportUI.$("[data-import-progress]").prop("hidden", true), 1500);
+        if (!busy) setTimeout(() => { if (!RxImportUI.busy) RxImportUI.$("[data-import-progress]").prop("hidden", true); }, 1500);
     };
 
     static loaderText = (info) => `${RxVersionsUI.TYPE_LABELS?.[info.loader] || RxUtils.capitalizeWord(info.loader)} ${info.game}`;

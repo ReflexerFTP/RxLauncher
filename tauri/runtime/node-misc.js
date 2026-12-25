@@ -4,6 +4,65 @@ __rxDefine("crypto", (module, exports, require) => {
     const bridge = require("./bridge");
     const {Buffer} = require("buffer");
     const ALGORITHMS = new Set(["sha1", "sha256", "sha512", "md5"]);
+    // Короткие строки (ключи статистики, строки лога игры) хешируются на месте: синхронный запрос к ядру
+    // ради двух десятков байт стоил в сотни раз дороже самого хеша и на каждый держал интерфейс
+    const LOCAL_LIMIT = 4096;
+    const rotr = (value, bits) => (value >>> bits) | (value << (32 - bits));
+    const K256 = [], H256 = [];
+    for (let candidate = 2; K256.length < 64; candidate++) {
+        let prime = true;
+        for (let divisor = 2; divisor * divisor <= candidate; divisor++) if (candidate % divisor === 0) { prime = false; break; }
+        if (!prime) continue;
+        const fraction = value => ((value - Math.floor(value)) * 0x100000000) >>> 0;
+        if (H256.length < 8) H256.push(fraction(Math.sqrt(candidate)));
+        K256.push(fraction(Math.cbrt(candidate)));
+    }
+    // Дополнение SHA: 0x80, нули, длина в битах (big-endian)
+    const blocks = bytes => {
+        const length = ((bytes.length + 8) >> 6) + 1;
+        const words = new Uint32Array(length * 16);
+        for (let i = 0; i < bytes.length; i++) words[i >> 2] |= bytes[i] << (24 - (i & 3) * 8);
+        words[bytes.length >> 2] |= 0x80 << (24 - (bytes.length & 3) * 8);
+        words[words.length - 1] = bytes.length * 8;
+        return words;
+    };
+    const wordsToHex = words => Array.from(words, word => (word >>> 0).toString(16).padStart(8, "0")).join("");
+    const LOCAL = {
+        sha1: bytes => {
+            const data = blocks(bytes), w = new Uint32Array(80);
+            const state = new Uint32Array([0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0]);
+            for (let offset = 0; offset < data.length; offset += 16) {
+                for (let i = 0; i < 80; i++) w[i] = i < 16 ? data[offset + i] : rotr(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 31);
+                let [a, b, c, d, e] = state;
+                for (let i = 0; i < 80; i++) {
+                    const [f, k] = i < 20 ? [(b & c) | (~b & d), 0x5a827999] : i < 40 ? [b ^ c ^ d, 0x6ed9eba1]
+                        : i < 60 ? [(b & c) | (b & d) | (c & d), 0x8f1bbcdc] : [b ^ c ^ d, 0xca62c1d6];
+                    const next = (rotr(a, 27) + f + e + k + w[i]) >>> 0;
+                    e = d; d = c; c = rotr(b, 2) >>> 0; b = a; a = next;
+                }
+                [a, b, c, d, e].forEach((value, i) => { state[i] += value; });
+            }
+            return wordsToHex(state);
+        },
+        sha256: bytes => {
+            const data = blocks(bytes), w = new Uint32Array(64), state = new Uint32Array(H256);
+            for (let offset = 0; offset < data.length; offset += 16) {
+                for (let i = 0; i < 64; i++) {
+                    if (i < 16) { w[i] = data[offset + i]; continue; }
+                    const x = w[i - 15], y = w[i - 2];
+                    w[i] = w[i - 16] + (rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3)) + w[i - 7] + (rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10));
+                }
+                let [a, b, c, d, e, f, g, h] = state;
+                for (let i = 0; i < 64; i++) {
+                    const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K256[i] + w[i]) >>> 0;
+                    const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+                    h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+                }
+                [a, b, c, d, e, f, g, h].forEach((value, i) => { state[i] += value; });
+            }
+            return wordsToHex(state);
+        }
+    };
     class Hash {
         constructor(algorithm) {
             this.algorithm = String(algorithm).toLowerCase().replace("-", "");
@@ -15,7 +74,9 @@ __rxDefine("crypto", (module, exports, require) => {
             return this;
         }
         digest(encoding) {
-            const hex = bridge.syncValue("hash", {algorithm: this.algorithm}, Buffer.concat(this.chunks));
+            const data = Buffer.concat(this.chunks);
+            const local = data.length <= LOCAL_LIMIT ? LOCAL[this.algorithm] : null;
+            const hex = local ? local(data) : bridge.syncValue("hash", {algorithm: this.algorithm}, data);
             this.chunks = [];
             const bytes = Buffer.from(hex, "hex");
             return encoding ? bytes.toString(encoding) : bytes;
@@ -74,13 +135,13 @@ __rxDefine("url", (module, exports, require) => {
 __rxDefine("zlib", (module, exports, require) => {
     const bridge = require("./bridge");
     const {Buffer} = require("buffer");
-    const run = op => (data, options = {}) => {
-        const result = bridge.callSync("zlib", {op, maxOutputLength: options.maxOutputLength || 512 * 1024 * 1024, level: options.level ?? null}, typeof data === "string" ? Buffer.from(data) : data);
-        return Buffer.from(result.payload);
-    };
+    const request = (op, data, options) => ["zlib", {op, maxOutputLength: options.maxOutputLength || 512 * 1024 * 1024, level: options.level ?? null},
+        typeof data === "string" ? Buffer.from(data) : data];
+    const run = op => (data, options = {}) => Buffer.from(bridge.callSync(...request(op, data, options)).payload);
     const async = op => (data, options, callback) => {
         if (typeof options === "function") { callback = options; options = {}; }
-        try { callback(null, run(op)(data, options)); } catch (error) { callback(error); }
+        // Запрос к ядру идёт в фоне: окно не ждёт распаковку
+        bridge.call(...request(op, data, options || {})).then(result => callback(null, Buffer.from(result.payload)), error => callback(error));
     };
     module.exports = {
         inflateRawSync: run("inflateRaw"), deflateRawSync: run("deflateRaw"), inflateSync: run("inflate"), deflateSync: run("deflate"),
@@ -206,7 +267,7 @@ __rxDefine("fs-extra", (module, exports, require) => {
                     await fs.promises.mkdir(target, {recursive: true});
                     for (const name of await fs.promises.readdir(source)) await walk(path.join(source, name), path.join(target, name));
                 } else if (stat.isFile()) {
-                    if (fs.existsSync(target) && options.overwrite === false) {
+                    if (options.overwrite === false && await fs.promises.access(target).then(() => true, () => false)) {
                         if (options.errorOnExist) throw Object.assign(new Error(`${target} already exists`), {code: "EEXIST"});
                         return;
                     }

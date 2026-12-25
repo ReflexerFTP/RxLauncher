@@ -24,18 +24,23 @@ class RxShare {
 
     // Файлы источника, опознанные на Modrinth по SHA-1, и неопознанные
     static collect = async (source) => {
-        const files = {};
+        const files = {}, found = [];
         for (const [key, dir] of Object.entries(RxShare.DIRS)) {
             let names = [];
             try {
                 names = fs.readdirSync(path.join(source.root, dir)).filter(name => key === "m" ? /\.jar$/i.test(name) : /\.(zip|jar)$/i.test(name));
             } catch (_) {}
-            for (const name of names) {
-                const file = path.join(source.root, dir, name);
-                const sha1 = await RxHttp.hashFile(file, "sha1");
-                if (sha1) files[sha1] = {key, dir, file, name};
-            }
+            names.forEach(name => found.push({key, dir, file: path.join(source.root, dir, name), name}));
         }
+        // Хеши считаем по нескольку сразу, порядок файлов в коде остаётся прежним
+        let next = 0;
+        await Promise.all(Array.from({length: Math.min(6, found.length)}, async () => {
+            while (next < found.length) {
+                const item = found[next++];
+                item.sha1 = await RxHttp.hashFile(item.file, "sha1");
+            }
+        }));
+        found.forEach(({sha1, ...info}) => { if (sha1) files[sha1] = info; });
         const known = Object.keys(files).length
             ? await RxHttp.json(`${RxShare.API}/version_files`, {method: "POST", body: {hashes: Object.keys(files), algorithm: "sha1"}, timeout: 30000})
             : {};
@@ -150,7 +155,7 @@ class RxShare {
     };
 
     // Создать сборку по коду, скачать файлы и выбрать её. Возвращает ID сборки
-    static install = async (data) => {
+    static install = async (data, {remember = true} = {}) => {
         const {files, missing} = await RxShare.resolveFiles(data);
         if (missing.length) throw new Error(`Unavailable Modrinth files: ${missing.join(", ")}`);
         const id = RxInstancesUI.uniqueId(data.n);
@@ -180,7 +185,7 @@ class RxShare {
         }
         // Сборка пришла от другого человека — сразу проверяем моды на стилеры
         await RxModScan.reviewInstalled(path.join(root, "mods"), data.n);
-        RxShare.remember({direction: "received", code: RxShare.encode(data), name: data.n, server: data.sv || "", from: data.by || "", instance: id});
+        if (remember) RxShare.remember({direction: "received", code: RxShare.encode(data), name: data.n, server: data.sv || "", from: data.by || "", instance: id});
         RxCollector.writeLog(`Share: Installed ${id} from code [files=${files.length}] [missing=${missing.length}] [from=${data.by}]`);
         return {id, missing};
     };
@@ -270,12 +275,17 @@ class RxShare {
         const withConfig = fs.existsSync(configDir) && fs.readdirSync(configDir).length > 0
             && await RxWorldBackups.folderSize(configDir, 50 * 1024 * 1024) <= 50 * 1024 * 1024;
         const temp = `${target}.part`;
-        await compressing.zip.writeEntries(temp, [
-            {data: Buffer.from(JSON.stringify(index, null, 2)), relativePath: "modrinth.index.json"},
-            ...collected.unknown.map(item => ({file: item.file, relativePath: `overrides/${item.dir}/${item.name}`})),
-            ...(withConfig ? [{dir: configDir, relativePath: "overrides/config"}] : [])
-        ]);
-        fs.renameSync(temp, target);
+        try {
+            await compressing.zip.writeEntries(temp, [
+                {data: Buffer.from(JSON.stringify(index, null, 2)), relativePath: "modrinth.index.json"},
+                ...collected.unknown.map(item => ({file: item.file, relativePath: `overrides/${item.dir}/${item.name}`})),
+                ...(withConfig ? [{dir: configDir, relativePath: "overrides/config"}] : [])
+            ]);
+            fs.renameSync(temp, target);
+        } catch (error) {
+            try { fs.rmSync(temp, {force: true}); } catch (_) {}
+            throw error;
+        }
         RxCollector.writeLog(`Share: Exported ${source.name} to ${target} [modrinth=${files.length}] [embedded=${collected.unknown.length}] [loader=${dependencies[loaderKey] || "-"}]`);
         return {files: files.length, embedded: collected.unknown.length, loaderVersion: dependencies[loaderKey] || ""};
     };
@@ -346,7 +356,8 @@ class RxShare {
     };
 
     static installLivePack = async (liveData) => {
-        const {id, missing} = await RxShare.install(liveData);
+        // В историю попадёт живой код (ниже), второй записи о той же сборке не нужно
+        const {id, missing} = await RxShare.install(liveData, {remember: false});
         const manifest = RxPacks.getModpackManifest(id);
         if (manifest) {
             manifest.syncPack = {

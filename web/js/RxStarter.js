@@ -148,7 +148,8 @@ class RxStarter {
             this.packId = verSplit.join("-");
             let modpackData = RxPacks.getModpackManifest(this.packId);
             RxInstancesUI.markPlayed(this.packId);
-            RxCollector.writeLog(`Starter: Starting pack [data=${JSON.stringify(modpackData)}`);
+            // Без списка файлов: у больших сборок это сотни килобайт в журнале на каждый запуск
+            RxCollector.writeLog(`Starter: Starting pack [id=${this.packId}] [base=${modpackData?.baseVersion?.full}] [files=${modpackData?.files?.length || 0}]`);
             this.versionNumber = modpackData.baseVersion.number;
             this.versionId = modpackData.baseVersion.full;
             this.versionType = modpackData.baseVersion.type;
@@ -437,6 +438,7 @@ class RxStarter {
             if (!next) {
                 RxDiscordRpc.stopGame();
                 RxFriends.gameStopped();
+                if (typeof RxTunnel !== "undefined") RxTunnel.onGameClosed();
             }
             // Удаляем OptiFine, если этой версией больше никто не играет
             if (this.versionType === "forgeOptiFine"
@@ -508,7 +510,7 @@ class RxStarter {
             if (useProgress === true) {
                 let taskOffset = e.task - assetsVerifyOffset;
                 let totalOffset = e.total - assetsVerifyOffset;
-                let percent = Math.round((taskOffset * 100) / totalOffset);
+                let percent = totalOffset > 0 ? Math.min(100, Math.max(0, Math.round((taskOffset * 100) / totalOffset))) : 0;
                 RxDownloader.updateDownloadUIText(e.type, percent, taskOffset, totalOffset);
             }
         });

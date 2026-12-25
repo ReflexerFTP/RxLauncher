@@ -347,8 +347,49 @@ class RxPlayStats {
         return true;
     };
 
+    // Запись с короткой задержкой и в фоне: на ферме мобов убийства идут по нескольку в секунду, а файл растёт с каждой
+    // сессией — синхронная запись на каждое событие подвешивала окно. Начало, конец игры и выход пишутся сразу (saveStats)
+    static SAVE_DELAY = 2000;
+    static saveTimer = null;
+    static saveRevision = 0;
+    static saving = false;
+    static saveSoon = () => {
+        if (typeof fsPromises === "undefined") return RxPlayStats.saveStats();
+        if (!RxPlayStats.saveTimer) RxPlayStats.saveTimer = setTimeout(RxPlayStats.saveInBackground, RxPlayStats.SAVE_DELAY);
+        return true;
+    };
+
+    static saveInBackground = async () => {
+        clearTimeout(RxPlayStats.saveTimer);
+        RxPlayStats.saveTimer = null;
+        if (!RxPlayStats.data) return false;
+        if (RxPlayStats.saving) return RxPlayStats.saveSoon();
+        RxPlayStats.saving = true;
+        const statsPath = RxPlayStats.getStoragePath(), tmpPath = `${statsPath}.background.tmp`;
+        const revision = ++RxPlayStats.saveRevision;
+        try {
+            RxPlayStats.data.updatedAt = Date.now();
+            RxPlayStats.data.activeSession = RxPlayStats.currentSession;
+            await fsPromises.writeFile(tmpPath, JSON.stringify(RxPlayStats.data), "utf8");
+            if (revision === RxPlayStats.saveRevision) await fsPromises.copyFile(statsPath, RxPlayStats.getBackupPath()).catch(() => {});
+            // Пока писали, данные сохранили сразу (игра закрылась) — старую копию поверх не кладём
+            if (revision !== RxPlayStats.saveRevision) return await fsPromises.unlink(tmpPath).then(() => true, () => true);
+            await fsPromises.rename(tmpPath, statsPath);
+            if (revision !== RxPlayStats.saveRevision) RxPlayStats.saveSoon();
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Statistics: Background save failed [error=${error?.message || error}]`);
+            return false;
+        } finally {
+            RxPlayStats.saving = false;
+        }
+    };
+
     static saveStats = () => {
         if (!RxPlayStats.data) return false;
+        clearTimeout(RxPlayStats.saveTimer);
+        RxPlayStats.saveTimer = null;
+        RxPlayStats.saveRevision++;
         const statsPath = RxPlayStats.getStoragePath();
         const backupPath = RxPlayStats.getBackupPath();
         const tmpPath = `${statsPath}.tmp`;
@@ -362,7 +403,7 @@ class RxPlayStats {
                     fs.copyFileSync(statsPath, backupPath);
                 } catch (_) {}
             }
-            fs.writeFileSync(tmpPath, JSON.stringify(RxPlayStats.data, null, 2), "utf8");
+            fs.writeFileSync(tmpPath, JSON.stringify(RxPlayStats.data), "utf8");
             try {
                 fs.renameSync(tmpPath, statsPath);
             } catch (_) {
@@ -383,9 +424,15 @@ class RxPlayStats {
         }
     };
 
+    static keyCache = new Map();
     static makeKey = (type, value) => {
+        const source = `${type}\u0000${value}`, known = RxPlayStats.keyCache.get(source);
+        if (known) return known;
         const normalized = RxPlayStats.cleanText(value).toLocaleLowerCase("en-US");
-        return crypto.createHash("sha256").update(`${type}\u0000${normalized}`).digest("hex").slice(0, 24);
+        const key = crypto.createHash("sha256").update(`${type}\u0000${normalized}`).digest("hex").slice(0, 24);
+        if (RxPlayStats.keyCache.size >= 5000) RxPlayStats.keyCache.clear();
+        RxPlayStats.keyCache.set(source, key);
+        return key;
     };
 
     static touchDimension = (type, name, now = Date.now()) => {
@@ -516,7 +563,7 @@ class RxPlayStats {
             return false;
         }
         if (elapsedSeconds === 0) {
-            if (save) RxPlayStats.saveStats();
+            if (save) RxPlayStats.saveSoon();
             return false;
         }
         const wasCapped = elapsedSeconds > RxPlayStats.MAX_CHECKPOINT_GAP_SECONDS;
@@ -524,7 +571,7 @@ class RxPlayStats {
         const intervalStart = wasCapped ? timestamp - elapsedSeconds * 1000 : session.lastCheckpointAt;
         session.lastCheckpointAt = wasCapped ? timestamp : session.lastCheckpointAt + elapsedSeconds * 1000;
         RxPlayStats.addPlayTime(elapsedSeconds, intervalStart, timestamp);
-        if (save) RxPlayStats.saveStats();
+        if (save) RxPlayStats.saveSoon();
         RxPlayStats.emitUpdate();
         return elapsedSeconds;
     };
@@ -588,7 +635,7 @@ class RxPlayStats {
             const dimensionName = type === "server" ? "servers" : "worlds";
             RxPlayStats.touchDimension(dimensionName, cleanName, timestamp).sessions++;
         }
-        RxPlayStats.saveStats();
+        RxPlayStats.saveSoon();
         RxPlayStats.emitUpdate();
         return true;
     };
@@ -621,7 +668,7 @@ class RxPlayStats {
         if (!session || !server) return false;
         RxPlayStats.setContext(null, "", timestamp);
         session.pendingServer = {name: server, detectedAt: timestamp, source: "log"};
-        RxPlayStats.saveStats();
+        RxPlayStats.saveSoon();
         return true;
     };
 
@@ -640,7 +687,7 @@ class RxPlayStats {
         session.pendingServer = null;
         if (session.currentContext?.type === "server") return RxPlayStats.setContext(null, "", timestamp);
         if (hadPendingServer) {
-            RxPlayStats.saveStats();
+            RxPlayStats.saveSoon();
             RxPlayStats.emitUpdate();
             return true;
         }
@@ -990,7 +1037,7 @@ class RxPlayStats {
         records.filter(Boolean).forEach(record => record.kills++);
         RxPlayStats.updateWorldEvent("kills");
         RxPlayStats.updateBestStreak(timestamp);
-        RxPlayStats.saveStats();
+        RxPlayStats.saveSoon();
         RxPlayStats.emitUpdate();
         RxCollector.writeLog(`Statistics: Kill detected [source=${source}] [streak=${session.currentKillStreak}]`);
         return true;
@@ -1021,7 +1068,7 @@ class RxPlayStats {
         RxPlayStats.updateWorldEvent("deaths");
         RxPlayStats.updateBestStreak(timestamp);
         session.currentKillStreak = 0;
-        RxPlayStats.saveStats();
+        RxPlayStats.saveSoon();
         RxPlayStats.emitUpdate();
         RxCollector.writeLog(`Statistics: Death detected [source=${source}]`);
         return true;
@@ -1128,6 +1175,23 @@ class RxPlayStats {
         if (!gameDirectory) return result;
         const savesPath = path.join(gameDirectory, "saves");
         if (!fs.existsSync(savesPath)) return result;
+        // Игрок известен — его файл читаем прямо по имени, без перебора папок каждого мира
+        const uuid = String(playerUuid || "").replace(/-/g, "").toLowerCase();
+        if (/^[0-9a-f]{32}$/.test(uuid) && typeof fs.rxListSync === "function") {
+            try {
+                const fileName = `${uuid.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5")}.json`;
+                fs.rxListSync(savesPath, {depth: 2}).forEach(entry => {
+                    const [world, folder, deeper] = entry.name.split(/[\\/]/);
+                    if (entry.kind !== "dir" || deeper || (folder !== "stats" && folder !== "players")) return;
+                    const filePath = path.join(savesPath, world, folder, ...(folder === "players" ? ["stats"] : []), fileName);
+                    const values = RxPlayStats.readVanillaStatsFile(filePath);
+                    if (values) result[filePath] = {world, ...values};
+                });
+            } catch (error) {
+                RxCollector.writeLog(`Statistics: Vanilla statistics scan failed [error=${error.message}]`);
+            }
+            return result;
+        }
         try {
             fs.readdirSync(savesPath, {withFileTypes: true}).filter(entry => entry.isDirectory()).forEach(entry => {
                 const worldPath = path.join(savesPath, entry.name);

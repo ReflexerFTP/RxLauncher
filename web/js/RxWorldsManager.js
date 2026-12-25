@@ -29,22 +29,27 @@ class RxWorldsManager {
         let entries;
         try { entries = await fsPromises.readdir(directory, {withFileTypes: true}); }
         catch (_) { return false; }
-        const result = [];
-        for (const entry of entries) {
-            if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
-            const full = path.join(directory, entry.name);
-            const info = await RxWorldsManager.getWorldInfo(full);
-            if (info) result.push({...info, path: full});
-        }
+        const folders = entries.filter(entry => entry.isDirectory() && !entry.isSymbolicLink()).map(entry => path.join(directory, entry.name));
+        const infos = await RxWorldsManager.parallel(folders, RxWorldsManager.getWorldInfo);
+        return folders.map((full, index) => infos[index] && {...infos[index], path: full}).filter(Boolean);
+    };
+
+    // Несколько миров читаются одновременно, порядок результата — как у списка
+    static parallel = async (list, task, limit = 6) => {
+        const result = new Array(list.length);
+        let next = 0;
+        await Promise.all(Array.from({length: Math.min(limit, list.length)}, async () => {
+            while (next < list.length) {
+                const index = next++;
+                result[index] = await task(list[index]);
+            }
+        }));
         return result;
     };
 
     static getAllWorlds = async () => {
-        const result = [];
-        for (const directory of RxWorldsManager.getSavesDirectories()) {
-            result.push({path: directory, worlds: await RxWorldsManager.savesFromDirectory(directory) || []});
-        }
-        return result;
+        return RxWorldsManager.parallel(RxWorldsManager.getSavesDirectories(),
+            async directory => ({path: directory, worlds: await RxWorldsManager.savesFromDirectory(directory) || []}));
     };
 
     static getWorldInfo = async worldPath => {
@@ -53,7 +58,8 @@ class RxWorldsManager {
             const data = root?.['']?.value?.Data?.value;
             if (!data) return false;
             const icon = path.join(worldPath, 'icon.png');
-            return {icon: fs.existsSync(icon) ? icon : 'assets/world.webp',
+            const hasIcon = await fsPromises.access(icon).then(() => true, () => false);
+            return {icon: hasIcon ? icon : 'assets/world.webp',
                 name: typeof data.LevelName?.value === 'string' ? data.LevelName.value : path.basename(worldPath),
                 dataPacks: data.DataPacks?.value, dataVersion: data.DataVersion?.value,
                 difficulty: data.Difficulty?.value, version: data.Version?.value?.Name?.value || '',

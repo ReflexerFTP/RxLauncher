@@ -11,6 +11,7 @@ mod hooks;
 mod horizon;
 mod http;
 mod ipc;
+mod lines;
 mod loaders;
 mod logs;
 mod loopback;

@@ -8,12 +8,17 @@ class RxMemoryAdvisor {
     static totalMb = () => Math.floor(os.totalmem() / 1024 / 1024);
 
     // Включённые моды (.jar, без .disabled)
+    // Папка модов читается не чаще раза в 5 секунд: плитка памяти на главной спрашивает число модов при каждом листании сборок
+    static modsCache = new Map(); // папка → {count, at}
     static countMods = (modsPath) => {
+        const cached = RxMemoryAdvisor.modsCache.get(modsPath);
+        if (cached && Date.now() - cached.at < 5000) return cached.count;
+        let count = 0;
         try {
-            return fs.readdirSync(modsPath).filter(name => /\.jar$/i.test(name)).length;
-        } catch (_) {
-            return 0;
-        }
+            count = fs.readdirSync(modsPath).filter(name => /\.jar$/i.test(name)).length;
+        } catch (_) {}
+        RxMemoryAdvisor.modsCache.set(modsPath, {count, at: Date.now()});
+        return count;
     };
 
     static recommend = ({totalMb, modsCount = 0, modded = false}) => {

@@ -4,7 +4,7 @@ class RxTranslator {
     // Поиск и замена значений в HTML (быстрый пропуск узлов без «{{» — без лишнего перебора innerHTML)
     static translateAllNodes = () => {
         let currentLangData = RxTranslator.getCurrentLanguageData().translations;
-        let nodes = document.querySelectorAll("button,option,strong,small,span:not(.material-symbols-outlined):not(.icon):not(.avatar),p,h1,h2,h3,h4,h5,dt,dd,div.description");
+        let nodes = document.querySelectorAll("button,option,strong,b,small,span:not(.material-symbols-outlined):not(.icon):not(.avatar),p,h1,h2,h3,h4,h5,dt,dd,div.description");
         for (let i = 0; i < nodes.length; i++) {
             const el = nodes[i];
             if (el.tagName === "BUTTON") {
@@ -67,7 +67,15 @@ class RxTranslator {
     }
 
     // Загрузить список языков в UI
-    static loadLanguagesList = () => {
+    static loadLanguagesList = async () => {
+        // Файлы языков (сотни килобайт) читаются в фоне: синхронно они задерживали первый кадр главной
+        await Promise.all(RxTranslator.getAvailableLanguages().filter(item => !RxTranslator.langDataCache.has(item)).map(async (item) => {
+            try {
+                RxTranslator.langDataCache.set(item, JSON.parse(await fsPromises.readFile(path.join(__dirname, "languages", `${item}.json`), "utf8")));
+            } catch (error) {
+                RxCollector.writeLog(`Translator: Could not read language [id=${item}] [error=${error?.message || error}]`);
+            }
+        }));
         let langData = Object.values(RxTranslator.getAvailableLanguagesDetails());
         // Получаем код placeholder`а
         let placeholder = $("#modal-settings #languages-list .item.placeholder")[0].outerHTML;

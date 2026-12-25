@@ -33,6 +33,25 @@ fn ids(result: &serde_json::Value) -> Vec<String> {
 }
 
 #[test]
+fn game_output_survives_non_utf8_lines() {
+    let output: &[u8] = b"first\r\n\xcf\xf0\xe8\xe2\xe5\xf2\n\xd0\x9f\xd1\x80\n\nlast";
+    let lines = tauri::async_runtime::block_on(async {
+        let mut reader = crate::lines::Lines::new(output);
+        let mut lines = Vec::new();
+        while let Some(line) = reader.next().await {
+            lines.push(line);
+        }
+        lines
+    });
+    assert_eq!(lines.len(), 5);
+    assert_eq!(lines[0], "first");
+    assert!(!lines[1].is_empty());
+    assert_eq!(lines[2], "\u{41f}\u{440}");
+    assert_eq!(lines[3], "");
+    assert_eq!(lines[4], "last");
+}
+
+#[test]
 fn archive_replaces_only_complete_files() {
     let dir = tempfile::tempdir().unwrap();
     let target = dir.path().join("saved.txt");
@@ -468,6 +487,15 @@ fn deep_link_validation() {
 }
 
 #[test]
+fn neoforge_versions_match_the_game() {
+    use crate::loaders::neoforge_prefix;
+    assert_eq!(neoforge_prefix("1.21.1"), "21.1.");
+    assert_eq!(neoforge_prefix("1.21"), "21.0.");
+    assert_eq!(neoforge_prefix("26.1"), "26.1.0.");
+    assert_eq!(neoforge_prefix("26.1.2"), "26.1.2.");
+}
+
+#[test]
 fn tunnel_frame_encoding() {
     let frame = crate::tunnel::encode_frame(4, 0x01020304, b"ping");
     assert_eq!(frame.len(), 13);
@@ -475,4 +503,19 @@ fn tunnel_frame_encoding() {
     assert_eq!(&frame[1..5], &[1, 2, 3, 4]);
     assert_eq!(&frame[5..9], &[0, 0, 0, 4]);
     assert_eq!(&frame[9..], b"ping");
+}
+
+#[test]
+fn broken_loader_profile_is_downloaded_again() {
+    let root = temp_root("profile");
+    let config = json!({"version": {"number": "1.21.4", "type": "release", "custom": "fabric-1.21.4"}});
+    let file = root.join("versions").join("fabric-1.21.4").join("fabric-1.21.4.json");
+    let good = json!({"id": "fabric-1.21.4", "inheritsFrom": "1.21.4", "libraries": [{"name": "net.fabricmc:fabric-loader:0.16.9"}]});
+    assert!(!crate::loaders::checked_recently(&config, "1.21.4", &root), "no file yet");
+    write_json(file.clone(), good);
+    assert!(crate::loaders::checked_recently(&config, "1.21.4", &root));
+    assert!(!crate::loaders::checked_recently(&config, "1.21.5", &root), "profile of another game version");
+    std::fs::write(&file, b"{\"id\": \"fabric-1.21").unwrap();
+    assert!(!crate::loaders::checked_recently(&config, "1.21.4", &root), "cut in the middle");
+    let _ = std::fs::remove_dir_all(&root);
 }

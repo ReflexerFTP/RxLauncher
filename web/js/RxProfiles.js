@@ -24,9 +24,11 @@ class RxProfiles {
     };
 
     // ---------- профиль ----------
+    static openToken = 0;
     static open = async (who = {}) => {
         if (RxProfiles.needAccount()) return false;
         RxProfiles.editing = false;
+        const token = ++RxProfiles.openToken;
         const $modal = $("#modal-profile");
         $modal.addClass("loading");
         $modal.find("[data-pf-body]").html('<div class="pf-loading"><span class="material-symbols-outlined spin">progress_activity</span></div>');
@@ -35,12 +37,15 @@ class RxProfiles {
         RxModals.showModal("profile");
         try {
             const data = await RxAccount.call("profile/get", who.id ? {id: who.id} : {nick: who.nick});
+            if (token !== RxProfiles.openToken) return true;
             RxProfiles.current = data.profile;
             RxProfiles.render();
         } catch (error) {
+            if (token !== RxProfiles.openToken) return true;
+            RxProfiles.current = null;
             $modal.find("[data-pf-body]").html(`<p class="pf-empty">${RxProfiles.esc(RxAccount.errorText(error))}</p>`);
         } finally {
-            $modal.removeClass("loading");
+            if (token === RxProfiles.openToken) $modal.removeClass("loading");
         }
         return true;
     };
@@ -96,7 +101,7 @@ class RxProfiles {
             ${profile.bio ? `<p class="pf-bio">${esc(profile.bio)}</p>` : profile.self ? `<p class="pf-bio empty">${esc(RxProfiles.t("noBio", "Расскажите о себе — нажмите «Редактировать»"))}</p>` : ""}
             <div class="pf-facts">
                 ${fact("schedule", RxProfiles.t("playTime", "в игре"), RxProfiles.hours(profile.playSeconds))}
-                ${fact("cake", RxProfiles.t("since", "аккаунт с"), new Date(profile.created).toLocaleDateString(RxTranslator.getCurrentLanguage() === "en" ? "en-GB" : "ru-RU"))}
+                ${fact("cake", RxProfiles.t("since", "аккаунт с"), new Date(profile.created).toLocaleDateString(RxPatchNotes.locale()))}
                 ${fact("diversity_3", RxProfiles.t("friends", "друзей"), String(profile.friendsCount || 0))}
                 ${fact("emoji_events", RxProfiles.t("achievements", "достижений"), `${got.length} / ${(profile.achievements || []).length}`)}
             </div>
@@ -156,6 +161,7 @@ class RxProfiles {
         RxProfiles.render();
         if (profile.self) {
             RxAccount.user = {...RxAccount.user, avatar: profile.avatar, banner: profile.banner, bio: profile.bio, profilePrivate: profile.private};
+            RxConfig.write(RxAccount.USER_KEY, RxAccount.user);
             RxAccount.changed();
         }
         if (toast) RxToasts.create(toast, "check_circle");
@@ -293,7 +299,10 @@ class RxProfiles {
             state.offset = state.items.length;
             RxProfiles.renderPeople();
         } catch (error) {
-            if (token === state.token) $("#modal-people [data-people-list]").html(`<p class="pf-empty">${RxProfiles.esc(RxAccount.errorText(error))}</p>`);
+            if (token !== state.token) return;
+            // Не догрузилась следующая страница — уже показанных людей не убираем
+            if (more) RxToasts.create(RxAccount.errorText(error), "error", "", "error");
+            else $("#modal-people [data-people-list]").html(`<p class="pf-empty">${RxProfiles.esc(RxAccount.errorText(error))}</p>`);
         }
     };
 

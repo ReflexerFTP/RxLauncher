@@ -164,6 +164,15 @@ class RxTunnel {
         }
     };
 
+    // Игра закрылась — её LAN-мира больше нет: старый порт не предлагаем
+    static onGameClosed = () => {
+        if (!RxTunnel.lanPort) return;
+        const $input = $("#modal-together [data-tunnel-port]");
+        if (String($input.val() || "") === String(RxTunnel.lanPort)) $input.val("");
+        RxTunnel.lanPort = 0;
+        RxTunnel.render();
+    };
+
     static onTunnelEvent = (data) => {
         if (!data || typeof data !== "object") return;
         if (data.state === "open") {

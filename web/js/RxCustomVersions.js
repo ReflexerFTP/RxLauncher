@@ -30,11 +30,68 @@ class RxCustomVersions {
 
     static setImportedNames = (names) => RxConfig.write(RxCustomVersions.CONFIG_KEY, [...new Set(names)]);
 
+    // Что лежит в versions/ — одним обращением к ядру на перерисовку: папка → «размер|время» её json (пусто — json нет)
+    static indexCache = null;
+    static folderIndex = () => {
+        if (typeof fs.rxListSync !== "function") return null;
+        const root = RxCustomVersions.versionsRoot();
+        if (RxCustomVersions.indexCache?.root === root) return RxCustomVersions.indexCache.map;
+        let list;
+        try { list = fs.rxListSync(root, {depth: 2}); } catch (_) { return null; }
+        const map = RxCustomVersions.indexOf(list);
+        RxCustomVersions.indexCache = {root, map};
+        setTimeout(() => { RxCustomVersions.indexCache = null; }, 0);
+        return map;
+    };
+    static indexOf = (list) => {
+        const map = new Map();
+        for (const item of list) {
+            const [folder, file, ...rest] = item.name.split(/[\\/]/);
+            if (file === undefined) {
+                if (item.kind === "dir" && !map.has(folder)) map.set(folder, "");
+            } else if (!rest.length && item.kind !== "dir" && file.toLowerCase() === `${folder}.json`.toLowerCase()) {
+                map.set(folder, `${item.size}|${item.mtimeMs}`);
+            }
+        }
+        return map;
+    };
+    static hasManifest = (name) => {
+        const index = RxCustomVersions.folderIndex();
+        return index ? Boolean(index.get(name)) : fs.existsSync(path.join(RxCustomVersions.versionsRoot(), name, `${name}.json`));
+    };
+
+    // Главное из манифеста версии. Сам файл (у vanilla — больше 100 КБ) читается один раз, пока не изменится
+    static summaries = new Map(); // папка → {stamp, value}
+    static summarize = (manifest) => RxCustomVersions.isVersionManifest(manifest)
+        ? {id: manifest.id, type: manifest.type, inheritsFrom: manifest.inheritsFrom, java: manifest.javaVersion?.majorVersion, time: manifest.releaseTime || manifest.time || ""}
+        : null;
+    static summary = (name) => {
+        const folder = path.join(RxCustomVersions.versionsRoot(), name);
+        const index = RxCustomVersions.folderIndex();
+        const stamp = index?.get(name);
+        if (index && !stamp) return null;
+        const cached = RxCustomVersions.summaries.get(folder);
+        if (stamp && cached?.stamp === stamp) return cached.value;
+        const value = RxCustomVersions.summarize(RxCustomVersions.readJson(path.join(folder, `${name}.json`)));
+        if (stamp) RxCustomVersions.summaries.set(folder, {stamp, value});
+        return value;
+    };
+    // При старте манифесты читаются параллельно и не держат окно
+    static warmup = async () => {
+        const root = RxCustomVersions.versionsRoot();
+        const index = RxCustomVersions.indexOf(await fsPromises.rxList(root, {depth: 2}));
+        await Promise.all([...index].filter(([, stamp]) => stamp).map(async ([name, stamp]) => {
+            let manifest = null;
+            try { manifest = JSON.parse(await fsPromises.readFile(path.join(root, name, `${name}.json`), "utf8")); } catch (_) {}
+            RxCustomVersions.summaries.set(path.join(root, name), {stamp, value: RxCustomVersions.summarize(manifest)});
+        }));
+    };
+
     // Папка в versions/ — своя версия, если её добавили через лаунчер
     // или её манифест наследуется от другой версии (OptiFine, fabric-loader-…)
     static isCustomFolder = (name) => {
-        const manifest = RxCustomVersions.readJson(path.join(RxCustomVersions.versionsRoot(), name, `${name}.json`));
-        if (!RxCustomVersions.isVersionManifest(manifest)) return false;
+        const manifest = RxCustomVersions.summary(name);
+        if (!manifest) return false;
         if (RxCustomVersions.getImportedNames().includes(name)) return true;
         if (typeof manifest.inheritsFrom === "string") return true;
         // Чистая vanilla (в т.ч. снапшоты) — не своя
@@ -42,14 +99,14 @@ class RxCustomVersions {
     };
 
     static getInfo = (name) => {
-        const manifest = RxCustomVersions.readJson(path.join(RxCustomVersions.versionsRoot(), name, `${name}.json`));
-        if (!RxCustomVersions.isVersionManifest(manifest)) return null;
+        const manifest = RxCustomVersions.summary(name);
+        if (!manifest) return null;
         return {
             name,
             baseVersion: manifest.inheritsFrom || manifest.id || name,
             inherits: typeof manifest.inheritsFrom === "string",
-            javaVersion: manifest.javaVersion?.majorVersion ? String(manifest.javaVersion.majorVersion) : "",
-            releaseTime: Date.parse(manifest.releaseTime || manifest.time || "") || 0
+            javaVersion: manifest.java ? String(manifest.java) : "",
+            releaseTime: Date.parse(manifest.time) || 0
         };
     };
 
@@ -79,7 +136,7 @@ class RxCustomVersions {
 
     // Импорт из папки, .json или .zip. Возвращает {ok, name} или {ok: false, error}
     static importFrom = async (sourcePath) => {
-        let tempDir = "";
+        let tempDir = "", created = "";
         try {
             if (!sourcePath || !fs.existsSync(sourcePath)) return {ok: false, error: "notFound"};
             const stat = fs.statSync(sourcePath);
@@ -114,8 +171,10 @@ class RxCustomVersions {
             if (fs.existsSync(target)) return {ok: false, error: "exists", name};
 
             fs.mkdirSync(target, {recursive: true});
+            created = target;
+            // Папка версии бывает на сотни мегабайт — копируем в фоне
             if (copyWholeFolder) {
-                fs.cpSync(found.dir, target, {recursive: true});
+                await fsPromises.cp(found.dir, target, {recursive: true});
             }
             // MCLC ищет <имя>.json и <имя>.jar в папке <имя>
             const sourceJar = path.join(found.dir, `${jsonBase}.jar`);
@@ -124,7 +183,7 @@ class RxCustomVersions {
                 RxCustomVersions.renameIfExists(path.join(target, found.jsonFile), path.join(target, `${name}.json`));
                 RxCustomVersions.renameIfExists(path.join(target, `${jsonBase}.jar`), path.join(target, `${name}.jar`));
             } else if (fs.existsSync(sourceJar)) {
-                fs.copyFileSync(sourceJar, path.join(target, `${name}.jar`));
+                await fsPromises.copyFile(sourceJar, path.join(target, `${name}.jar`));
             }
             fs.writeFileSync(path.join(target, `${name}.json`), JSON.stringify(manifest, null, 2));
 
@@ -140,9 +199,11 @@ class RxCustomVersions {
             return {ok: true, name};
         } catch (error) {
             RxCollector.writeLog(`CustomVersions: Import failed [source=${sourcePath}] [error=${error}]`);
+            // Недокопированная папка мешала бы повторить: лаунчер отвечал «такая версия уже есть»
+            if (created) await fsPromises.rm(created, {recursive: true, force: true}).catch(() => {});
             return {ok: false, error: "failed"};
         } finally {
-            if (tempDir) fs.rmSync(tempDir, {recursive: true, force: true});
+            if (tempDir) await fsPromises.rm(tempDir, {recursive: true, force: true}).catch(() => {});
         }
     };
 

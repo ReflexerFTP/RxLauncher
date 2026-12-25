@@ -22,6 +22,11 @@ for (const lang of ["ru", "pl"]) {
     assert.deepStrictEqual(keysOf(JSON.parse(fs.readFileSync(path.join(languagesDir, `${lang}.json`), "utf8")).translations).sort(), english, `${lang}.json has the same keys as en.json`);
 }
 
+// Общие форматтеры дат и чисел
+vm.runInContext(`${fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxUtils.js"), "utf8")}\nthis.RxUtils = RxUtils;`, context, {filename: "RxUtils.js"});
+assert.strictEqual(context.RxUtils.intl("NumberFormat", "en-US"), context.RxUtils.intl("NumberFormat", "en-US"), "formatters are reused");
+assert.notStrictEqual(context.RxUtils.intl("NumberFormat", "en-US"), context.RxUtils.intl("NumberFormat", "ru-RU"));
+
 const statisticsSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxStatisticsUI.js"), "utf8");
 vm.runInContext(`${statisticsSource}\nthis.RxStatisticsUI = RxStatisticsUI;`, context, {filename: "RxStatisticsUI.js"});
 

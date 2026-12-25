@@ -16,11 +16,13 @@ class RxModStore {
     };
 
     static hashFile = async (filePath) => {
+        // Сначала фоновый путь: синхронный хеш сотен модов подряд замораживал окно
+        if (typeof RxHttp !== "undefined" && typeof RxHttp.hashFile === "function") {
+            const hash = String(await RxHttp.hashFile(filePath, "sha1") || "").toLowerCase();
+            if (hash) return hash;
+        }
         if (typeof fs.hashFileSync === "function") {
             return String(fs.hashFileSync(filePath, "sha1") || "").toLowerCase();
-        }
-        if (typeof RxHttp !== "undefined" && typeof RxHttp.hashFile === "function") {
-            return String(await RxHttp.hashFile(filePath, "sha1") || "").toLowerCase();
         }
         const data = await fsPromises.readFile(filePath);
         return crypto.createHash("sha1").update(data).digest("hex");
@@ -90,6 +92,8 @@ class RxModStore {
         const cached = RxModStore.entryPath(hash, ext);
         if (cached) {
             try {
+                // Файл в хранилище связан с модами в сборках: если его испортили на месте, берём свежую копию
+                if (fs.existsSync(cached) && await RxModStore.hashFile(cached) !== hash) await fsPromises.unlink(cached);
                 if (!fs.existsSync(cached)) {
                     await fsPromises.mkdir(path.dirname(cached), {recursive: true});
                     const tmp = `${cached}.${crypto.randomUUID().slice(0, 8)}.tmp`;
@@ -246,8 +250,16 @@ class RxModStore {
                     if (typeof fsPromises.link === "function") await fsPromises.link(cached, tmp);
                     else if (typeof fs.linkSync === "function") fs.linkSync(cached, tmp);
                     else { supported = false; break; }
-                    await fsPromises.unlink(item.path);
-                    await fsPromises.rename(tmp, item.path);
+                    // Мод не удаляется, пока ссылка не встала на его место: раньше сбой между двумя шагами терял файл
+                    const old = `${tmp}.old`;
+                    await fsPromises.rename(item.path, old);
+                    try {
+                        await fsPromises.rename(tmp, item.path);
+                    } catch (error) {
+                        await fsPromises.rename(old, item.path);
+                        throw error;
+                    }
+                    await fsPromises.unlink(old).catch(() => {});
                     ledger[key] = {sha1, size: item.size};
                     if (i > 0) {
                         linked++;

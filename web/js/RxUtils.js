@@ -10,6 +10,14 @@ class RxUtils {
         parent.scrollTo({top: parent.scrollTop + offset - (parent.clientHeight - element.clientHeight) / 2, behavior: "smooth"});
     }
 
+    // Форматтеры дат и чисел: создание каждого стоит заметного времени, поэтому на весь список — один
+    static formats = new Map();
+    static intl = (kind, locale, options) => {
+        const key = `${kind}|${locale}|${options ? JSON.stringify(options) : ""}`;
+        if (!RxUtils.formats.has(key)) RxUtils.formats.set(key, new Intl[kind](locale, options));
+        return RxUtils.formats.get(key);
+    };
+
     // Random Integer
     static getRandomInt = (max) => {
         return Math.floor(Math.random() * max);

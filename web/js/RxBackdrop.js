@@ -165,13 +165,16 @@ void main(){
         gl.enableVertexAttribArray(attribute);
         gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
         const uR = gl.getUniformLocation(program, "R"), uT = gl.getUniformLocation(program, "T"), uM = gl.getUniformLocation(program, "M");
-        return (mode, time) => {
+        const draw = (mode, time) => {
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.uniform2f(uR, canvas.width, canvas.height);
             gl.uniform1f(uT, time);
             gl.uniform1f(uM, mode);
             gl.drawArrays(gl.TRIANGLES, 0, 3);
         };
+        // Контекстов WebGL на страницу — около 16: разовые (запись ролика) отдаём сразу, иначе браузер отберёт контекст у самого фона
+        draw.release = () => gl.getExtension("WEBGL_lose_context")?.loseContext();
+        return draw;
     };
 
     // Живая перерисовка холста каждый кадр в WebView2 под Tauri стоила ~140% CPU (хост + WebView), хотя самой
@@ -232,7 +235,7 @@ void main(){
         if (!versionId || versionId === "none") return "1.21";
         try {
             const parsed = RxVersionsManager.parseVersionID(versionId);
-            if (parsed.type === "pack") return String(RxPacks.getModpackManifest(parsed.name)?.baseVersion?.number || "1.21");
+            if (parsed.type === "pack") return String(RxPacks.getPackInfo(parsed.name)?.baseVersion?.number || "1.21");
             return String(parsed.name || "1.21");
         } catch (_) {
             return "1.21";
@@ -315,11 +318,43 @@ void main(){
         };
         video.onerror = () => {
             RxCollector.writeLog(`Backdrop: video failed, back to frames [file=${path.basename(file)}]`);
-            video.classList.remove("on");
-            document.body.classList.remove("rx5-bg-video");
+            RxBackdrop.stopVideo();
+            // Битый ролик сам не починится: удаляем и один раз за запуск записываем заново
+            fsPromises.unlink(file).catch(() => {}).then(() => {
+                if (RxBackdrop.brokenVideos.has(key) || RxBackdrop.key !== key) return;
+                RxBackdrop.brokenVideos.add(key);
+                RxBackdrop.ensureVideo(key);
+            });
         };
         video.src = pathToFileURL(file).href;
         return true;
+    };
+
+    static brokenVideos = new Set();
+
+    // Ролик пишется во временный файл и появляется под своим именем целиком: закрыли лаунчер посреди записи — битого файла не останется
+    static saving = ""; // ролик, который пишется прямо сейчас: уборка его не трогает
+    static saveVideo = async (file, bytes) => {
+        const temp = RxBackdrop.saving = `${file}.tmp`;
+        await fsPromises.mkdir(path.dirname(file), {recursive: true});
+        try {
+            await fsPromises.writeFile(temp, bytes);
+            await fsPromises.rename(temp, file);
+        } catch (error) {
+            await fsPromises.unlink(temp).catch(() => {});
+            throw error;
+        } finally {
+            if (RxBackdrop.saving === temp) RxBackdrop.saving = "";
+        }
+        RxBackdrop.pruneVideos(file);
+    };
+
+    // Запись ролика уступает интерфейсу: пока игрок двигает мышью или печатает, она почти стоит, иначе идёт в простое
+    static lastInput = 0;
+    static breathe = async () => {
+        const busy = performance.now() - RxBackdrop.lastInput < 350;
+        await new Promise(resolve => busy ? setTimeout(resolve, 60)
+            : typeof requestIdleCallback === "function" ? requestIdleCallback(resolve, {timeout: 50}) : setTimeout(resolve, 0));
     };
 
     static stopVideo = () => {
@@ -381,6 +416,7 @@ void main(){
             error: (error) => { failed = error; }
         });
         const mode = RxBackdrop.PRESETS[key][0], start = 30, loop = RxBackdrop.LOOP;
+        let slice = performance.now();
         try {
             encoder.configure(config);
             for (let i = 0; i < total; i++) {
@@ -399,11 +435,15 @@ void main(){
                     if (RxBackdrop.key !== key || RxBackdrop.stillVideo()) return null;
                     await new Promise(resolve => setTimeout(resolve, 4));
                 }
-                if (i % 3 === 2) await new Promise(resolve => setTimeout(resolve, 0));
+                if (performance.now() - slice > 6 || performance.now() - RxBackdrop.lastInput < 350) {
+                    await RxBackdrop.breathe();
+                    slice = performance.now();
+                }
             }
             await encoder.flush();
         } finally {
             if (encoder.state !== "closed") encoder.close();
+            draw.release();
         }
         // Кадры с перестановкой (B-кадры) этот простой MP4 не описывает — тогда запись потоком
         if (failed || !description || !ordered || samples.length !== total) return null;
@@ -423,11 +463,8 @@ void main(){
         if (RxBackdrop.key !== key || RxBackdrop.stillVideo()) return false;
         if (!bytes) return RxBackdrop.recordStream(key);
         try {
-            const file = RxBackdrop.videoFile(key, {w, h});
-            await fsPromises.mkdir(path.dirname(file), {recursive: true});
-            await fsPromises.writeFile(file, Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+            await RxBackdrop.saveVideo(RxBackdrop.videoFile(key, {w, h}), Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
             RxCollector.writeLog(`Backdrop: video encoded [key=${key}] [${w}x${h}] [${Math.round(bytes.length / 1048576)} MB] [${Math.round(performance.now() - began)} ms]`);
-            RxBackdrop.pruneVideos(file);
             return true;
         } catch (error) {
             RxCollector.writeLog(`Backdrop: could not save video [error=${error?.message || error}]`);
@@ -484,11 +521,8 @@ void main(){
             if (recorder.state !== "inactive") await new Promise(resolve => { recorder.onstop = resolve; recorder.stop(); });
             if (!ok || !chunks.length) return false;
             const bytes = Buffer.from(await new Blob(chunks, {type: "video/mp4"}).arrayBuffer());
-            const file = RxBackdrop.videoFile(key, {w, h});
-            await fsPromises.mkdir(path.dirname(file), {recursive: true});
-            await fsPromises.writeFile(file, bytes);
+            await RxBackdrop.saveVideo(RxBackdrop.videoFile(key, {w, h}), bytes);
             RxCollector.writeLog(`Backdrop: video saved [key=${key}] [${Math.round(bytes.length / 1048576)} MB]`);
-            RxBackdrop.pruneVideos(file);
             return true;
         } catch (error) {
             RxCollector.writeLog(`Backdrop: video recording failed [error=${error?.message || error}]`);
@@ -497,6 +531,7 @@ void main(){
             cancelAnimationFrame(frameId);
             if (onVisibility) document.removeEventListener("visibilitychange", onVisibility);
             stream.getTracks().forEach(track => track.stop());
+            draw.release();
         }
     };
 
@@ -504,6 +539,8 @@ void main(){
     static pruneVideos = async (keep) => {
         try {
             const dir = path.dirname(keep);
+            // Недописанные ролики от закрытого посреди записи лаунчера
+            for (const name of await fsPromises.readdir(dir)) if (name.endsWith(".tmp") && path.join(dir, name) !== RxBackdrop.saving) await fsPromises.unlink(path.join(dir, name)).catch(() => {});
             const files = await Promise.all((await fsPromises.readdir(dir)).filter(name => name.endsWith(".mp4")).map(async (name) => {
                 const file = path.join(dir, name);
                 return {file, time: (await fsPromises.stat(file)).mtimeMs};
@@ -598,7 +635,7 @@ void main(){
     };
 
     static ensureDraw = () => {
-        if (RxBackdrop.draw || !RxBackdrop.canvas || RxBackdrop.webglFailed) return RxBackdrop.draw;
+        if (RxBackdrop.draw || !RxBackdrop.canvas || RxBackdrop.webglFailed || RxBackdrop.contextLost) return RxBackdrop.draw;
         try {
             RxBackdrop.draw = RxBackdrop.renderer(RxBackdrop.canvas, false);
             if (!RxBackdrop.draw) RxBackdrop.webglFailed = true;
@@ -625,6 +662,24 @@ void main(){
     };
 
     static webglFailed = false;
+    static contextLost = false;
+
+    // Драйвер видеокарты перезапустился (обновление, сон, перегрузка): без этого фон оставался чёрным до перезапуска лаунчера
+    static bindContextLoss = () => {
+        RxBackdrop.canvas.addEventListener("webglcontextlost", (event) => {
+            event.preventDefault();
+            RxBackdrop.contextLost = true;
+            RxBackdrop.draw = null;
+            RxCollector.writeLog("Backdrop: WebGL context lost");
+        });
+        RxBackdrop.canvas.addEventListener("webglcontextrestored", () => {
+            RxBackdrop.contextLost = false;
+            // Вспомогательные холсты потеряли контекст вместе с основным — создадутся заново при следующей миниатюре
+            RxBackdrop.thumbDraw = RxBackdrop.bigDraw = null;
+            RxCollector.writeLog("Backdrop: WebGL context restored");
+            if (RxBackdrop.PRESETS[RxBackdrop.key]) RxBackdrop.show(RxBackdrop.key);
+        });
+    };
 
     static syncActivity = () => {
         clearInterval(RxBackdrop.tickTimer);
@@ -786,6 +841,10 @@ void main(){
         // WebGL-контексты НЕ создаются на старте при обычной обложке/картинке — экономим 150–400 мс запуска и GPU RAM
         RxBackdrop.canvas.width = Math.round(innerWidth * RxBackdrop.scale());
         RxBackdrop.canvas.height = Math.round(innerHeight * RxBackdrop.scale());
+        RxBackdrop.bindContextLoss();
+        for (const type of ["pointermove", "pointerdown", "wheel", "keydown"]) {
+            addEventListener(type, () => { RxBackdrop.lastInput = performance.now(); }, {passive: true, capture: true});
+        }
         addEventListener("resize", RxBackdrop.resize);
         document.addEventListener("visibilitychange", RxBackdrop.syncActivity);
         addEventListener("focus", RxBackdrop.tick);

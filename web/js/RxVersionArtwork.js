@@ -48,7 +48,7 @@ class RxVersionArtwork {
         let versionNumber = String(parsed.name || "");
         if (parsed.type === "pack" && typeof RxPacks !== "undefined") {
             try {
-                versionNumber = String(RxPacks.getModpackManifest(parsed.name)?.baseVersion?.number || versionNumber);
+                versionNumber = String(RxPacks.getPackInfo(parsed.name)?.baseVersion?.number || versionNumber);
             } catch (_) {}
         }
         const match = versionNumber.match(/^(1\.\d+)/);

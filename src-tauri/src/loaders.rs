@@ -9,7 +9,6 @@ use std::time::Duration;
 use serde_json::{json, Value};
 use sha1::Digest;
 use tauri::AppHandle;
-use tokio::io::{AsyncBufReadExt, BufReader};
 
 use crate::bridge::{ok, BridgeError, BridgeResult};
 use crate::game::Sink;
@@ -215,6 +214,34 @@ fn version_key(value: &str) -> Vec<u64> {
     value.split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).map(|s| s.parse().unwrap_or(0)).collect()
 }
 
+// NeoForge: 1.21.1 → 21.1.x, 1.21 → 21.0.x; с нумерацией по годам 26.1 → 26.1.0.x, 26.1.2 → 26.1.2.x
+pub(crate) fn neoforge_prefix(version: &str) -> String {
+    let parts: Vec<&str> = version.split('.').collect();
+    let part = |index: usize| parts.get(index).copied().unwrap_or("0");
+    if part(0) == "1" {
+        format!("{}.{}.", part(1), part(2))
+    } else {
+        format!("{}.{}.{}.", part(0), part(1), part(2))
+    }
+}
+
+// Профиль Fabric/Quilt переписывается при каждой удачной проверке, поэтому время файла — это время проверки.
+// Проверяли недавно и сам файл цел — перед запуском игры в сеть не ходим
+pub(crate) fn checked_recently(config: &Value, version: &str, root: &Path) -> bool {
+    const FRESH: Duration = Duration::from_secs(6 * 3600);
+    let Some(id) = config["version"]["custom"].as_str() else { return false };
+    let file = root.join("versions").join(id).join(format!("{id}.json"));
+    let fresh = std::fs::metadata(&file).ok()
+        .and_then(|meta| meta.modified().ok())
+        .and_then(|time| time.elapsed().ok())
+        .is_some_and(|age| age < FRESH);
+    // Испорченный профиль (обрыв питания, правка руками) нужно скачать заново, а не ждать шесть часов
+    fresh && std::fs::read(&file).ok()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
+        .is_some_and(|profile| profile["inheritsFrom"].as_str() == Some(version)
+            && profile["libraries"].as_array().is_some_and(|list| !list.is_empty()))
+}
+
 // Номер сборки Forge/NeoForge для версии игры
 async fn forge_artifact(loader: &str, version: &str) -> Result<String, BridgeError> {
     if loader == "forge" {
@@ -229,9 +256,7 @@ async fn forge_artifact(loader: &str, version: &str) -> Result<String, BridgeErr
         return xml_versions(&xml).into_iter().filter(|v| v.starts_with(&prefix)).max_by_key(|v| version_key(&v[prefix.len()..]))
             .ok_or_else(|| BridgeError::new(format!("Forge is not available for {version}")));
     }
-    // NeoForge: 1.21.1 → 21.1.x, 1.21 → 21.0.x
-    let parts: Vec<&str> = version.split('.').collect();
-    let prefix = format!("{}.{}.", parts.get(1).unwrap_or(&"0"), parts.get(2).unwrap_or(&"0"));
+    let prefix = neoforge_prefix(version);
     let xml = String::from_utf8_lossy(&get("https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml", 8 * 1024 * 1024).await?).to_string();
     let candidates: Vec<String> = xml_versions(&xml).into_iter().filter(|v| v.starts_with(&prefix)).collect();
     let stable: Vec<&String> = candidates.iter().filter(|v| !v.contains("beta") && !v.contains("alpha")).collect();
@@ -314,6 +339,12 @@ pub async fn generate_config(input: Value) -> BridgeResult {
     if loader_version.is_some() {
         if let Some(local) = local_config(kind, version, loader_version, &root) {
             crate::logs::write("info", &format!("Loader config {kind}-{version}-{}: installed, no network needed", loader_version.unwrap_or("")));
+            return ok(local);
+        }
+    }
+    if loader_version.is_none() && matches!(folder_type(kind), "fabric" | "quilt") {
+        if let Some(local) = local_config(kind, version, None, &root).filter(|config| checked_recently(config, version, &root)) {
+            crate::logs::write("info", &format!("Loader config {kind}-{version}: checked recently, no network needed"));
             return ok(local);
         }
     }
@@ -421,9 +452,9 @@ pub async fn install_forge(_app: &AppHandle, sink: Sink, root: &Path, installer:
     for stream in [child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)].into_iter().flatten() {
         let sink = sink.clone();
         readers.push(tauri::async_runtime::spawn(async move {
-            let mut lines = BufReader::new(stream).lines();
+            let mut lines = crate::lines::Lines::new(stream);
             let mut last = Vec::new();
-            while let Ok(Some(line)) = lines.next_line().await {
+            while let Some(line) = lines.next().await {
                 sink("debug", Value::String(format!("[Installer]: {line}")));
                 last.push(line);
                 if last.len() > 20 {

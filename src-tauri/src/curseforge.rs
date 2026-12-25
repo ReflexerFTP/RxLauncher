@@ -8,6 +8,12 @@ use crate::bridge::{ok, BridgeResult};
 
 const API: &str = "https://api.curseforge.com";
 
+// Один клиент на все запросы: соединение переиспользуется, а не устанавливается заново каждый раз
+fn client() -> &'static reqwest::Client {
+    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    CLIENT.get_or_init(reqwest::Client::new)
+}
+
 fn key_file(user_data: &Path) -> std::path::PathBuf {
     user_data.join("curseforge-api-key.bin")
 }
@@ -49,8 +55,7 @@ async fn request(key: &str, endpoint: &str, query: Option<&Value>, method: &str,
             }
         }
     }
-    let client = reqwest::Client::new();
-    let mut builder = if method == "POST" { client.post(url) } else { client.get(url) };
+    let mut builder = if method == "POST" { client().post(url) } else { client().get(url) };
     builder = builder.header("Accept", "application/json").header("x-api-key", key).header("User-Agent", crate::http::user_agent()).timeout(Duration::from_secs(20));
     if method == "POST" {
         builder = builder.header("Content-Type", "application/json").body(serde_json::to_vec(body.unwrap_or(&json!({}))).unwrap_or_default());

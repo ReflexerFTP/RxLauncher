@@ -43,20 +43,72 @@ function runtimeFiles(root) {
     walk(root);
     return files;
 }
-function writeRuntimeReceipt(root, release) {
-    const receipt = {schema: 1, release: release.release, major: Number(release.major), packageSha256: release.sha256, files: runtimeFiles(root)};
+// То же, что runtimeFiles, но окно не замирает: список файлов — одним обращением к ядру, хеши — по несколько сразу.
+// null — так проверить нельзя (не Tauri, ссылки внутри, слишком глубоко): нужна обычная проверка
+async function runtimeFilesAsync(root) {
+    const {rxList, hashFile} = fs.promises;
+    if (typeof rxList !== 'function' || typeof hashFile !== 'function') return null;
+    const LIMIT = 50000, DEPTH = 8;
+    const list = [];
+    const walk = async (dir, prefix) => {
+        const entries = await rxList(dir, {depth: DEPTH, limit: LIMIT + 1});
+        for (const entry of entries) {
+            const parts = [...prefix, ...entry.name.split(/[\\/]/)];
+            if (list.length > LIMIT) throw new Error('Too many Java runtime files');
+            list.push({parts, kind: entry.kind, size: entry.size});
+            if (entry.kind === 'dir' && parts.length - prefix.length === DEPTH) await walk(path.join(root, ...parts), parts);
+        }
+    };
+    await walk(root, []);
+    if (list.some(entry => entry.kind !== 'file' && entry.kind !== 'dir')) return null;
+    const files = list.filter(entry => entry.kind === 'file' && entry.parts.join('/') !== RECEIPT);
+    if (files.reduce((sum, entry) => sum + entry.size, 0) > 8 * 1024 ** 3) throw new Error('Java runtime is too large');
+    // Порядок как у runtimeFiles: папка за папкой, имена по возрастанию — квитанции должны совпадать
+    files.sort((a, b) => {
+        const at = a.parts.findIndex((part, index) => part !== b.parts[index]);
+        return at < 0 || b.parts[at] === undefined ? 1 : a.parts[at] < b.parts[at] ? -1 : 1;
+    });
+    const hashes = new Array(files.length);
+    let next = 0;
+    await Promise.all(Array.from({length: Math.min(6, files.length)}, async () => {
+        while (next < files.length) {
+            const index = next++;
+            hashes[index] = await hashFile(path.join(root, ...files[index].parts), 'sha256');
+        }
+    }));
+    const result = Object.create(null);
+    files.forEach((entry, index) => { result[entry.parts.join('/')] = {size: entry.size, sha256: hashes[index]}; });
+    return result;
+}
+function writeRuntimeReceipt(root, release, files = null) {
+    const receipt = {schema: 1, release: release.release, major: Number(release.major), packageSha256: release.sha256, files: files || runtimeFiles(root)};
     if (!/^[a-f0-9]{64}$/i.test(receipt.packageSha256) || !Object.keys(receipt.files).length) throw new Error('Missing verified Java files');
     fs.writeFileSync(path.join(root, RECEIPT), JSON.stringify(receipt));
 }
-function validateRuntime(root, major, expectedRelease = null) {
+// Квитанция подходящей Java или null (сами файлы здесь не проверяются)
+function readReceipt(root, major, expectedRelease = null) {
     try {
-        if (fs.lstatSync(root).isSymbolicLink()) return false;
+        if (fs.lstatSync(root).isSymbolicLink()) return null;
         const file = path.join(root, RECEIPT), stat = fs.lstatSync(file);
-        if (!stat.isFile() || stat.size > 12 * 1024 ** 2) return false;
+        if (!stat.isFile() || stat.size > 12 * 1024 ** 2) return null;
         const receipt = JSON.parse(fs.readFileSync(file, 'utf8'));
         if (receipt.schema !== 1 || receipt.major !== Number(major) || typeof receipt.release !== 'string'
-            || (expectedRelease && receipt.release !== expectedRelease) || !/^[a-f0-9]{64}$/i.test(receipt.packageSha256)) return false;
-        const actual = runtimeFiles(root);
+            || (expectedRelease && receipt.release !== expectedRelease) || !/^[a-f0-9]{64}$/i.test(receipt.packageSha256)) return null;
+        return receipt;
+    } catch (_) { return null; }
+}
+function validateRuntime(root, major, expectedRelease = null) {
+    try {
+        const receipt = readReceipt(root, major, expectedRelease);
+        return Boolean(receipt) && JSON.stringify(runtimeFiles(root)) === JSON.stringify(receipt.files);
+    } catch (_) { return false; }
+}
+async function validateRuntimeAsync(root, major, expectedRelease = null) {
+    try {
+        const receipt = readReceipt(root, major, expectedRelease);
+        if (!receipt) return false;
+        const actual = await runtimeFilesAsync(root);
+        if (!actual) return validateRuntime(root, major, expectedRelease);
         return JSON.stringify(actual) === JSON.stringify(receipt.files);
     } catch (_) { return false; }
 }
@@ -95,4 +147,5 @@ async function resolveJavaRelease(info, getJson) {
     }
     return {...info, major, release: row.release_name, url: url.href, sha256: pkg.checksum.toLowerCase(), size: pkg.size};
 }
-module.exports = {AUTHLIB, RECEIPT, runtimeFiles, writeRuntimeReceipt, validateRuntime, adoptLegacyRuntime, resolveJavaRelease};
+module.exports = {AUTHLIB, RECEIPT, runtimeFiles, runtimeFilesAsync, readReceipt, writeRuntimeReceipt, validateRuntime, validateRuntimeAsync,
+    adoptLegacyRuntime, resolveJavaRelease};

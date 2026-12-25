@@ -42,6 +42,7 @@ const context = vm.createContext({
         parseVersionID: id => ({type: id.split("-")[0], name: id.split("-").slice(1).join("-")})
     },
     RxUtils: {getGameRoot: () => tempRoot},
+    fsPromises: fs.promises,
     RxCollector: {writeLog: () => {}},
     RxToasts: {create: () => {}},
     ipcRenderer: {invoke: async () => false},

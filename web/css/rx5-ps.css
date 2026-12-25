@@ -567,6 +567,24 @@ html body .p5-bpick .block-pick-grid { flex: 1; max-height: none !important; dis
 html body .p5-bpick .block-pick { border-radius: 20px !important; background-size: 74% !important; background-color: rgba(255, 255, 255, .05) !important; box-shadow: none !important; }
 html body .p5-bpick .block-pick:hover { transform: scale(1.06); background-color: rgba(255, 255, 255, .1) !important; }
 html body .p5-bpick .block-pick.on { background-color: rgba(255, 255, 255, .16) !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85) !important; }
+/* Разделы окна выбора: блоки версий с подписью, затем остальные */
+html body .p5-bpick .block-pick-grid h3 { grid-column: 1 / -1; margin: 14px 0 0; color: #fff; font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+html body .p5-bpick .block-pick-grid h3:first-child { margin-top: 0; }
+html body .p5-bpick .block-pick.ver { position: relative; background-position: center 26% !important; background-size: 66% !important; }
+html body .p5-bpick .block-pick.ver > span { position: absolute; left: 0; right: 0; bottom: 9px; color: rgba(255, 255, 255, .68) !important; font-size: 13px; font-weight: 600; line-height: 1; text-align: center; pointer-events: none; }
+html body .p5-bpick .block-pick.ver.on > span, html body .p5-bpick .block-pick.ver:hover > span { color: #fff !important; }
+.block-pick-empty { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 260px; color: var(--fg2); text-align: center; }
+.block-pick-empty .material-symbols-outlined { font-size: 44px; }
+.block-pick-empty p { max-width: 380px; margin: 0; font-size: 15px; }
+/* Блоки на главной видны и на ярком фоне: тёмная подложка вместо сильной прозрачности */
+html body .rx5-tw:not(.on) .rx5-tile.block { opacity: .9; }
+html body .rx5-tw:not(.on):hover .rx5-tile.block { opacity: 1; }
+html body.rx5-bg-art .rx5-row .rx5-tile.block, html body.rx5-bg-image .rx5-row .rx5-tile.block { background-color: rgba(14, 14, 18, .5) !important; }
+/* Значок загрузчика в углу блока: в списке версий и на плитке главной */
+html body #modal-versions .vp-ico { position: relative; flex: none; display: block; width: 46px; height: 46px; }
+html body #modal-versions .versions-list .item .vp-ico .icon { width: 46px !important; height: 46px !important; border-radius: 0 !important; image-rendering: auto !important; }
+html body #modal-versions .vp-ico .vp-loader { position: absolute; right: -5px; bottom: -3px; width: 19px !important; height: 19px !important; padding: 2px; border-radius: 6px; background: #17171b; object-fit: contain; }
+.rx5-tile .rx5-tload { position: absolute; right: 8%; bottom: 8%; width: 25%; height: 25%; padding: 3px; border-radius: 8px; background: rgba(14, 14, 18, .82); object-fit: contain; pointer-events: none; }
 /* Окно создания выходит за рамку раздела (вверх, на место шапки) */
 html body #modal-instances:has([data-instance-dialog]:not([hidden])) { overflow: visible !important; }
 
@@ -1227,7 +1245,8 @@ html body #modal-instances .worlds-toolbar > .rx-select { background: rgba(255, 
 html body #modal-instances .worlds-toolbar [class*="search"]:not(input) { flex: 1 1 auto !important; min-width: 200px; }
 html body #modal-instances .worlds-toolbar > .rx-select { height: 44px !important; display: inline-flex !important; align-items: center; }
 /* Ряд сборок тянется: плитки подвешены сверху и качаются от рывка, затем пружинят обратно */
-html body .rx5-row-wrap { cursor: grab; touch-action: pan-y; }
+/* Размер ряда от плиток не зависит: их рост и сдвиг не заставляют пересчитывать остальную страницу */
+html body .rx5-row-wrap { cursor: grab; touch-action: pan-y; contain: strict; }
 html body .rx5-row-wrap.dragging { cursor: grabbing; }
 html body .rx5-row-wrap.dragging * { user-select: none; }
 html body .rx5-row .rx5-tw, html body .rx5-row > .rx5-tile.add { transform-origin: 50% -30%; transform: rotate(var(--lean, 0deg)); transition: transform .75s cubic-bezier(.34, 1.7, .5, 1); }

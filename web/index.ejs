@@ -187,6 +187,9 @@
         RxUtils.createMissingDirectories(DOT_MC_PATH);
         global.GAME_DATA = RxConfig.read("gameDirectory", DOT_MC_PATH);
 
+        // Сборки и установленные версии читаются с диска параллельно, пока готовится остальное
+        const warmup = Promise.all([RxPacks.warmup(), RxCustomVersions.warmup()]).catch(() => {});
+
         // Начинаем запуск
         RxOptimizer.init();
         RxPlayStats.getAllStats();
@@ -214,6 +217,7 @@
         RxThemes.changeWallpaper(RxConfig.read("currentWallpaper", RxThemes.DEFAULT_WALLPAPER)) || RxThemes.changeWallpaper(RxThemes.DEFAULT_WALLPAPER);
         RxThemes.applyWallpaperAppearance();
         await RxBranding.init();
+        await warmup;
         RxCollector.writeLog("Theme initialized");
 
         // Инициализация менеджера Java
@@ -303,7 +307,7 @@
         RxMicrosoft.init();
 
         // Список языков для настроек и очистка старого кэша — после первого кадра, не тормозим запуск
-        setTimeout(() => RxTranslator.loadLanguagesList(), 0);
+        setTimeout(() => RxTranslator.loadLanguagesList(), 300);
         setTimeout(() => RxAssetsParsers.clearAssetsCache(), 4000);
 
         // Первый запуск 5.0: знакомство (hello → аккаунт → фон → ник → оптимизация → тур), соглашение — в конце.

@@ -247,6 +247,7 @@ const promises = {
         await call("cp", {from: toPath(from), to: toPath(to), recursive: Boolean(options.recursive), force: options.force !== false, errorOnExist: Boolean(options.errorOnExist)});
     },
     async realpath(path) { return (await call("realpath", {path: toPath(path)})).value; },
+    async hashFile(path, algorithm = "sha256") { return (await call("hashFile", {path: toPath(path), algorithm})).value; },
     async mkdtemp(prefix) { return (await call("mkdtemp", {prefix: toPath(prefix)})).value; },
     async open(path, flags = "r") { return new FileHandle((await call("open", {path: toPath(path), flags: String(flags)})).value); },
     async truncate(path, length = 0) { await call("truncate", {path: toPath(path), length}); },
@@ -322,6 +323,8 @@ class ReadStream extends EventEmitter {
         this.on("data", chunk => { queue.push(chunk); wake && wake(); });
         this.on("end", () => { done = true; wake && wake(); });
         this.on("error", error => { failure = error; wake && wake(); });
+        // destroy() закрывает поток без события end — цикл for await не должен ждать вечно
+        this.on("close", () => { done = true; wake && wake(); });
         while (true) {
             if (failure) throw failure;
             if (queue.length) { yield queue.shift(); continue; }
@@ -344,10 +347,11 @@ class WriteStream extends EventEmitter {
             this._handle = handle;
             this.emit("open", handle.fd);
             this.emit("ready");
-        }, error => { this.emit("error", error); });
+        }, error => { this._failed = error; this.emit("error", error); });
     }
     _writeAsync(chunk) {
         this._chain = this._chain.then(async () => {
+            if (this._failed) throw this._failed;
             if (!this._handle) return;
             const bytes = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
             await this._handle.write(bytes);
@@ -355,21 +359,37 @@ class WriteStream extends EventEmitter {
         });
         return this._chain;
     }
+    // Ошибка записи: файл закрывается (иначе остаётся занятым до выхода из лаунчера), «finish» уже не будет
+    _fail(error) {
+        const first = !this._failed;
+        this._failed = this._failed || error;
+        if (this._handle) {
+            this._handle.close().catch(() => {});
+            this._handle = null;
+        }
+        if (first) this.emit("error", error);
+    }
     write(chunk, encoding, callback) {
         if (typeof encoding === "function") callback = encoding;
         this._writeAsync(typeof chunk === "string" ? Buffer.from(chunk, typeof encoding === "string" ? encoding : "utf8") : chunk)
-            .then(() => callback && callback(), error => { callback && callback(error); this.emit("error", error); });
+            .then(() => callback && callback(), error => { callback && callback(error); this._fail(error); });
         return true;
     }
     end(chunk, encoding, callback) {
         if (typeof chunk === "function") { callback = chunk; chunk = null; }
         if (chunk) this.write(chunk, encoding);
         this._chain = this._chain.then(async () => {
+            if (this._failed) throw this._failed;
             if (this._handle) await this._handle.close();
+            this._handle = null;
             this.emit("finish");
             this.emit("close");
             callback && callback();
-        }, error => this.emit("error", error));
+        }).catch(error => {
+            this._fail(error);
+            this.emit("close");
+            callback && callback(error);
+        });
         return this;
     }
     destroy(error) {

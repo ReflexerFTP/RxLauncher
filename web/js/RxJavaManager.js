@@ -6,7 +6,7 @@ class RxJavaManager {
         const integrity = require('../runtimeSecurity');
         // Нужная Java уже установлена и цела (сверена по квитанции) — ею и пользуемся.
         // Раньше лаунчер при каждом запуске спрашивал Adoptium и качал всю Java (~190 МБ) заново из-за новой патч-сборки
-        if (RxJavaManager.isInstalled(version)) return true;
+        if (await RxJavaManager.check(version)) return true;
         let info = RxJavaManager.getByVersion(version);
         if (!info) throw new Error('Unsupported Java platform');
         info = await integrity.resolveJavaRelease(info, RxHttp.json);
@@ -30,10 +30,12 @@ class RxJavaManager {
         try {
             await RxUtils.unpackArchive(info.downloadPath, staging);
             if (!RxJavaManager.findJava(staging)) throw new Error("Java executable is missing from the archive");
-            integrity.writeRuntimeReceipt(staging, info);
+            integrity.writeRuntimeReceipt(staging, info, await integrity.runtimeFilesAsync(staging));
             if (fs.existsSync(destination)) fs.renameSync(destination, previous);
             fs.renameSync(staging, destination);
             installed = true;
+            // Файлы только что сверены при записи квитанции — перед запуском второй раз не пересчитываем
+            RxJavaManager.remember(destination);
         } catch (error) {
             if (fs.existsSync(previous) && !fs.existsSync(destination)) {
                 try { fs.renameSync(previous, destination); }
@@ -45,7 +47,8 @@ class RxJavaManager {
             if (installed) await fsPromises.rm(previous, {recursive: true, force: true}).catch(() => {});
         }
         // Удаляем temp файлы
-        fs.unlinkSync(info.downloadPath);
+        // Java уже на месте: если архив держит антивирус, это не повод срывать запуск
+        try { fs.unlinkSync(info.downloadPath); } catch (_) {}
         if (restoreStartMode) {
             RxFlyout.setUIStartMode(false);
             RxFlyout.changeMode("idle");
@@ -68,11 +71,16 @@ class RxJavaManager {
         } catch (_) {}
     };
 
-    // Получить локально установленные версии Java
+    // Скачанные версии Java — для диагностики и отчётов. Каждый файл здесь не сверяем (это сотни мегабайт на версию,
+    // окно замирало на секунды): полная проверка идёт перед запуском игры
     static getLocal = () => {
-        let rdResult = fs.existsSync(javaInstallationDirectory) ? fs.readdirSync(javaInstallationDirectory) : [];
-        rdResult = rdResult.filter(entry => /^\d+$/.test(entry) && RxJavaManager.isInstalled(entry));
-        return rdResult;
+        const list = fs.existsSync(javaInstallationDirectory) ? fs.readdirSync(javaInstallationDirectory) : [];
+        const {readReceipt} = require('../runtimeSecurity');
+        return list.filter(entry => {
+            if (!/^\d+$/.test(entry)) return false;
+            const dir = path.join(javaInstallationDirectory, entry);
+            return Boolean(readReceipt(dir, entry) && RxJavaManager.findJava(dir));
+        });
     }
 
     // Проверить, скачана ли требуемая версия Java
@@ -143,20 +151,45 @@ class RxJavaManager {
         try { const stat = fs.statSync(file); return `${stat.size}:${stat.mtimeMs}`; } catch (_) { return ""; }
     };
 
-    static getPath = (javaVersion) => {
-        if (!/^\d+$/.test(String(javaVersion))) return false;
-        const dir = path.join(javaInstallationDirectory, String(javaVersion));
+    static dirOf = (javaVersion) => /^\d+$/.test(String(javaVersion)) ? path.join(javaInstallationDirectory, String(javaVersion)) : "";
+
+    // Запомнить каталог как проверенный; возвращает путь к java
+    static remember = (dir) => {
+        dir = path.join(dir, ".");
+        const exe = RxJavaManager.findJava(dir);
+        if (exe) RxJavaManager.verified.set(dir, {at: Date.now(), stamp: RxJavaManager.stamp(exe)});
+        return exe;
+    };
+
+    // Недавно проверенная Java, у которой java.exe не менялся
+    static fresh = (dir) => {
         const cached = RxJavaManager.verified.get(dir);
         if (cached && Date.now() - cached.at < 5 * 60e3) {
-            const exe = this.findJava(dir);
+            const exe = RxJavaManager.findJava(dir);
             if (exe && RxJavaManager.stamp(exe) === cached.stamp) return exe;
         }
         RxJavaManager.verified.delete(dir);
+        return false;
+    };
+
+    static getPath = (javaVersion) => {
+        const dir = RxJavaManager.dirOf(javaVersion);
+        if (!dir) return false;
+        const exe = RxJavaManager.fresh(dir);
+        if (exe) return exe;
         if (!require('../runtimeSecurity').validateRuntime(dir, javaVersion)) return false;
-        const exe = this.findJava(dir);
-        if (exe) RxJavaManager.verified.set(dir, {at: Date.now(), stamp: RxJavaManager.stamp(exe)});
-        return exe;
+        return RxJavaManager.remember(dir);
     }
+
+    // Полная проверка в фоне; после неё getPath отвечает сразу
+    static check = async (javaVersion) => {
+        const dir = RxJavaManager.dirOf(javaVersion);
+        if (!dir) return false;
+        const exe = RxJavaManager.fresh(dir);
+        if (exe) return exe;
+        if (!await require('../runtimeSecurity').validateRuntimeAsync(dir, javaVersion)) return false;
+        return RxJavaManager.remember(dir);
+    };
 
     static findJava = (javaDirPath) => {
         let javaSearchPath1 = path.join(javaDirPath, "bin", "java");
@@ -189,11 +222,8 @@ class RxJavaManager {
     static gameVersionToJavaVersion = async (version) => {
         let manifest = await RxVersionsManager.getVersionManifest(version);
         if (manifest !== false) {
-            if ((manifest.id.split(".")[1] <= 6 || manifest.id.match(/-rd/gim)) && typeof manifest.javaVersion === "undefined") {
-                return "8";
-            } else {
-                return manifest.javaVersion.majorVersion.toString();
-            }
+            // У старых и сторонних версий поле javaVersion бывает пустым — им подходит Java 8
+            return String(manifest.javaVersion?.majorVersion || 8);
         } else {
             return false;
         }

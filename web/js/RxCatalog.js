@@ -16,6 +16,10 @@ class RxCatalog {
     static state = {type: "modpack", query: "", sort: "relevance", category: "", game: "", offset: 0, total: 0, generation: 0, loading: false, failed: false};
     static hits = new Map();
     static installed = new Set();
+    static installedDir = "";
+    static installedGeneration = 0;
+    static justInstalled = new Set(); // поставленное, пока сверялся список установленного
+    static shown = new Map(); // projectId → был ли установлен, когда рисовалась карточка
     static busy = new Set();
     static hashCache = new Map(); // путь файла → {stamp, projectId}
     static searchCache = new Map(); // queryString → {at, result}
@@ -118,16 +122,26 @@ class RxCatalog {
             offset: String(state.offset)
         });
         try {
-            const [result] = await Promise.all([RxCatalog.cachedSearch(query.toString()), RxCatalog.loadInstalled(state.type)]);
+            // Сборки сверяются мгновенно, а моды и паки — по хешам файлов: их ждать не нужно, кнопки обновятся сами
+            const installedReady = Promise.resolve(RxCatalog.loadInstalled(state.type)).catch(() => {});
+            const [result] = await Promise.all([RxCatalog.cachedSearch(query.toString()), state.type === "modpack" ? installedReady : null]);
             if (generation !== state.generation) return;
             const hits = result.hits || [];
             state.offset += hits.length;
             state.total = hits.length ? result.total_hits || 0 : state.offset;
-            hits.forEach(hit => RxCatalog.hits.set(hit.project_id, hit));
+            if (!append) RxCatalog.shown.clear();
+            hits.forEach(hit => {
+                RxCatalog.hits.set(hit.project_id, hit);
+                RxCatalog.shown.set(hit.project_id, RxCatalog.installed.has(hit.project_id));
+            });
             if (!append) await RxCatalog.prependRecommended(generation);
             if (generation !== state.generation) return;
             const shownAbove = new Set(state.type === "modpack" && !state.query && !state.category ? RxCatalog.recommendedCache.hits.map(hit => hit.project_id) : []);
             $modal.find("[data-catalog-list]").append(hits.filter(hit => !shownAbove.has(hit.project_id)).map(RxCatalog.cardHtml).join(""));
+            installedReady.then(() => {
+                if (generation !== state.generation) return;
+                for (const [projectId, was] of [...RxCatalog.shown]) if (RxCatalog.installed.has(projectId) !== was) RxCatalog.refreshCard(projectId);
+            });
             if (!append) $modal.find("[data-catalog-scroll]").scrollTop(0);
             if (state.total === 0) RxCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
             else RxCatalog.setStatus(null);
@@ -191,7 +205,14 @@ class RxCatalog {
 
     // ---------- что уже установлено ----------
     static loadInstalled = async (type) => {
-        const installed = new Set();
+        const installed = new Set(), generation = ++RxCatalog.installedGeneration;
+        const dir = type === "modpack" ? type : RxCatalog.installDir(type);
+        RxCatalog.justInstalled.clear();
+        // Другая версия или раздел: отметки «Установлено» от прошлых не показываем
+        if (RxCatalog.installedDir !== dir) {
+            RxCatalog.installedDir = dir;
+            RxCatalog.installed = new Set();
+        }
         try {
             if (type === "modpack") {
                 RxInstancesUI.list().forEach(instance => {
@@ -205,7 +226,8 @@ class RxCatalog {
         } catch (error) {
             RxCollector.writeLog(`Catalog: Could not read installed content [type=${type}] [error=${error}]`);
         }
-        RxCatalog.installed = installed;
+        RxCatalog.justInstalled.forEach(projectId => installed.add(projectId));
+        if (generation === RxCatalog.installedGeneration) RxCatalog.installed = installed;
         return installed;
     };
 
@@ -213,14 +235,14 @@ class RxCatalog {
     static projectsInDir = async (dir) => {
         let files = [];
         try {
-            files = fs.readdirSync(dir).filter(name => /\.(zip|jar)$/i.test(name)).map(name => path.join(dir, name));
+            files = (await fsPromises.rxList(dir)).filter(item => item.kind !== "dir" && /\.(zip|jar)$/i.test(item.name))
+                .map(item => ({file: path.join(dir, item.name), stamp: `${item.size}:${item.mtimeMs}`}));
         } catch (_) {
             return [];
         }
         const unknown = {};
         const result = [];
-        for (const file of files) {
-            const stamp = (() => { try { return fs.statSync(file).mtimeMs; } catch (_) { return 0; } })();
+        for (const {file, stamp} of files) {
             const cached = RxCatalog.hashCache.get(file);
             if (cached && cached.stamp === stamp) {
                 if (cached.projectId) result.push(cached.projectId);
@@ -258,6 +280,7 @@ class RxCatalog {
         if (RxCatalog.installed.has(projectId) && RxCatalog.state.type !== "modpack") {
             return `<button class="transparent mc-installed" disabled><span class="material-symbols-outlined">check</span><span>${esc(MESSAGES.mods.catalogInstalled)}</span></button>`;
         }
+        RxCatalog.shown.set(projectId, RxCatalog.installed.has(projectId));
         const label = RxCatalog.installed.has(projectId) ? RxCatalog.t("installAgain") : MESSAGES.mods.catalogInstall;
         return `<button data-catalog-install="${esc(projectId)}"><span class="material-symbols-outlined">download</span><span>${esc(label)}</span></button>`;
     };
@@ -385,6 +408,8 @@ class RxCatalog {
     static install = async (projectId, versionId = "") => {
         const type = RxCatalog.state.type;
         const target = RxCatalog.target();
+        // Куда ставим, запоминаем сразу: пока идут запросы, можно выбрать другую версию или раздел
+        const context = RxCatalog.context(), dir = RxCatalog.installDir(type);
         if (RxCatalog.busy.has(projectId)) return false;
         const hit = RxCatalog.hits.get(projectId) || RxCatalog.details?.project && {title: RxCatalog.details.project.title, icon_url: RxCatalog.details.project.icon_url} || {};
         RxCatalog.busy.add(projectId);
@@ -396,10 +421,13 @@ class RxCatalog {
             if (!version) throw new Error("noVersion");
             let installed;
             if (type === "modpack") installed = await RxCatalog.installModpack(projectId, version, hit);
-            else if (type === "mod") installed = await RxCatalog.installMod(projectId, version, target);
-            else if (type === "datapack") installed = await RxCatalog.installDatapack(version);
-            else installed = await RxCatalog.installFile(version, RxCatalog.installDir(type));
-            if (installed && type !== "datapack") RxCatalog.installed.add(projectId);
+            else if (type === "mod") installed = await RxCatalog.installMod(projectId, version, target, context);
+            else if (type === "datapack") installed = await RxCatalog.installDatapack(version, context);
+            else installed = await RxCatalog.installFile(version, dir, type);
+            if (installed && type !== "datapack" && (type === "modpack" ? type : dir) === RxCatalog.installedDir) {
+                RxCatalog.installed.add(projectId);
+                RxCatalog.justInstalled.add(projectId);
+            }
             return installed;
         } catch (error) {
             RxCollector.writeLog(`Catalog: Install failed [type=${type}] [project=${projectId}] [error=${error?.stack || error}]`);
@@ -421,39 +449,59 @@ class RxCatalog {
     };
 
     // Мод нужной версии вместе с обязательными зависимостями
-    static installMod = async (projectId, version, target) => {
-        const context = RxCatalog.context();
+    static installMod = async (projectId, version, target, context = RxCatalog.context()) => {
         RxModsManager.ensureDirectory(context.modsPath);
-        await RxModrinthCatalog.loadInstalled();
+        const present = await RxModrinthCatalog.loadInstalled();
+        if (RxCatalog.context()?.modsPath !== context.modsPath) return false;
+        const file = RxCatalog.primaryFile(version);
+        const previous = present.get(projectId);
         const files = [];
         const visited = new Set([projectId]);
         for (const dependency of (version.dependencies || []).filter(dep => dep.dependency_type === "required")) {
             const depProject = dependency.project_id || (dependency.version_id
                 ? (await RxCatalog.call("GET", `/version/${encodeURIComponent(dependency.version_id)}`)).project_id : null);
-            if (depProject) files.push(...await RxModrinthCatalog.installProject(depProject, target, context.modsPath, visited));
+            if (depProject) files.push(...await RxModrinthCatalog.installProject(depProject, target, context.modsPath, visited, {installed: present}));
         }
-        const file = RxCatalog.primaryFile(version);
-        files.push(await RxModrinthCatalog.download(file, context.modsPath));
-        RxModrinthCatalog.installed.set(projectId, {file: path.join(context.modsPath, file.filename), versionId: version.id, sha1: file.hashes?.sha1});
+        // Другая версия уже стоящего мода заменяет прежнюю: с двумя сразу игра не запустится. Старый файл остаётся в снимке для отката
+        const place = async () => {
+            const newFile = path.join(context.modsPath, path.basename(String(file.filename || ""))), existed = fs.existsSync(newFile);
+            files.push(await RxModrinthCatalog.download(file, context.modsPath));
+            if (!previous?.file || previous.file.toLowerCase() === newFile.toLowerCase() || !fs.existsSync(previous.file)) return;
+            const snap = RxSnapshots.begin(context.gameRoot, {kind: "mods", label: version.name || version.version_number || "", packId: context.packId});
+            try {
+                if (!existed) RxSnapshots.added(snap, newFile);
+                RxSnapshots.moveOut(snap, previous.file);
+                RxModrinthCatalog.replaceInManifest(context.packId, path.basename(previous.file), path.basename(newFile), file);
+                RxSnapshots.commit(snap);
+            } catch (error) {
+                // Старый файл занят (идёт игра) — новый не оставляем: два файла одного мода ломают запуск
+                if (!snap.removed.length) {
+                    RxSnapshots.discard(snap);
+                    if (!existed) await fsPromises.unlink(newFile).catch(() => {});
+                }
+                throw error;
+            }
+        };
+        await (context.packId ? RxPacks.withPackFiles(context.packId, place) : place());
+        present.set(projectId, {file: path.join(context.modsPath, file.filename), versionId: version.id, sha1: file.hashes?.sha1, projectId});
         RxModrinthCatalog.installedKey = "";
         const [main, ...deps] = files.reverse();
         RxToasts.create(MESSAGES.mods.catalogDone, "download_done", deps.length ? `${main} + ${MESSAGES.mods.catalogDeps.replace("{0}", deps.length)}` : main, "success");
         return true;
     };
 
-    static installFile = async (version, dir) => {
+    static installFile = async (version, dir, type = RxCatalog.state.type) => {
         if (!dir) throw new Error("No install directory");
         const file = RxCatalog.primaryFile(version);
         const name = RxCatalog.safeFileName(file, /\.zip$/i);
         await RxHttp.download(file.url, path.join(dir, name), {hashes: file.hashes});
-        RxToasts.create(RxCatalog.t(`installed_${RxCatalog.state.type}`), "download_done", name, "success");
+        RxToasts.create(RxCatalog.t(`installed_${type}`), "download_done", name, "success");
         RxCollector.writeLog(`Catalog: Installed ${name} into ${dir}`);
         return true;
     };
 
     // Датапак кладётся в папку datapacks выбранного мира
-    static installDatapack = async (version) => {
-        const context = RxCatalog.context();
+    static installDatapack = async (version, context = RxCatalog.context()) => {
         const savesDir = path.join(context.gameRoot, "saves");
         const worlds = (await RxWorldsManager.savesFromDirectory(savesDir)) || [];
         if (!worlds.length) {
@@ -671,18 +719,19 @@ class RxCatalog {
         if (!RxCatalog.TYPES[type]) return;
         RxCatalog.state.type = type;
         RxCatalog.state.category = "";
-        RxConfig.write("catalogType", type);
+        RxConfig.writeDeferred("catalogType", type);
         RxCatalog.closeDetails();
         RxCatalog.search();
     };
 
     static loadGameVersions = async () => {
         if (RxCatalog.gameVersions) return;
+        RxCatalog.gameVersions = []; // запрос уже идёт — второй не нужен
         try {
             const tags = await RxCatalog.call("GET", "/tag/game_version");
             RxCatalog.gameVersions = tags.filter(tag => tag.version_type === "release").map(tag => tag.version).slice(0, 40);
         } catch (_) {
-            RxCatalog.gameVersions = [];
+            RxCatalog.gameVersions = null; // не вышло — попробуем при следующем открытии
             return;
         }
         RxCatalog.$modal().find("[data-catalog-game]").append(RxCatalog.gameVersions.map(version => `<option value="${RxCatalog.escape(version)}">${RxCatalog.escape(version)}</option>`).join(""));

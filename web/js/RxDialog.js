@@ -72,10 +72,16 @@ class RxDialog {
                 event.stopPropagation();
                 finish(null);
             } else if (event.key === "Enter" && !event.shiftKey && !$(event.target).is("textarea")) {
-                const primary = (options.buttons || []).find(button => button.primary);
+                const button = $(event.target).closest("[data-dialog-button], [data-choice]")[0];
+                // Зажатый Enter, которым открыли диалог, не должен сразу же его подтвердить
+                if (event.repeat) return event.preventDefault();
+                // Выбрана конкретная кнопка (например, «Отмена») — Enter нажимает её, а не главную
+                if (button && $root[0].contains(button)) return;
+                const primary = (options.buttons || []).find(item => item.primary);
                 if (primary && !choices) {
                     event.preventDefault();
-                    finish(primary.id);
+                    const $primary = $root.find("[data-dialog-button]").filter(function () { return this.dataset.dialogButton === String(primary.id); });
+                    if (!$primary.prop("disabled")) finish(primary.id);
                 }
             }
         };

@@ -294,7 +294,7 @@ Rx5Pages.About = class {
 Rx5Pages.Worlds = class {
     static render = async (reload = true) => {
         const $modal = $("#modal-instances");
-        if (reload) await RxWorldsUI.load();
+        if (reload && !await RxWorldsUI.load()) return;
         const esc = Rx5.esc;
         const locations = [...new Map(RxWorldsUI.worlds.map(world => [world.savesDir, world.location])).entries()];
         if (RxWorldsUI.filter.location && !locations.some(([dir]) => dir === RxWorldsUI.filter.location)) RxWorldsUI.filter.location = "";
@@ -307,7 +307,8 @@ Rx5Pages.Worlds = class {
         $modal.find("[data-worlds-empty]").prop("hidden", worlds.length > 0);
         const fallback = RxBlockIcons.url("grass_block") || "assets/icon.png";
         $modal.find("[data-worlds-list]").addClass("p5-wlist").html(worlds.map((world, index) => {
-            const hasIcon = Boolean(world.icon) && fs.existsSync(world.icon);
+            // Снимок уже найден при чтении мира; assets/world.webp — его замена
+            const hasIcon = Boolean(world.icon) && world.icon !== "assets/world.webp";
             const last = world.backups[0];
             const busy = RxWorldsUI.busy.has(world.path);
             return `<article class="world-row p5-wrow" data-world="${esc(world.path)}" style="animation-delay:${Math.min(index, 12) * 40}ms">
@@ -459,9 +460,13 @@ Rx5Pages.Catalog = class {
                 <span class="p5-fmeta"><span class="material-symbols-outlined">download</span>${RxCatalog.compact(hit.downloads)}</span></div></div>
             <div class="p5-fdots">${items.map((_, i) => `<i class="${i === index ? "on" : ""}" data-p5-slide="${i}"></i>`).join("")}</div>
         </div>`;
-        if (!animate) return $feat.html(html);
+        // Тот же слайд не перерисовываем: картинка мигала при каждом поиске
+        if (!animate) {
+            if ($feat.data("slide") !== html || !$feat.children().length) $feat.data("slide", html).html(html);
+            return;
+        }
         $feat.children().addClass("out");
-        Rx5Pages.Catalog.swapTimer = setTimeout(() => $feat.html(html), 300);
+        Rx5Pages.Catalog.swapTimer = setTimeout(() => $feat.data("slide", html).html(html), 300);
     };
 
     static cardHtml = (hit) => {
@@ -530,8 +535,13 @@ Rx5Pages.CreatePack = class {
         $dialog.append($picker);
 
         $dialog.on("click", "[data-p5-cpic]", () => {
-            if (!RxBlockIcons.ready) return RxInstancesUI.changeIcon();
+            // Блоков ещё нет — пробуем получить их снова, окно само обновится, когда они появятся
+            if (!RxBlockIcons.ready && !RxBlockIcons.loading) {
+                RxBlockIcons.init().then(ready => { if (!ready) RxBlockIcons.renderPicker(RxBlockIcons.pending); });
+                RxBlockIcons.renderPicker(RxBlockIcons.pending);
+            }
             $picker.prop("hidden", false);
+            $picker.find(".block-pick.on")[0]?.scrollIntoView({block: "nearest"});
             Rx5.sfx.open();
         });
         $dialog.on("click", "[data-p5-bdone]", () => $picker.prop("hidden", true));
@@ -895,8 +905,17 @@ Rx5Pages.LyricsFont = class {
         let fonts = [];
         try { fonts = await RxUI.getFontsAvailable(); } catch (_) {}
         const inTop = new Set(top.map(font => font.family));
-        Rx5Pages.LyricsFont.all = [...new Set(fonts)].filter(family => family && !inTop.has(family) && !Rx5Pages.LyricsFont.SKIP.test(family) && Rx5Pages.LyricsFont.supports(family))
-            .sort((a, b) => a.localeCompare(b));
+        // Шрифтов бывает несколько сотен: проверяем порциями, чтобы окно не замирало
+        const candidates = [...new Set(fonts)].filter(family => family && !inTop.has(family) && !Rx5Pages.LyricsFont.SKIP.test(family));
+        const usable = [];
+        let started = performance.now();
+        for (const family of candidates) {
+            if (Rx5Pages.LyricsFont.supports(family)) usable.push(family);
+            if (performance.now() - started < 10) continue;
+            await new Promise(resolve => setTimeout(resolve));
+            started = performance.now();
+        }
+        Rx5Pages.LyricsFont.all = usable.sort((a, b) => a.localeCompare(b));
         Rx5Pages.LyricsFont.renderAll();
     };
 

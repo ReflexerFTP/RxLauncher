@@ -76,12 +76,14 @@ class RxConsoleUI {
     static domLimit = () => RxConsoleUI.isLive() ? RxConsoleUI.LIVE_LINES : RxConsoleUI.maxLines;
 
     static push = raw => {
+        // Консоль закрыта — при открытии она сама перечитает лог целиком: не разбираем тысячи строк в секунду, пока грузится игра
+        if (RxConsoleUI.initialized && !RxModals.isModalShown("console")) return true;
         const parsed = (Array.isArray(raw) ? raw : String(raw || "").split(/\r?\n/)).filter(line => String(line).trim()).map(RxConsoleUI.parseLine);
         if (parsed.length === 0) return false;
         RxConsoleUI.lines.push(...parsed);
         if (RxConsoleUI.lines.length > RxConsoleUI.maxLines * 1.25) RxConsoleUI.lines.splice(0, RxConsoleUI.lines.length - RxConsoleUI.maxLines);
 
-        if (document.hidden || !RxModals.isModalShown("console")) return true;
+        if (document.hidden) return true;
         RxConsoleUI.pending.push(...parsed);
         if (RxConsoleUI.pending.length > RxConsoleUI.LIVE_LINES) RxConsoleUI.pending.splice(0, RxConsoleUI.pending.length - RxConsoleUI.LIVE_LINES);
         if (!RxConsoleUI.frame) RxConsoleUI.frame = setTimeout(RxConsoleUI.flush, RxConsoleUI.FLUSH_MS);

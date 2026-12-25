@@ -33,6 +33,7 @@ class RxConfig {
                     fs.copyFileSync(CONFIG_PATH, backup);
                     console.warn(`Corrupted config backed up to ${backup}`);
                 } else {
+                    RxConfig.savedText = contents;
                     const defaults = this.getDefaultConfig();
                     if (typeof parsedConfig.networkCompatibilityMode === "undefined" && parsedConfig.multiplayerFix === true) {
                         parsedConfig.networkCompatibilityMode = true;
@@ -49,9 +50,13 @@ class RxConfig {
         }
     }
 
+    // Текст, который сейчас лежит на диске: одинаковый второй раз не пишем
+    static savedText = "";
+
     // Записать конфиг-файл
     static writeConfig(config) {
         const data = JSON.stringify(config, null, "\t");
+        if (data === RxConfig.savedText) return true;
         const temp = `${CONFIG_PATH}.${crypto.randomUUID()}.tmp`;
         try {
             fs.writeFileSync(temp, data);
@@ -60,8 +65,13 @@ class RxConfig {
             try { fs.unlinkSync(temp); } catch (_) {}
             throw error;
         }
+        RxConfig.savedText = data;
         return true;
     }
+
+    // Значение точно не изменилось. Объекты и массивы сюда не входят: их берут через read(), правят на месте
+    // и пишут обратно той же ссылкой, поэтому сравнение ссылок теряло такие изменения (тема, избранные версии)
+    static isUnchanged = (key, value) => Object.is(mainConfig[key], value) && (value === null || typeof value !== "object");
 
     // Прочитать переменную из конфига (не пишет дефолты на диск при каждом чтении — ноль лишних синхронных записей)
     static read = (key, defaultValue = true) => {
@@ -84,7 +94,7 @@ class RxConfig {
     static write = (key, value) => {
         if (!mainConfig) mainConfig = this.readConfig();
         if (!mainConfig) return false;
-        if (Object.is(mainConfig[key], value)) {
+        if (RxConfig.isUnchanged(key, value)) {
             if (RxConfig.deferredDirty) RxConfig.flush();
             return true;
         }
@@ -101,7 +111,7 @@ class RxConfig {
         if (typeof setTimeout !== "function") return RxConfig.write(key, value);
         if (!mainConfig) mainConfig = this.readConfig();
         if (!mainConfig) return false;
-        if (Object.is(mainConfig[key], value)) return true;
+        if (RxConfig.isUnchanged(key, value)) return true;
         mainConfig = {...mainConfig, [key]: value};
         RxConfig.deferredDirty = true;
         RxConfig.clearDeferredTimer();
@@ -112,9 +122,9 @@ class RxConfig {
     static flush = () => {
         RxConfig.clearDeferredTimer();
         if (!RxConfig.deferredDirty || !mainConfig) return false;
-        RxConfig.deferredDirty = false;
         try {
             this.writeConfig(mainConfig);
+            RxConfig.deferredDirty = false; // при ошибке остаётся true: запишется со следующей настройкой или при закрытии
             return true;
         } catch (error) {
             console.warn("Deferred config flush failed", error);

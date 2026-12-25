@@ -14,11 +14,11 @@ let failIndexCopy = true;
 const context = vm.createContext({
     fs, path, crypto, fsExtra, GAME_DATA: fixture, require: requireFromRenderer,
     fsPromises: {
+        ...fs.promises,
         copyFile: async (from, to) => {
             if (failIndexCopy && from.endsWith('modrinth.index.json') && to.endsWith('modrinth.index.json')) throw new Error('simulated disk error');
             return fs.promises.copyFile(from, to);
-        },
-        rm: fs.promises.rm
+        }
     },
     RxCollector: {writeLog: () => {}},
     RxToasts: {create: () => {}},

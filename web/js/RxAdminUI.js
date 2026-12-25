@@ -10,7 +10,7 @@ class RxAdminUI {
 
     static ago = (time) => {
         if (!time) return RxAdminUI.t("neverSeen");
-        return new Intl.DateTimeFormat(RxPatchNotes.locale(), {day: "numeric", month: "short", year: "numeric"}).format(new Date(time));
+        return RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "short", year: "numeric"}).format(new Date(time));
     };
 
     static row = (user) => {
@@ -66,7 +66,8 @@ class RxAdminUI {
             RxAdminUI.renderStats(data.stats);
             RxAdminUI.render();
         } catch (error) {
-            RxToasts.create(RxAccount.errorText(error), "error", "", "error");
+            // Ответ на прошлый запрос (уже ищут другое) — о его ошибке не сообщаем
+            if (ticket === RxAdminUI.loading) RxToasts.create(RxAccount.errorText(error), "error", "", "error");
         }
     };
 
@@ -140,15 +141,18 @@ class RxAdminUI {
         return minutes < 60 ? RxAdminUI.t("minutesShort").replace("{0}", minutes)
             : RxAdminUI.t("hoursShort").replace("{0}", Math.floor(minutes / 60)).replace("{1}", minutes % 60);
     };
-    static dateTime = (time) => time ? new Intl.DateTimeFormat(RxPatchNotes.locale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(time)) : "—";
+    static dateTime = (time) => time ? RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(time)) : "—";
 
     // ---------- всё об игроке ----------
+    static openToken = 0;
     static openPlayer = async (id) => {
+        const token = ++RxAdminUI.openToken;
         const $pane = RxAdminUI.$modal().find('[data-admin-pane="player"]');
         RxAdminUI.showPane("player");
         $pane.html('<div class="rxad-loading"><span class="material-symbols-outlined spin">progress_activity</span></div>');
         try {
             const data = await RxAccount.call("admin/user", {id});
+            if (token !== RxAdminUI.openToken) return;
             const user = data.user;
             const esc = RxAdminUI.escape;
             const fact = (label, value) => `<div class="rxad-fact"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
@@ -222,6 +226,7 @@ class RxAdminUI {
                 }
             });
         } catch (error) {
+            if (token !== RxAdminUI.openToken) return;
             $pane.html(`<p class="rxad-empty">${RxAdminUI.escape(RxAccount.errorText(error))}</p>`);
         }
     };
@@ -244,7 +249,7 @@ class RxAdminUI {
         try {
             const stats = await RxAccount.call("admin/stats");
             const t = stats.totals;
-            const dayLabel = day => new Intl.DateTimeFormat(RxPatchNotes.locale(), {day: "numeric", month: "short"}).format(new Date(day));
+            const dayLabel = day => RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "short"}).format(new Date(day));
             const tile = (value, label, hint = "") => `<div class="rxad-kpi"><b>${esc(value)}</b><span>${esc(label)}</span>${hint ? `<small>${esc(hint)}</small>` : ""}</div>`;
             const top = (title, items, value) => {
                 const max = Math.max(1, ...items.map(item => item.v));
@@ -260,7 +265,7 @@ class RxAdminUI {
             }
             const lastHour = Date.now() - Date.now() % 3600e3;
             const hours = Array.from({length: 48}, (_, i) => lastHour - (47 - i) * 3600e3);
-            const hourLabel = time => new Intl.DateTimeFormat(RxPatchNotes.locale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(time));
+            const hourLabel = time => RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}).format(new Date(time));
             const loaders = RxFriendsUI.LOADERS;
             $pane.html(`
                 <div class="rxad-kpis">

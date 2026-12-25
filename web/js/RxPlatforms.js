@@ -7,6 +7,9 @@ class RxPlatforms {
     static TECHNIC_POPULAR = ["tekkitmain", "tekkit", "hexxit", "blightfall", "tekkit-legends", "attack-of-the-bteam", "the-1122-pack", "voltz"];
     static state = {provider: "ftb", query: "", generation: 0, items: []};
     static busy = new Set();
+    // Список FTB — это 25 запросов: при возврате на вкладку и повторном поиске берём готовый
+    static cache = new Map(); // provider:query → {at, items}
+    static CACHE_TTL = 5 * 60e3;
 
     static t = (key, fallback) => MESSAGES.platforms?.[key] || fallback;
     static esc = (value) => RxInstancesUI.escape(value);
@@ -175,7 +178,7 @@ class RxPlatforms {
         try { profile = JSON.parse(fs.readFileSync(path.join(dir, "bin", "version.json"), "utf8")); } catch (_) {}
         if (!profile && fs.existsSync(path.join(dir, "bin", "modpack.jar"))) {
             try {
-                const entries = await RxModMeta.readEntries(path.join(dir, "bin", "modpack.jar"), ["version.json"]);
+                const entries = await RxModMeta.readEntries(path.join(dir, "bin", "modpack.jar"), name => name === "version.json");
                 if (entries["version.json"]) profile = JSON.parse(Buffer.from(entries["version.json"]).toString("utf8"));
             } catch (_) {}
         }
@@ -221,9 +224,7 @@ class RxPlatforms {
         if (!file) throw new Error(RxPlatforms.t("badPack", "Платформа вернула неполные данные сборки"));
         const archive = await RxCurseForge.downloadFileData(file, "modpacks", "default");
         try {
-            const before = new Set(RxPacks.getPacksList());
-            await RxCurseForge.importModpack(archive, item.project, file);
-            return RxPacks.getPacksList().find(id => !before.has(id)) || null;
+            return await RxCurseForge.importModpack(archive, item.project, file) || null;
         } finally {
             try { fs.unlinkSync(archive); } catch (_) {}
         }
@@ -261,11 +262,20 @@ class RxPlatforms {
             $root.find("[data-platforms-grid]").empty();
             return RxPlatforms.status("key", RxPlatforms.t("keyTitle", "Нужен ключ CurseForge API"), RxPlatforms.t("keyText", "Бесплатный ключ выдаёт console.curseforge.com — вставьте его ниже, он хранится зашифрованным только на этом компьютере."));
         }
+        const cacheKey = `${state.provider}:${state.query.toLowerCase()}`, cached = RxPlatforms.cache.get(cacheKey);
+        if (cached && Date.now() - cached.at < RxPlatforms.CACHE_TTL) {
+            state.items = cached.items;
+            return RxPlatforms.render();
+        }
         RxPlatforms.status("progress_activity", RxPlatforms.t("loading", "Загружаем сборки…"));
         $root.find("[data-platforms-grid]").empty();
         try {
             const finder = {ftb: RxPlatforms.ftbSearch, technic: RxPlatforms.technicSearch, curseforge: RxPlatforms.curseforgeSearch}[state.provider];
             const items = await finder(state.query);
+            if (items.length) {
+                if (RxPlatforms.cache.size >= 30) RxPlatforms.cache.delete(RxPlatforms.cache.keys().next().value);
+                RxPlatforms.cache.set(cacheKey, {at: Date.now(), items});
+            }
             if (generation !== state.generation) return;
             state.items = items;
             RxPlatforms.render();
@@ -286,7 +296,10 @@ class RxPlatforms {
     static render = () => {
         const esc = RxPlatforms.esc;
         const items = RxPlatforms.state.items;
-        if (!items.length) return RxPlatforms.status("search_off", RxPlatforms.t("nothing", "Ничего не нашли"));
+        if (!items.length) {
+            $("#modal-instances [data-platforms-grid]").empty();
+            return RxPlatforms.status("search_off", RxPlatforms.t("nothing", "Ничего не нашли"));
+        }
         RxPlatforms.status("");
         $("#modal-instances [data-platforms-grid]").html(items.map((item, index) => {
             const busy = RxPlatforms.busy.has(`${item.provider}:${item.id}`);
@@ -322,9 +335,11 @@ class RxPlatforms {
             icon: "deployed_code", title: RxPlatforms.t("chooseVersion", "Какую версию установить?"), text: item.name,
             choices: versions.slice(0, 25).map((version, i) => ({value: version.id, icon: i === 0 ? "new_releases" : "history", title: version.name, text: version.text || ""}))
         });
-        if (!versionId) return;
+        // Пока открывали список версий, эту же сборку могли запустить второй раз
+        if (!versionId || RxPlatforms.busy.has(key)) return;
+        const redraw = () => { if (RxPlatforms.state.items.includes(item)) RxPlatforms.render(); };
         RxPlatforms.busy.add(key);
-        RxPlatforms.render();
+        redraw();
         try {
             const version = versions.find(entry => entry.id === versionId);
             const id = item.provider === "ftb" ? await RxPlatforms.ftbInstall(item, versionId)
@@ -347,7 +362,7 @@ class RxPlatforms {
             RxPlatforms.busy.delete(key);
             await RxFlyout.changeMode("idle").catch(() => {});
             RxFlyout.setUIStartMode(false);
-            RxPlatforms.render();
+            redraw();
         }
     };
 

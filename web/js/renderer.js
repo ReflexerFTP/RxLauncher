@@ -136,6 +136,8 @@ const animateCSSNode = (node, animation, fast = true, prefix = "animate__") => {
         }
 
         function handleAnimationEnd(event) {
+            // Анимация кнопки или карточки внутри окна не должна обрывать анимацию самого окна
+            if (event.target !== node) return;
             event.stopPropagation();
             cleanup();
         }
@@ -143,9 +145,13 @@ const animateCSSNode = (node, animation, fast = true, prefix = "animate__") => {
         // Страховка: если animationend не сработает (отключённые анимации,
         // прерванная анимация, скрытый узел) — всё равно завершаем,
         // чтобы модалки гарантированно закрывались.
-        const fallbackTimer = setTimeout(cleanup, 800);
+        // Ждём ровно столько, сколько длится анимация: на слабом ПК кадры опаздывают, а раздел должен открыться сразу
+        const style = getComputedStyle(node);
+        const seconds = value => parseFloat(value) || 0;
+        const duration = style.animationName === "none" ? 0 : (seconds(style.animationDuration) + seconds(style.animationDelay)) * 1000;
+        const fallbackTimer = setTimeout(cleanup, Math.min(duration + 60, 800));
 
-        node.addEventListener("animationend", handleAnimationEnd, {once: true});
+        node.addEventListener("animationend", handleAnimationEnd);
     });
 }
 

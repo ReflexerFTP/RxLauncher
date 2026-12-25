@@ -139,7 +139,9 @@ class RxFriendsUI {
             await RxModals.switchModal("together");
             const $modal = RxTogetherUI.$modal();
             $modal.find("[data-join-code]").val(item.code);
-            if (await RxTogetherUI.check(item.code)) setTimeout(() => RxUtils.scrollWithin($modal.find("[data-join-preview]")[0]), 200);
+            // Не открылось (нет сети) — присланное остаётся в списке, можно попробовать ещё раз
+            if (!await RxTogetherUI.check(item.code)) return;
+            setTimeout(() => RxUtils.scrollWithin($modal.find("[data-join-preview]")[0]), 200);
             RxFriends.dropShare(id);
             return;
         }
@@ -206,7 +208,8 @@ class RxFriendsUI {
 
     static section = (title, count) => `<div class="fx-section">${RxFriendsUI.escape(title)}<b>${count}</b></div>`;
 
-    static render = () => {
+    // force === true — раздел вот-вот покажут (событие приходит раньше, чем он становится видимым)
+    static render = (force = false) => {
         const $card = RxFriendsUI.$card();
         if (!$card.length) return;
         const paranoid = RxPrivacy.isParanoid();
@@ -215,6 +218,8 @@ class RxFriendsUI {
         $card.find("[data-friends-paranoid]").prop("hidden", !paranoid);
         $card.find("[data-friends-body]").prop("hidden", !logged || paranoid);
         RxFriendsUI.renderBadge();
+        // Синхронизация приходит каждые несколько секунд: раздел закрыт — строки не строим, при открытии нарисуем
+        if (force !== true && $card.css("display") === "none") return;
 
         if (paranoid) return $card.find("[data-friends-sub]").text(RxFriendsUI.t("paranoidShort"));
         if (!logged) return $card.find("[data-friends-sub]").text(RxFriendsUI.t("text"));
@@ -254,16 +259,23 @@ class RxFriendsUI {
             requests.push(RxFriendsUI.section(RxFriendsUI.t("sharesTitle"), shares.length));
             shares.forEach(item => requests.push(RxFriendsUI.shareRow(item)));
         }
-        $card.find("[data-friends-requests]").html(requests.join(""));
+        RxFriendsUI.put($card.find("[data-friends-requests]"), requests.join(""));
 
         // Список по группам: в игре, в лаунчере, не в сети
         const sorted = [...friends].sort((a, b) => RxFriendsUI.rank(a) - RxFriendsUI.rank(b) || a.nick.localeCompare(b.nick));
         const groups = ["playing", "launcher", "offline"].map(state => [state, sorted.filter(friend => RxFriendsUI.stateOf(friend) === state)]);
         const titles = {playing: RxFriendsUI.t("sectionPlaying"), launcher: RxFriendsUI.t("sectionLauncher"), offline: RxFriendsUI.t("sectionOffline")};
-        $card.find("[data-friends-list]").html(sorted.length
+        RxFriendsUI.put($card.find("[data-friends-list]"), sorted.length
             ? groups.filter(([, list]) => list.length).map(([state, list]) => RxFriendsUI.section(titles[state], list.length) + list.map(friend => RxFriendsUI.row(friend, "friend")).join("")).join("")
             : (RxFriends.loaded ? `<div class="fx-empty"><span class="material-symbols-outlined">group_add</span><b>${RxFriendsUI.escape(RxFriendsUI.t("emptyTitle"))}</b><span>${RxFriendsUI.escape(RxFriendsUI.t("empty"))}</span></div>` : ""));
         if (typeof RxChat !== "undefined") RxChat.decorate();
+    };
+
+    // Ничего не изменилось — не перерисовываем: аватарки не мигают, наведённая кнопка не пропадает под курсором
+    static put = ($element, html) => {
+        if (!$element.length || $element[0].rxHtml === html) return;
+        $element.html(html);
+        $element[0].rxHtml = html;
     };
 
     // Значок на вкладке меню: заявки в друзья (красный) или сколько друзей в игре (зелёный)
@@ -335,7 +347,7 @@ class RxFriendsUI {
         await RxModals.switchModal("together");
         const $modal = RxTogetherUI.$modal();
         $modal.find("[data-join-code]").val(code);
-        if (RxTogetherUI.check(code)) {
+        if (await RxTogetherUI.check(code)) {
             setTimeout(() => RxUtils.scrollWithin($modal.find("[data-join-preview]")[0]), 200);
             RxToasts.create(RxFriendsUI.t("packReady"), "file_copy", friend.nick, "success");
         }
@@ -580,7 +592,7 @@ class RxFriendsUI {
         document.addEventListener("rxAccountChanged", RxFriendsUI.render);
         $(document).on("showModalEvent", (event) => {
             if (event.originalEvent?.detail?.modal !== "friends") return;
-            RxFriendsUI.render();
+            RxFriendsUI.render(true);
             RxFriends.sync();
             if (!RxAccount.isLoggedIn()) RxAccount.discordEnabled().then(on => $card.find("[data-discord-only]").prop("hidden", !on));
         });

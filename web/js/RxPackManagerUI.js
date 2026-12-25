@@ -67,11 +67,16 @@ $(function () {
             if (packman__currentMode !== "worlds") {
                 let fileNewPath = path.join(GAME_DATA, "modpacks", packman__currentModpack.id, packman__currentMode, fileName);
                 if (!fs.existsSync(path.dirname(fileNewPath))) {
-                    fs.mkdirSync(path.dirname(fileNewPath));
+                    fs.mkdirSync(path.dirname(fileNewPath), {recursive: true});
                 }
-                fsExtra.moveSync(result[0], fileNewPath);
-                RxToasts.create(fileName, "download_done", MESSAGES.packManager.installed);
-                return RxPackManagerUI.reloadAll();
+                // Копируем: раньше файл пропадал из папки, где его выбрали
+                return fsPromises.copyFile(result[0], fileNewPath).then(() => {
+                    RxToasts.create(fileName, "download_done", MESSAGES.packManager.installed);
+                    return RxPackManagerUI.reloadAll();
+                }).catch(error => {
+                    RxCollector.writeLog(`PackManager: Copy failed [file=${fileName}] [error=${error?.message || error}]`);
+                    RxToasts.create(fileName, "error", String(error?.message || error), "error");
+                });
             } else {
                 let savesDirectory = path.join(GAME_DATA, "modpacks", packman__currentModpack.id, "saves");
                 if (!fs.existsSync(savesDirectory)) {

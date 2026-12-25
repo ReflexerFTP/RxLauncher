@@ -9,7 +9,7 @@ class RxInstancesUI {
     static list = () => RxPacks.getPacksList()
         .map(id => {
             try {
-                return {...RxPacks.getModpackManifest(id), id};
+                return {...RxPacks.getPackInfo(id), id};
             } catch (_) {
                 return null;
             }
@@ -76,7 +76,7 @@ class RxInstancesUI {
     static relative = (time) => {
         if (!time) return MESSAGES.instances.neverPlayed;
         const minutes = Math.round((Date.now() - time) / 60000);
-        const rtf = new Intl.RelativeTimeFormat(RxTranslator.getCurrentLanguage() === "en" ? "en" : "ru", {numeric: "auto"});
+        const rtf = RxUtils.intl("RelativeTimeFormat", RxTranslator.getCurrentLanguage(), {numeric: "auto"});
         if (minutes < 60) return MESSAGES.instances.played.replace("{0}", rtf.format(-minutes, "minute"));
         if (minutes < 1440) return MESSAGES.instances.played.replace("{0}", rtf.format(-Math.round(minutes / 60), "hour"));
         return MESSAGES.instances.played.replace("{0}", rtf.format(-Math.round(minutes / 1440), "day"));
@@ -511,8 +511,7 @@ class RxInstancesUI {
         const current = instance?.baseVersion || {};
         const loader = String(current.type || "");
         if (!loader || !current.number) return;
-        const all = RxVersionsManager.getAllVersions(false) || {};
-        const list = Array.isArray(all[loader]) ? all[loader] : [];
+        const list = await RxVersionsManager.versionsOfLoader(loader);
         const releases = list.filter(v => /^\d+\.\d+(?:\.\d+)?$/.test(v) && `${loader}-${v}` !== current.full).slice(0, 14);
         if (!releases.length) {
             return RxToasts.create(MESSAGES.instances.migrateNoVersions || "Нет доступных версий для обновления", "info");

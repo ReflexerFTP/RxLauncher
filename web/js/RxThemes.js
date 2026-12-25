@@ -155,7 +155,7 @@ class RxThemes {
     static selectCustomWallpaper = async () => {
         let result = await ipcRenderer.invoke("open-dialog", {
             properties: ["dontAddToRecent"],
-            filters: [{name: "Изображение", extensions: ["png", "jpg", "jpeg", "gif", "webp"]}],
+            filters: [{name: "PNG, JPG, GIF, WEBP", extensions: ["png", "jpg", "jpeg", "gif", "webp"]}],
         });
         if (!Array.isArray(result) || typeof result[0] !== "string") {
             return false;
@@ -220,12 +220,15 @@ class RxThemes {
 
     // Загрузить шрифт из конфигурации
     static loadFont = async () => {
-        // Проверяем существование шрифта
-        let availableFonts = await RxUI.getFontsAvailable();
         let font = RxConfig.read("fontFamily", "Manrope");
-        if(!availableFonts.includes(font)){
-            font = "Manrope";
-            RxConfig.write("fontFamily", font);
+        // Список системных шрифтов нужен только для своего шрифта: перебор сотен шрифтов заметно тормозит.
+        // Если список получить не удалось (нет разрешения), выбор пользователя не сбрасываем
+        if (font !== "Manrope" && font !== "Fira Code") {
+            const availableFonts = await RxUI.getFontsAvailable();
+            if (availableFonts.length > 2 && !availableFonts.includes(font)) {
+                font = "Manrope";
+                RxConfig.write("fontFamily", font);
+            }
         }
 
         $(".custom-font-style").remove();

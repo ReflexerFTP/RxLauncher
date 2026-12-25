@@ -18,7 +18,7 @@ use ed25519_dalek::{Signature, Verifier, VerifyingKey};
 use serde_json::{json, Value};
 use sha2::Digest;
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::AsyncWriteExt;
 
 use crate::bridge::{arg_str, ok, BridgeError, BridgeResult};
 use crate::game::Events;
@@ -288,7 +288,7 @@ fn command(exe: &Path, cwd: &Path) -> tokio::process::Command {
 async fn fetch_jar(version: &Value, kind: &str, path: PathBuf, source: &str, events: &Events) -> Result<(), BridgeError> {
     let info = version.pointer(&format!("/downloads/{kind}")).ok_or_else(|| BridgeError::new(format!("Version has no {kind} jar")))?;
     let item = Download { url: str_of(info, "url").unwrap_or("").to_string(), path, sha1: str_of(info, "sha1").map(str::to_string), size: info.get("size").and_then(Value::as_u64) };
-    if gamefiles::present(&item, true) {
+    if crate::game::verified(&item).await {
         return Ok(());
     }
     let name = item.path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -321,8 +321,8 @@ async fn prepare_resources(client: &Path, root: &Path, server_jar: &Path, java_h
         let sink = crate::game::events_sink(events);
         let error_line = error_line.clone();
         readers.push(tauri::async_runtime::spawn(async move {
-            let mut lines = BufReader::new(stdout).lines();
-            while let Ok(Some(line)) = lines.next_line().await {
+            let mut lines = crate::lines::Lines::new(stdout);
+            while let Some(line) = lines.next().await {
                 let Ok(message) = serde_json::from_str::<Value>(&line) else { continue };
                 if let Some(error) = str_of(&message, "error") {
                     *error_line.lock().unwrap() = error.to_string();
@@ -340,8 +340,8 @@ async fn prepare_resources(client: &Path, root: &Path, server_jar: &Path, java_h
         let sink = crate::game::events_sink(events);
         let error_line = error_line.clone();
         readers.push(tauri::async_runtime::spawn(async move {
-            let mut lines = BufReader::new(stderr).lines();
-            while let Ok(Some(line)) = lines.next_line().await {
+            let mut lines = crate::lines::Lines::new(stderr);
+            while let Some(line) = lines.next().await {
                 if line.trim().is_empty() {
                     continue;
                 }

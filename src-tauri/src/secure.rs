@@ -50,7 +50,12 @@ fn master_key(user_data: &Path) -> Result<[u8; 32], String> {
         return Ok(key);
     }
     let file = local_state_path(user_data);
-    let mut state: Value = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| json!({}));
+    let mut state: Value = match std::fs::read(&file) {
+        Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|_| json!({})),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => json!({}),
+        // Файл есть, но сейчас занят (антивирус, копирование): новый ключ сделал бы все сохранённые входы нечитаемыми
+        Err(error) => return Err(format!("Cannot read Local State: {error}")),
+    };
     let existing = state
         .get("os_crypt")
         .and_then(|o| o.get("encrypted_key"))

@@ -34,8 +34,9 @@ class RxWorldBackups {
             try {
                 // Ядро отдаёт размеры вместе со списком: одно обращение на папку, а не на каждый файл
                 if (typeof fsPromises.rxList === "function") {
-                    (await fsPromises.rxList(current)).forEach(entry => {
-                        if (entry.kind === "dir") stack.push(path.join(current, entry.name));
+                    (await fsPromises.rxList(current, {depth: 8, limit: 200000})).forEach(entry => {
+                        // Глубже восьми уровней ядро за раз не заходит — такие папки читаем отдельно
+                        if (entry.kind === "dir" && entry.name.split(/[\\/]/).length === 8) stack.push(path.join(current, entry.name));
                         else if (entry.kind === "file") total += entry.size;
                     });
                     continue;
@@ -53,17 +54,26 @@ class RxWorldBackups {
         return total;
     };
 
+    static reasonOf = (name) => (name.match(/-(auto|manual|restore|delete)\.zip$/i) || [])[1] || "manual";
+
+    static fromListing = (dir, entries) => entries
+        .filter(entry => entry.kind !== "dir" && /\.zip$/i.test(entry.name))
+        .map(entry => ({file: path.join(dir, entry.name), name: entry.name, time: entry.mtimeMs, size: entry.size, reason: RxWorldBackups.reasonOf(entry.name)}))
+        .sort((a, b) => b.time - a.time);
+
+    // Копии мира без остановки интерфейса (список миров запрашивает их для каждой строки)
+    static listAsync = async (worldPath) => {
+        if (typeof fsPromises.rxList !== "function") return RxWorldBackups.list(worldPath);
+        const dir = RxWorldBackups.dirFor(worldPath);
+        return fsPromises.rxList(dir).then(entries => RxWorldBackups.fromListing(dir, entries), () => []);
+    };
+
     static list = (worldPath) => {
         const dir = RxWorldBackups.dirFor(worldPath);
-        const reasonOf = name => (name.match(/-(auto|manual|restore|delete)\.zip$/i) || [])[1] || "manual";
+        const reasonOf = RxWorldBackups.reasonOf;
         try {
             // Размер и время всех копий — одним обращением к ядру
-            if (typeof fs.rxListSync === "function") {
-                return fs.rxListSync(dir)
-                    .filter(entry => entry.kind !== "dir" && /\.zip$/i.test(entry.name))
-                    .map(entry => ({file: path.join(dir, entry.name), name: entry.name, time: entry.mtimeMs, size: entry.size, reason: reasonOf(entry.name)}))
-                    .sort((a, b) => b.time - a.time);
-            }
+            if (typeof fs.rxListSync === "function") return RxWorldBackups.fromListing(dir, fs.rxListSync(dir));
             return fs.readdirSync(dir)
                 .filter(name => /\.zip$/i.test(name))
                 .map(name => {

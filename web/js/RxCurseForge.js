@@ -276,12 +276,9 @@ class RxCurseForge {
         return (fileData.gameVersions || []).filter((value) => !loaders.includes(value.toLowerCase()) && /^\d+(?:\.\d+){1,2}(?:[-.][0-9A-Za-z]+)?$/.test(value));
     }
 
-    static isModpackInstalled = (projectId, fileId) => RxPacks.getPacksList().some((packId) => {
-        const manifest = RxPacks.getModpackManifest(packId);
-        return manifest?.source?.provider === "curseforge"
-            && Number(manifest.source.projectId) === Number(projectId)
-            && Number(manifest.source.fileId) === Number(fileId);
-    });
+    // Файлы проекта, из которых уже собраны сборки: список сборок читаем один раз, а не на каждую строку
+    static installedPackFiles = (projectId) => new Set(RxPacks.getPacksList().map(packId => RxPacks.getPackInfo(packId)?.source)
+        .filter(source => source?.provider === "curseforge" && Number(source.projectId) === Number(projectId)).map(source => Number(source.fileId)));
 
     static loadVersionsList = async (modId) => {
         const $itemElem = $(`#modal-installMods .packs-list > .item[data-provider="curseforge"][data-id="${modId}"]`);
@@ -310,6 +307,7 @@ class RxCurseForge {
         }
 
         const files = Array.isArray(body.data) ? body.data : [];
+        const installedPacks = packs_currentMode === "modpacks" ? RxCurseForge.installedPackFiles(modId) : new Set();
         files.forEach((fileData) => {
             const $versionItem = $("<div>").addClass("item");
             $versionItem.append($("<span>").addClass("title").text(fileData.displayName || fileData.fileName));
@@ -317,7 +315,7 @@ class RxCurseForge {
             const versionText = RxCurseForge.getFileGameVersions(fileData).join(", ");
             $versionItem.append($("<div>").addClass("flex flex-align-center flex-gap-4 versions").text([loaderText, versionText].filter(Boolean).join(" • ")));
             const alreadyInstalled = packs_currentMode === "modpacks"
-                ? RxCurseForge.isModpackInstalled(modId, fileData.id)
+                ? installedPacks.has(Number(fileData.id))
                 : RxPacksUI.isFileInstalled(fileData.fileName);
             if (alreadyInstalled) {
                 $versionItem.append($("<span>").addClass("material-symbols-outlined").attr("title", MESSAGES.packs.catalog.installed).text("download_done"));
@@ -345,12 +343,12 @@ class RxCurseForge {
         return result;
     }
 
-    static verifyFile = (filePath, hashes = {}) => {
+    // Хеш считает ядро: архив сборки на сотни мегабайт не читается в память интерфейса
+    static verifyFile = async (filePath, hashes = {}) => {
         if (!fs.existsSync(filePath)) return false;
         const algorithm = hashes.sha1 ? "sha1" : (hashes.md5 ? "md5" : false);
         if (!algorithm) return fs.statSync(filePath).size > 0;
-        const actual = crypto.createHash(algorithm).update(fs.readFileSync(filePath)).digest("hex");
-        return actual.toLowerCase() === hashes[algorithm].toLowerCase();
+        return String(await RxHttp.hashFile(filePath, algorithm)).toLowerCase() === hashes[algorithm].toLowerCase();
     }
 
     static resolveDownloadUrl = async (fileData) => {
@@ -377,9 +375,9 @@ class RxCurseForge {
         fs.mkdirSync(downloadDirectory, {recursive: true});
         const destination = path.join(downloadDirectory, fileData.fileName);
         const hashes = RxCurseForge.hashesToObject(fileData.hashes);
-        if (!RxCurseForge.verifyFile(destination, hashes)) {
+        if (!await RxCurseForge.verifyFile(destination, hashes)) {
             await RxDownloader.downloadFile(downloadUrl, destination, fileData.fileName);
-            if (!RxCurseForge.verifyFile(destination, hashes)) {
+            if (!await RxCurseForge.verifyFile(destination, hashes)) {
                 if (fs.existsSync(destination)) fs.unlinkSync(destination);
                 throw new Error(`${MESSAGES.packs.curseforge.hashError}: ${fileData.fileName}`);
             }
@@ -412,6 +410,15 @@ class RxCurseForge {
         return true;
     }
 
+    // Ресурспаки и шейдеры сборки лежат в своих папках, а не среди модов
+    static fileFolder = (fileData) => {
+        if (!/\.zip$/i.test(fileData.fileName)) return "mods";
+        const modules = new Set((fileData.modules || []).map(item => String(item?.name || "").toLowerCase()));
+        if (modules.has("meta-inf") || modules.has("mcmod.info")) return "mods";
+        if (modules.has("shaders")) return "shaderpacks";
+        return modules.has("pack.mcmeta") || modules.has("assets") ? "resourcepacks" : "mods";
+    };
+
     static importModpack = async (archivePath, projectData, fileData) => {
         const modpacksPath = path.join(GAME_DATA, "modpacks");
         const tempPath = path.join(modpacksPath, `.rx-curseforge-${crypto.randomUUID()}`);
@@ -437,13 +444,16 @@ class RxCurseForge {
                 fileMetadata.push(...body.data);
             }
 
+            const received = new Set(fileMetadata.map(file => Number(file.id)));
+            const lost = requestedFileIds.filter(id => !received.has(id));
+            if (lost.length) RxCollector.writeLog(`CurseForge: ${lost.length} file(s) are gone from the site [ids=${lost.slice(0, 20).join(", ")}]`);
             const preparedFiles = [];
             for (const dependencyFile of fileMetadata) {
                 const downloadUrl = await RxCurseForge.resolveDownloadUrl(dependencyFile);
                 if (!downloadUrl) throw new Error(`${MESSAGES.packs.curseforge.manualDownloadRequired}: ${dependencyFile.fileName}`);
                 preparedFiles.push({
                     hashes: RxCurseForge.hashesToObject(dependencyFile.hashes),
-                    path: path.join("mods", dependencyFile.fileName),
+                    path: path.join(RxCurseForge.fileFolder(dependencyFile), dependencyFile.fileName),
                     name: dependencyFile.fileName,
                     url: downloadUrl,
                     size: dependencyFile.fileLength,
@@ -459,7 +469,7 @@ class RxCurseForge {
             if (overridesDirectory) {
                 await fsExtra.copy(overridesDirectory, packPath, {
                     overwrite: true, dereference: false,
-                    filter: (source) => !fs.lstatSync(source).isSymbolicLink()
+                    filter: async (source) => !(await fsPromises.lstat(source)).isSymbolicLink()
                 });
             }
 
@@ -485,7 +495,7 @@ class RxCurseForge {
                 source: {provider: "curseforge", projectId: projectData.id, fileId: fileData.id}
             });
             await fsPromises.copyFile(manifestPath, path.join(packPath, "curseforge-manifest.json"));
-            return true;
+            return packId;
         } catch (error) {
             if (createdPackPath && fs.existsSync(createdPackPath)) await fsPromises.rm(createdPackPath, {recursive: true, force: true});
             throw error;
@@ -521,7 +531,7 @@ class RxCurseForge {
                 await fsExtra.copy(overridesDirectory, packPath, {
                     overwrite: true,
                     dereference: false,
-                    filter: (source) => !fs.lstatSync(source).isSymbolicLink()
+                    filter: async (source) => !(await fsPromises.lstat(source)).isSymbolicLink()
                 });
             }
 
@@ -558,6 +568,7 @@ class RxCurseForge {
 
     static downloadFile = async (modId, fileId, buttonElement = false) => {
         const selectedModpackId = $("#modal-installMods #packs_dirList").val() || "default";
+        const mode = packs_currentMode; // раздел могут переключить, пока идут запросы
         let projectData = false;
         let temporaryArchivePath = false;
         try {
@@ -570,7 +581,7 @@ class RxCurseForge {
             projectData = projectBody.data;
             const visited = new Set([`${modId}:${fileId}`]);
 
-            if (packs_currentMode === "modpacks") {
+            if (mode === "modpacks") {
                 temporaryArchivePath = await RxCurseForge.downloadFileData(fileData, "modpacks", selectedModpackId);
                 const imported = await RxCurseForge.importModpack(temporaryArchivePath, projectData, fileData);
                 if (!imported) throw new Error(MESSAGES.packs.importFailed);
@@ -582,7 +593,7 @@ class RxCurseForge {
                 if (RxConfig.read("autoInstallDeps", true) === true) {
                     await RxCurseForge.installDependencies(fileData.dependencies, gameVersion, loaderType, selectedModpackId, visited);
                 }
-                await RxCurseForge.downloadFileData(fileData, packs_currentMode, selectedModpackId);
+                await RxCurseForge.downloadFileData(fileData, mode, selectedModpackId);
             }
 
             RxToasts.create(projectData.name, "download_done", MESSAGES.packs.curseforge.installed);

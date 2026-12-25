@@ -1,5 +1,6 @@
 class RxModals {
     static transition = Promise.resolve();
+    static closing = new Map(); // окно → закрытие, которое ещё доигрывает анимацию
     // Показать модальное окно
     static showModal = async (modalName) => {
         RxCollector.writeLog(`Modal: Show "${modalName}"`);
@@ -7,12 +8,14 @@ class RxModals {
         document.dispatchEvent(new CustomEvent("showModalEvent", {
             detail: {modal: modalName}
         }));
-        if (RxModals.isModalShown(modalName)) {
+        let modalElem = $(`.modal#modal-${modalName}`);
+        // Окно ещё закрывается, а его уже открывают снова: отменяем закрытие, иначе оно пропало бы у игрока на глазах
+        const closing = RxModals.closing.delete(modalName);
+        if (!modalElem.length || (RxModals.isModalShown(modalName) && !closing)) {
             return false;
         }
-        let modalElem = $(`.modal#modal-${modalName}`);
         modalElem.show();
-        if (modalElem[0].tagName === "DIALOG") {
+        if (modalElem[0].tagName === "DIALOG" && !modalElem[0].open) {
             modalElem[0].showModal();
         }
         await animateCSSNode(modalElem[0], "fadeInUp");
@@ -29,13 +32,20 @@ class RxModals {
         if (!RxModals.isModalShown(modalName)) {
             return false;
         }
-        let modalElem = $(`.modal#modal-${modalName}`);
-        await animateCSSNode(modalElem[0], "fadeOutDown");
-        modalElem.hide();
-        if (modalElem[0].tagName === "DIALOG") {
-            modalElem[0].close();
-        }
-        return true;
+        if (RxModals.closing.has(modalName)) return RxModals.closing.get(modalName);
+        const closing = (async () => {
+            let modalElem = $(`.modal#modal-${modalName}`);
+            await animateCSSNode(modalElem[0], "fadeOutDown");
+            if (RxModals.closing.get(modalName) !== closing) return false;
+            RxModals.closing.delete(modalName);
+            modalElem.hide();
+            if (modalElem[0].tagName === "DIALOG") {
+                modalElem[0].close();
+            }
+            return true;
+        })();
+        RxModals.closing.set(modalName, closing);
+        return closing;
     }
 
     // Переключить окно (если сейчас показано какое-либо)
@@ -86,7 +96,10 @@ class RxModals {
     // Показано ли модальное окно (если "", то любое из окон)
     static isModalShown = (modalName = "") => {
         if (modalName !== "") {
-            return $(`.modal#modal-${modalName}`).css("display") !== "none";
+            // Все окна скрываются через style.display. Вычисленный стиль (css("display")) заставлял браузер
+            // пересчитывать страницу, а проверка вызывается десятки раз за переход и на каждую строку лога
+            const element = document.getElementById(`modal-${modalName}`);
+            return Boolean(element) && element.style.display !== "none";
         } else {
             return $(`.modal[style!="display: none;"]:not(.overlay)`).length > 0;
         }

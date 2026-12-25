@@ -8,7 +8,6 @@ use std::time::Duration;
 
 use serde_json::{json, Map, Value};
 use tauri::{AppHandle, Emitter, Manager};
-use tokio::io::{AsyncBufReadExt, BufReader};
 
 use crate::bridge::{ok, BridgeError, BridgeResult};
 use crate::gamefiles::{self, Download};
@@ -382,14 +381,17 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
         };
         // Раскладка версии на Electron: клиент лежал как versions/<сборка>/<сборка>.jar
         let legacy = root.join("versions").join(&version_id).join(format!("{version_id}.jar"));
-        if !gamefiles::present(&item, true) && legacy != client_jar {
+        // Хеш клиента (десятки мегабайт) считается один раз за запуск и не на потоке рантайма
+        let mut ready = verified(&item).await;
+        if !ready && legacy != client_jar {
             let candidate = Download { path: legacy.clone(), ..item.clone() };
-            if gamefiles::present(&candidate, true) {
+            if verified(&candidate).await {
                 client_jar = legacy;
                 item = candidate;
+                ready = true;
             }
         }
-        if !gamefiles::present(&item, true) {
+        if !ready {
             events.emit("download-status", json!({"name": format!("{jar_id}.jar"), "type": "version-jar", "current": 0, "total": item.size.unwrap_or(0)}));
             gamefiles::fetch(&item, &source).await?;
             events.emit("download-status", json!({"name": format!("{jar_id}.jar"), "type": "version-jar", "current": item.size.unwrap_or(0), "total": item.size.unwrap_or(0)}));
@@ -551,6 +553,12 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
     Ok(supervise(app, events, child, game_dir))
 }
 
+// Файл на месте и хеш совпадает (считается в отдельном потоке)
+pub(crate) async fn verified(item: &Download) -> bool {
+    let item = item.clone();
+    tauri::async_runtime::spawn_blocking(move || gamefiles::present(&item, true)).await.unwrap_or(false)
+}
+
 // Переменные окружения из настроек сборки. Переменные, которые подсовывают Java свои аргументы или агенты, не принимаются
 pub(crate) fn launch_env(config: &Value) -> Vec<(String, String)> {
     const BLOCKED: [&str; 6] = ["JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH", "JAVA_HOME", "PATH"];
@@ -576,9 +584,9 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
         let batch = batch.clone();
         let app_lan = app.clone();
         tauri::async_runtime::spawn(async move {
-            let mut lines = BufReader::new(stream).lines();
+            let mut lines = crate::lines::Lines::new(stream);
             let mut log = Log4jText::default();
-            while let Ok(Some(line)) = lines.next_line().await {
+            while let Some(line) = lines.next().await {
                 if let Some(text) = log.push(&line) {
                     if let Some(port) = parse_lan_port(&text) {
                         app_lan.state::<AppState>().set_lan_port(Some(port));

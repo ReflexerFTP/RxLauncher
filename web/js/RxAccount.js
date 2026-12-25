@@ -47,7 +47,8 @@ class RxAccount {
     static remember = async (token, user) => {
         RxAccount.token = token;
         RxAccount.user = {id: user.id, nick: user.nick, group: user.group || "player", created: user.created,
-            copyMode: user.copyMode || "nobody", discord: user.discord || "", hasPassword: user.hasPassword !== false};
+            copyMode: user.copyMode || "nobody", discord: user.discord || "", hasPassword: user.hasPassword !== false,
+            avatar: user.avatar ?? "", banner: user.banner ?? ""};
         RxConfig.write(RxAccount.USER_KEY, RxAccount.user);
         await ipcRenderer.invoke("rx-account-token", {action: "set", token});
         RxAccount.changed();
@@ -58,7 +59,8 @@ class RxAccount {
         if (!user?.nick || !RxAccount.user) return;
         const group = user.group || "player";
         const extra = {copyMode: user.copyMode || RxAccount.user.copyMode || "nobody", discord: user.discord ?? RxAccount.user.discord ?? "",
-            hasPassword: user.hasPassword ?? RxAccount.user.hasPassword ?? true};
+            hasPassword: user.hasPassword ?? RxAccount.user.hasPassword ?? true,
+            avatar: user.avatar ?? RxAccount.user.avatar ?? "", banner: user.banner ?? RxAccount.user.banner ?? ""};
         if (user.nick === RxAccount.user.nick && group === RxAccount.user.group
             && Object.entries(extra).every(([key, value]) => RxAccount.user[key] === value)) return;
         const previous = RxAccount.user.nick;

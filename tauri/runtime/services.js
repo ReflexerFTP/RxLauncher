@@ -233,7 +233,7 @@ const screenshotHandlers = {
         if (!target) return "";
         try {
             const fs = require("fs");
-            const key = `${target}|${fs.statSync(target).mtimeMs}`;
+            const key = `${target}|${(await fs.promises.stat(target)).mtimeMs}`;
             if (thumbnails.has(key)) return thumbnails.get(key);
             const bytes = await fs.promises.readFile(target);
             const bitmap = await createImageBitmap(new Blob([bytes]));

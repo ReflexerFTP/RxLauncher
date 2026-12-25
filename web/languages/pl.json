@@ -298,6 +298,7 @@
       "failed": "Wystąpił błąd instalacji"
     },
     "commons": {
+      "cancel": "Anuluj",
       "login": "Zaloguj się",
       "newAccountAdded": "Dodano nowe konto",
       "search": "Szukaj",
@@ -532,6 +533,7 @@
       "stopMany": "Zamknij ({0})"
     },
     "versions": {
+      "errList": "Nie udało się wczytać listy wersji",
       "releases": "Wersje wydane",
       "snapshots": "Snapshoty",
       "favourites": "Ulubione",
@@ -778,6 +780,7 @@
       },
       "startup": {
         "gameDirectory": {
+          "tooBroad": "Ten folder się nie nadaje: są w nim dane samego launchera. Wybierz lub utwórz osobny",
           "title": "Folder plików gry",
           "description": "Tu będą wszystkie pliki gry, Java i inne"
         },
@@ -878,6 +881,7 @@
         }
       },
       "about": {
+        "contacts": "Kontakt",
         "site": "Oficjalna strona",
         "sources": "Kod źródłowy projektu",
         "telegram": "Kanał na Telegramie",
@@ -2365,7 +2369,11 @@
       "create": {
         "changePic": "Zmień obrazek",
         "picTitle": "Obrazek paczki",
-        "picSub": "Bloki z twojej gry. Podwójne kliknięcie — wybierz i zamknij",
+        "picSub": "Prawdziwe bloki Minecraft. Podwójne kliknięcie — wybierz i zamknij",
+        "picVersions": "Według wersji gry",
+        "picMore": "Więcej bloków",
+        "picLoading": "Rysujemy bloki Minecraft, kilka sekund…",
+        "picEmpty": "Bloki pojawią się, gdy będzie internet lub zostanie zainstalowana dowolna wersja gry",
         "done": "Gotowe",
         "version": "Minecraft",
         "loader": "Loader",

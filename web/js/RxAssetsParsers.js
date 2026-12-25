@@ -35,8 +35,8 @@ class RxAssetsParsers {
                 try { if (fs.lstatSync(target).isSymbolicLink()) return false; }
                 catch (error) { if (error.code !== 'ENOENT') throw error; }
             }
-            fs.rmSync(dir, {recursive: true, force: true});
-            fs.mkdirSync(dir, {recursive: true});
+            // Папка старых версий бывает на тысячи файлов — удаляем в фоне, окно не ждёт
+            fsPromises.rm(dir, {recursive: true, force: true}).then(() => fsPromises.mkdir(dir, {recursive: true})).catch(() => {});
             return true;
         } catch (_) { return false; }
     };

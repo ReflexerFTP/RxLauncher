@@ -252,7 +252,7 @@ class RxVersionsUI {
             RxVersionsUI.render();
             RxVersionsUI.reloadButtonUI();
             console.error("Error loading versions:", error);
-            if (!hasInstant) RxAlerts.create("Ошибка!", "Не удалось загрузить список версий", "Понятно", "error");
+            if (!hasInstant) RxAlerts.create(MESSAGES.errors.title, MESSAGES.versions.errList, MESSAGES.commons.close, "error");
             return false;
         }
     };
@@ -260,19 +260,20 @@ class RxVersionsUI {
     static isChipActive = (type) => $(`#modal-versions #versionTypeSelect .chip[data-type="${type}"]`).hasClass("active");
 
     static iconFor = (ver) => {
-        if (ver.type === "custom") return "assets/versions/3rdparty.webp";
         // У сборки — её собственная картинка (блок), а не блок загрузчика
         if (ver.type === "pack") {
             try {
                 const id = ver.id.replace("pack-", "");
-                return RxInstancesUI.iconFor({...RxPacks.getModpackManifest(id), id});
+                return RxInstancesUI.iconFor({...RxPacks.getPackInfo(id), id});
             } catch (_) {}
         }
-        if (RxBlockIcons.has(RxBlockIcons.forLoader(ver.type))) return RxBlockIcons.url(RxBlockIcons.forLoader(ver.type));
+        // У каждой версии игры — свой блок
+        if (ver.type !== "pack" && RxBlockIcons.ready) return RxBlockIcons.versionUrl(ver.version);
+        if (ver.type === "custom") return "assets/versions/3rdparty.webp";
         if (ver.type === "horizon") return "assets/versions/vanilla.webp";
         if (ver.type !== "pack") return `assets/versions/${ver.type}.webp`;
         try {
-            const modpackData = RxPacks.getModpackManifest(ver.id.replace("pack-", ""));
+            const modpackData = RxPacks.getPackInfo(ver.id.replace("pack-", ""));
             const icon = RxBlockIcons.packIcon(modpackData, modpackData.id);
             if (icon) return icon;
         } catch (_) {}
@@ -352,7 +353,7 @@ class RxVersionsUI {
             </div>` : "";
             return `<div class="item${ver.id === activeVersion ? " active" : ""}" data-version="${escape(ver.id)}"
                     data-display="${escape(ver.displayName)}" data-installed="${ver.installed}">
-                <img class="icon" src="${escape(RxVersionsUI.iconFor(ver))}" loading="lazy" alt=""/>
+                <span class="vp-ico"><img class="icon" src="${escape(RxVersionsUI.iconFor(ver))}" loading="lazy" alt=""/>${RxBlockIcons.loaderBadge(ver.type) ? `<img class="vp-loader" src="${RxBlockIcons.loaderBadge(ver.type)}" loading="lazy" alt=""/>` : ""}</span>
                 <div class="vp-item-copy">
                     <span class="title">${escape(title)}</span>
                     <span class="vp-item-sub">${escape(subtitle)}</span>
@@ -442,7 +443,9 @@ class RxVersionsUI {
 
     // Сбросить поиск
     static clearSearch = () => {
-        $("#modal-versions input.search").val("");
+        const $search = $("#modal-versions input.search");
+        if (!$search.val()) return; // список уже полный — не перерисовываем сотни строк зря
+        $search.val("");
         RxVersionsUI.render();
     }
 

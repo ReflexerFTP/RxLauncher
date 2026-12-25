@@ -17,7 +17,7 @@ class RxModrinthVerify {
 
     static save = () => {
         const entries = Object.entries(RxModrinthVerify.cache || {}).sort((a, b) => (b[1]?.t || 0) - (a[1]?.t || 0)).slice(0, 5000);
-        try { fs.writeFileSync(RxModrinthVerify.FILE(), JSON.stringify(Object.fromEntries(entries))); } catch (_) {}
+        fsPromises.writeFile(RxModrinthVerify.FILE(), JSON.stringify(Object.fromEntries(entries))).catch(() => {});
     };
 
     // sha1 → {project, version, number} для файлов, которые есть на Modrinth

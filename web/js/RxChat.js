@@ -82,8 +82,9 @@ class RxChat {
 
     static load = async () => {
         const id = RxChat.friendId;
-        if (!id || RxChat.loading) return;
-        RxChat.loading = true;
+        // Открыли другого друга, пока грузился прежний, — его переписку не ждём
+        if (!id || RxChat.loading === id) return;
+        RxChat.loading = id;
         try {
             const data = await RxAccount.call("chat/history", {id});
             if (id !== RxChat.friendId) return;
@@ -96,9 +97,9 @@ class RxChat {
             RxChat.renderHead();
             if (changed) RxChat.renderList();
         } catch (error) {
-            if (error?.code === "notFriend") RxChat.close();
+            if (error?.code === "notFriend" && id === RxChat.friendId) RxChat.close();
         } finally {
-            RxChat.loading = false;
+            if (RxChat.loading === id) RxChat.loading = false;
         }
     };
 
@@ -130,9 +131,12 @@ class RxChat {
         RxChat.sending = true;
         try {
             const data = await RxAccount.call("chat/send", {id, text});
-            $input.val("");
-            RxChat.messages = [...RxChat.messages, data.message].slice(-7);
-            RxChat.renderList();
+            // Пока отправляли, могли начать следующее сообщение или открыть другого друга
+            if (id === RxChat.friendId) {
+                if (String($input.val() || "").trim() === text) $input.val("");
+                RxChat.messages = [...RxChat.messages, data.message].slice(-7);
+                RxChat.renderList();
+            }
             RxChat.setCooldown(Number(data.cooldown) || RxChat.COOLDOWN_MS);
             RxFriends.boost();
         } catch (error) {

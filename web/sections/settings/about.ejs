@@ -93,10 +93,10 @@
         </button>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/plus/">Игрок+</button>
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/terms/">Соглашение</button>
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/privacy/">Конфиденциальность</button>
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/contacts/">Контакты (@mintcrow)</button>
+        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/plus/">{{rx5.plus.badge}}</button>
+        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/terms/">{{settings.about.eula}}</button>
+        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/privacy/">{{settings.about.privacyPolicy}}</button>
+        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/contacts/">{{settings.about.contacts}} (@mintcrow)</button>
     </div>
 </section>
 
@@ -129,7 +129,7 @@
     $("#about_operatingSystem").text(os.version());
     $("#about_username").text(os.userInfo().username);
     $("#about_arch").text(os.arch());
-    let cpuName = os.cpus()[0].model.trim().split("@")[0].replaceAll("Processor", "");
+    let cpuName = String(os.cpus()[0]?.model || "").trim().split("@")[0].replaceAll("Processor", "");
     $("#about_cpuName").text(cpuName);
     // Задаём версию лаунчера
     $("#launcherVersion .ver").text(LAUNCHER_VERSION);

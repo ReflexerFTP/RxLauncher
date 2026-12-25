@@ -298,6 +298,7 @@
       "failed": "Installation error occurred"
     },
     "commons": {
+      "cancel": "Cancel",
       "login": "Sign in",
       "newAccountAdded": "Added a new account",
       "search": "Search",
@@ -387,10 +388,10 @@
       },
       "install": "Install",
       "updatePack": "Update modpack",
-      "createPack": "Create assembly",
+      "createPack": "Create instance",
       "newPack": {
         "title": "New modpack",
-        "input": "Enter the name of the assembly",
+        "input": "Enter the name of the instance",
         "description": "Select the version from the main list on the basis of which you want to build the project"
       },
       "updatePackM": {
@@ -665,6 +666,7 @@
       },
       "startup": {
         "gameDirectory": {
+          "tooBroad": "This folder will not work: the launcher keeps its own data inside it. Choose or create a separate one",
           "title": "Folder for storing game files",
           "description": "It will store all the game files, Java and others"
         },
@@ -680,7 +682,7 @@
         },
         "partialSplit": {
           "title": "Separate version storage",
-          "description": "Mods, assemblies, resource packs and other user files will be stored in an individual folder with each version (Game folder/home)"
+          "description": "Mods, instances, resource packs and other user files will be stored in an individual folder with each version (Game folder/home)"
         },
         "fullSplit": {
           "title": "Full version separation (experimental)",
@@ -765,6 +767,7 @@
         }
       },
       "about": {
+        "contacts": "Contacts",
         "site": "Official site",
         "sources": "Project source code",
         "telegram": "Telegram channel",
@@ -900,11 +903,12 @@
       "stopMany": "Close ({0})"
     },
     "versions": {
+      "errList": "Could not load the list of versions",
       "releases": "Release versions",
       "snapshots": "Snapshots",
       "favourites": "Favorites",
       "installed": "Installed",
-      "pack": "Assembly",
+      "pack": "Instance",
       "offlineTitle": "Version servers are unreachable",
       "offlineText": "Showing installed versions — they can be played without internet",
       "all": "All",
@@ -2365,7 +2369,11 @@
       "create": {
         "changePic": "Change picture",
         "picTitle": "Instance picture",
-        "picSub": "Blocks from your game. Double-click to pick and close",
+        "picSub": "Real Minecraft blocks. Double-click to pick and close",
+        "picVersions": "By game version",
+        "picMore": "More blocks",
+        "picLoading": "Drawing Minecraft blocks, a few seconds…",
+        "picEmpty": "Blocks will appear once you are online or any game version is installed",
         "done": "Done",
         "version": "Minecraft",
         "loader": "Loader",

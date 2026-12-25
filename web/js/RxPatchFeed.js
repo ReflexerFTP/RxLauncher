@@ -45,7 +45,7 @@ class RxPatchFeed {
         });
     };
 
-    static shortDate = (value) => new Intl.DateTimeFormat(RxPatchNotes.locale(), {day: "numeric", month: "short"}).format(new Date(value));
+    static shortDate = (value) => RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "short"}).format(new Date(value));
 }
 
 $(RxPatchFeed.init);

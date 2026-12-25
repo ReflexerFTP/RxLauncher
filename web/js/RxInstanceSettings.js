@@ -163,7 +163,7 @@ class RxTemplates {
             for (const part of RxTemplates.PARTS) {
                 const from = path.join(source, part);
                 if (!fs.existsSync(from) || fs.lstatSync(from).isSymbolicLink()) continue;
-                await fsExtra.copy(from, path.join(target, part), {filter: item => !fs.lstatSync(item).isSymbolicLink()});
+                await fsExtra.copy(from, path.join(target, part), {filter: async item => !(await fsPromises.lstat(item)).isSymbolicLink()});
             }
             if (manifest.icon === "pack" && fs.existsSync(path.join(source, "icon.png"))) fs.copyFileSync(path.join(source, "icon.png"), path.join(RxTemplates.dirFor(id), "icon.png"));
             // Файлы манифеста — только из папок шаблона: моды сборки докачаются по ним
@@ -194,7 +194,7 @@ class RxTemplates {
         const dir = RxInstancesUI.dirFor(packId);
         const files = path.join(RxTemplates.dirFor(templateId), "files");
         fs.mkdirSync(dir, {recursive: true});
-        if (fs.existsSync(files)) await fsExtra.copy(files, dir, {filter: item => !fs.lstatSync(item).isSymbolicLink()});
+        if (fs.existsSync(files)) await fsExtra.copy(files, dir, {filter: async item => !(await fsPromises.lstat(item)).isSymbolicLink()});
         let icon = false;
         if (template.icon === "template" && fs.existsSync(path.join(RxTemplates.dirFor(templateId), "icon.png"))) {
             fs.copyFileSync(path.join(RxTemplates.dirFor(templateId), "icon.png"), path.join(dir, "icon.png"));

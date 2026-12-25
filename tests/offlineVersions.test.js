@@ -19,7 +19,7 @@ writeJson(path.join(gameData, "home", "quilt-1.20.4", "versions", "quilt-1.20.4"
 
 const configStore = {};
 const context = vm.createContext({
-    console, fs, os, path, performance,
+    console, fs, os, path, performance, fsPromises: fs.promises,
     require,
     GAME_DATA: gameData,
     MESSAGES: {commons: {version: "Версия"}},

@@ -175,7 +175,7 @@ class RxFriends {
         let title = "";
         try {
             const parsed = RxVersionsManager.parseVersionID(sourceId);
-            if (parsed.type === "pack") title = RxPacks.getModpackManifest(parsed.name)?.displayName || "";
+            if (parsed.type === "pack") title = RxPacks.getPackInfo(parsed.name)?.displayName || "";
         } catch (_) {}
         RxFriends.game = {
             version: String(version || "").slice(0, 40),

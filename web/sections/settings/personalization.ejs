@@ -277,7 +277,7 @@
             $(document).on("hideModalEvent.fontPickerLifecycle", (e) => {
                 if (e.originalEvent?.detail?.modal === "settings") fontPicker.close();
             });
-            fontPicker.fonts = await RxUI.getFontsAvailable();
+            // На старте перебирать сотни системных шрифтов незачем: список загрузится при открытии
             fontPicker.setActive(await RxThemes.loadFont());
         },
 

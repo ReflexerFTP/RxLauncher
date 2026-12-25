@@ -470,7 +470,8 @@ Rx5.Onboarding = class {
                 Rx5.renderCards();
                 setTimeout(() => {
                     $("[data-rx5-opt-yes]").prop("disabled", false);
-                    Rx5.Onboarding.next();
+                    // Пока шла настройка, шаг могли пропустить — тогда дальше не перелистываем
+                    if (Rx5.Onboarding.step === 5 && document.body.classList.contains("rx5-onboarding")) Rx5.Onboarding.next();
                 }, 900);
             }
         }, 600);

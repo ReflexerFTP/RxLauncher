@@ -39,15 +39,20 @@
         $("#javaDirectoryInput").val(RxConfig.read("selectedJava", ""));
     })
 
-    function changeJava() {
-        ipcRenderer.invoke("open-dialog", {
+    async function changeJava() {
+        const result = await ipcRenderer.invoke("open-dialog", {
             properties: ["dontAddToRecent"],
             title: MESSAGES.settings.java.selectJavaExe,
-            filters: [{name: "java.exe", extensions: ["exe"]}],
-        }).then(result => {
-            let pathResult = path.normalize(result[0]);
-            RxConfig.write("selectedJava", pathResult);
-            $("#javaDirectoryInput").val(pathResult);
-        })
+            filters: process.platform === "win32" ? [{name: "java.exe", extensions: ["exe"]}] : [],
+        });
+        // Окно выбора закрыли без выбора
+        if (!Array.isArray(result) || !result[0]) return;
+        const pathResult = path.normalize(result[0]);
+        // Чужой .exe вместо Java: игра просто не запустилась бы
+        if (!/^javaw?(\.exe)?$/i.test(path.basename(pathResult))) {
+            return RxToasts.create(MESSAGES.instances.javaNotJava, "warning", path.basename(pathResult), "warning");
+        }
+        RxConfig.write("selectedJava", pathResult);
+        $("#javaDirectoryInput").val(pathResult);
     }
 </script>

@@ -8,6 +8,10 @@ class RxModrinthCatalog {
     static installed = new Map(); // projectId → {file, versionId, sha1}
     static installedKey = "";
     static installedGeneration = 0;
+    static installedPath = "";
+    static installedPending = null; // {key, promise} — одну и ту же папку не хешируем дважды одновременно
+    static fileHashes = new Map(); // файл → {stamp, hash}: после установки одного мода остальные не перечитываются
+    static shown = new Map(); // projectId → был ли установлен, когда рисовалась карточка
     static installing = new Set();
     static updates = [];
 
@@ -47,25 +51,45 @@ class RxModrinthCatalog {
     static loadInstalled = async (force = false) => {
         const context = RxModsManager.getContext();
         if (!context) return RxModrinthCatalog.installed;
-        const generation = ++RxModrinthCatalog.installedGeneration;
+        // Другая версия или сборка: её моды — не моды прошлой
+        if (RxModrinthCatalog.installedPath !== context.modsPath) {
+            RxModrinthCatalog.installedPath = context.modsPath;
+            RxModrinthCatalog.installed = new Map();
+            RxModrinthCatalog.installedKey = "";
+        }
         const entries = (await fsPromises.rxList(context.modsPath, {limit: 200000}).catch(() => []))
             .filter(entry => entry.kind !== "dir" && RxModsManager.isJarFileName(entry.name));
         const files = entries.map(entry => path.join(context.modsPath, entry.name));
         const key = context.modsPath + "|" + entries.map(entry => `${entry.name}:${entry.size}:${entry.mtimeMs}`).join(",");
         if (!force && key === RxModrinthCatalog.installedKey) return RxModrinthCatalog.installed;
+        if (RxModrinthCatalog.installedPending?.key === key) return RxModrinthCatalog.installedPending.promise;
+        const stamps = entries.map(entry => `${entry.size}:${entry.mtimeMs}`);
+        const promise = RxModrinthCatalog.identifyInstalled(context, key, files, stamps);
+        RxModrinthCatalog.installedPending = {key, promise};
+        try {
+            return await promise;
+        } finally {
+            if (RxModrinthCatalog.installedPending?.promise === promise) RxModrinthCatalog.installedPending = null;
+        }
+    };
 
+    static identifyInstalled = async (context, key, files, stamps) => {
+        const generation = ++RxModrinthCatalog.installedGeneration;
         const results = new Array(files.length);
         let next = 0;
         const worker = async () => {
             while (next < files.length) {
                 const index = next++;
-                results[index] = await RxModrinthCatalog.sha1(files[index]);
+                const known = RxModrinthCatalog.fileHashes.get(files[index]);
+                results[index] = known?.stamp === stamps[index] ? known.hash : await RxModrinthCatalog.sha1(files[index]);
+                if (results[index]) RxModrinthCatalog.fileHashes.set(files[index], {stamp: stamps[index], hash: results[index]});
             }
         };
         await Promise.all(Array.from({length: Math.min(4, files.length)}, worker));
         const hashes = {};
         results.forEach((hash, index) => { if (hash) hashes[hash] = files[index]; });
         const installed = new Map();
+        let failed = false;
         if (Object.keys(hashes).length) {
             try {
                 const versions = await RxModrinthCatalog.call("POST", "/version_files", {hashes: Object.keys(hashes), algorithm: "sha1"});
@@ -73,12 +97,17 @@ class RxModrinthCatalog {
                     installed.set(version.project_id, {file: hashes[hash], versionId: version.id, sha1: hash, projectId: version.project_id});
                 });
             } catch (error) {
+                failed = true;
                 RxCollector.writeLog(`Modrinth: Could not identify installed mods [error=${error}]`);
             }
         }
         if (generation === RxModrinthCatalog.installedGeneration && RxModsManager.getContext()?.modsPath === context.modsPath) {
-            RxModrinthCatalog.installed = installed;
-            RxModrinthCatalog.installedKey = key;
+            // Нет ответа от Modrinth — прежний список остаётся, а следующая попытка спросит снова
+            if (failed) RxModrinthCatalog.installedKey = "";
+            else {
+                RxModrinthCatalog.installed = installed;
+                RxModrinthCatalog.installedKey = key;
+            }
         }
         return installed;
     };
@@ -122,12 +151,17 @@ class RxModrinthCatalog {
         });
 
         try {
-            const [result] = await Promise.all([RxModrinthCatalog.call("GET", `/search?${query}`), RxModrinthCatalog.loadInstalled()]);
+            // Результаты показываем сразу: сверка установленных модов по хешам на большой сборке занимает секунды
+            const installedReady = Promise.resolve(RxModrinthCatalog.loadInstalled()).catch(() => {});
+            const result = await RxModrinthCatalog.call("GET", `/search?${query}`);
             if (generation !== state.generation) return;
             const hits = result.hits || [];
             state.offset += hits.length;
             state.total = hits.length ? result.total_hits || 0 : state.offset;
+            if (!append) RxModrinthCatalog.shown.clear();
+            hits.forEach(hit => RxModrinthCatalog.shown.set(hit.project_id, RxModrinthCatalog.installed.has(hit.project_id)));
             const html = hits.map(RxModrinthCatalog.cardHtml).join("");
+            installedReady.then(() => { if (generation === state.generation) RxModrinthCatalog.refreshInstalled(); });
             const $list = $view.find("[data-catalog-list]");
             append ? $list.append(html) : $list.html(html);
             if (!append) $view.find("[data-catalog-scroll]").scrollTop(0);
@@ -168,18 +202,29 @@ class RxModrinthCatalog {
 
     static escape = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"})[char]);
 
-    static compact = (number) => new Intl.NumberFormat(RxTranslator.getCurrentLanguage() === "en" ? "en-US" : "ru-RU", {notation: "compact", maximumFractionDigits: 1}).format(number || 0);
+    // Создание форматтера дорогое, а чисел на экране десятки — держим по одному на язык
+    static LOCALES = {en: "en-US", pl: "pl-PL"};
+    static formatters = new Map();
+    static compact = (number) => {
+        const language = RxTranslator.getCurrentLanguage();
+        if (!RxModrinthCatalog.formatters.has(language)) {
+            RxModrinthCatalog.formatters.set(language, new Intl.NumberFormat(RxModrinthCatalog.LOCALES[language] || "ru-RU", {notation: "compact", maximumFractionDigits: 1}));
+        }
+        return RxModrinthCatalog.formatters.get(language).format(number || 0);
+    };
+
+    static buttonHtml = (projectId) => {
+        const esc = RxModrinthCatalog.escape;
+        if (RxModrinthCatalog.installing.has(projectId)) return `<button data-catalog-install="${esc(projectId)}" disabled><span class="material-symbols-outlined spin">progress_activity</span><span>${esc(MESSAGES.mods.catalogInstalling)}</span></button>`;
+        if (RxModrinthCatalog.installed.has(projectId)) return `<button class="transparent mc-installed" disabled><span class="material-symbols-outlined">check</span><span>${esc(MESSAGES.mods.catalogInstalled)}</span></button>`;
+        return `<button data-catalog-install="${esc(projectId)}"><span class="material-symbols-outlined">download</span><span>${esc(MESSAGES.mods.catalogInstall)}</span></button>`;
+    };
 
     static cardHtml = (hit) => {
         const esc = RxModrinthCatalog.escape;
-        const installed = RxModrinthCatalog.installed.has(hit.project_id);
-        const busy = RxModrinthCatalog.installing.has(hit.project_id);
         const icon = hit.icon_url
             ? `<img src="${esc(hit.icon_url)}" alt="" loading="lazy"/>`
             : `<span class="material-symbols-outlined">extension</span>`;
-        const button = installed
-            ? `<button class="transparent mc-installed" disabled><span class="material-symbols-outlined">check</span><span>${esc(MESSAGES.mods.catalogInstalled)}</span></button>`
-            : `<button data-catalog-install="${esc(hit.project_id)}"${busy ? " disabled" : ""}><span class="material-symbols-outlined">download</span><span>${esc(busy ? MESSAGES.mods.catalogInstalling : MESSAGES.mods.catalogInstall)}</span></button>`;
         return `<article class="mc-card" data-project="${esc(hit.project_id)}">
             <div class="mc-icon">${icon}</div>
             <div class="mc-copy">
@@ -192,7 +237,7 @@ class RxModrinthCatalog {
                 </div>
             </div>
             <div class="mc-actions">
-                ${button}
+                ${RxModrinthCatalog.buttonHtml(hit.project_id)}
                 <button class="transparent mc-open" data-catalog-open="${esc(hit.slug || hit.project_id)}" title="Modrinth"><span class="material-symbols-outlined">open_in_new</span></button>
             </div>
         </article>`;
@@ -224,7 +269,7 @@ class RxModrinthCatalog {
                 const ok = await RxModStore.placeFromCache(sha1, target, ".jar");
                 if (ok) {
                     if (!(await RxModScan.checkBeforeInstall([target])).length) {
-                        try { fs.unlinkSync(target); } catch (_) {}
+                        await fsPromises.unlink(target).catch(() => {});
                         throw new Error("blockedByScan");
                     }
                     return fileName;
@@ -242,14 +287,27 @@ class RxModrinthCatalog {
                 try { fs.renameSync(staged, target); } catch (_) { fs.copyFileSync(staged, target); }
             }
         } finally {
-            try { fs.rmSync(stage, {recursive: true, force: true}); } catch (_) {}
+            await fsPromises.rm(stage, {recursive: true, force: true}).catch(() => {});
         }
         return fileName;
     };
 
-    // Мод + обязательные зависимости (рекурсивно), без повторов и уже установленного
-    static installProject = async (projectId, target, modsPath, visited = new Set()) => {
-        if (visited.has(projectId) || RxModrinthCatalog.installed.has(projectId)) return [];
+    // Нужный мод стоит, но выключен — включаем: иначе игра скажет, что его нет
+    static enableInstalled = async (item) => {
+        const suffix = /\.(?:disabled|dis)$/i.exec(item?.file || "");
+        if (!suffix) return [];
+        const file = item.file.slice(0, -suffix[0].length);
+        if (fs.existsSync(file) || !fs.existsSync(item.file)) return [];
+        await fsPromises.rename(item.file, file);
+        item.file = file;
+        return [path.basename(file)];
+    };
+
+    // Мод + обязательные зависимости (рекурсивно), без повторов и уже установленного.
+    // installed — моды именно той папки, куда ставим: пока идёт загрузка, игрок может выбрать другую версию
+    static installProject = async (projectId, target, modsPath, visited = new Set(), {installed = RxModrinthCatalog.installed, enable = true} = {}) => {
+        if (visited.has(projectId)) return [];
+        if (installed.has(projectId)) return enable ? RxModrinthCatalog.enableInstalled(installed.get(projectId)) : [];
         visited.add(projectId);
         const version = await RxModrinthCatalog.pickVersion(projectId, target);
         if (!version) {
@@ -261,12 +319,12 @@ class RxModrinthCatalog {
             const depProject = dependency.project_id || (dependency.version_id
                 ? (await RxModrinthCatalog.call("GET", `/version/${encodeURIComponent(dependency.version_id)}`)).project_id
                 : null);
-            if (depProject) files.push(...await RxModrinthCatalog.installProject(depProject, target, modsPath, visited));
+            if (depProject) files.push(...await RxModrinthCatalog.installProject(depProject, target, modsPath, visited, {installed, enable}));
         }
         const file = RxModrinthCatalog.primaryFile(version);
         if (file) {
             files.push(await RxModrinthCatalog.download(file, modsPath));
-            RxModrinthCatalog.installed.set(projectId, {file: path.join(modsPath, file.filename), versionId: version.id, sha1: file.hashes?.sha1, projectId});
+            installed.set(projectId, {file: path.join(modsPath, file.filename), versionId: version.id, sha1: file.hashes?.sha1, projectId});
         }
         return files;
     };
@@ -310,7 +368,9 @@ class RxModrinthCatalog {
         RxModrinthCatalog.installing.add(projectId);
         RxModrinthCatalog.refreshCard(projectId);
         try {
-            const files = await RxModrinthCatalog.installProject(projectId, target, context.modsPath);
+            const installed = await RxModrinthCatalog.loadInstalled();
+            if (RxModsManager.getContext()?.modsPath !== context.modsPath) return;
+            const files = await RxModrinthCatalog.installProject(projectId, target, context.modsPath, new Set(), {installed});
             if (!files.length) return RxToasts.create(MESSAGES.mods.catalogInstalled, "check_circle");
             const [main, ...deps] = files.reverse();
             RxToasts.create(MESSAGES.mods.catalogDone, "download_done",
@@ -328,17 +388,13 @@ class RxModrinthCatalog {
     };
 
     static refreshCard = (projectId) => {
-        const $card = $(`#modal-mods .mc-card[data-project="${projectId}"]`);
-        if (!$card.length) return;
-        const installed = RxModrinthCatalog.installed.has(projectId);
-        const busy = RxModrinthCatalog.installing.has(projectId);
-        const $button = $card.find(".mc-actions > button:first-child");
-        if (installed) {
-            $button.replaceWith(`<button class="transparent mc-installed" disabled><span class="material-symbols-outlined">check</span><span>${RxModrinthCatalog.escape(MESSAGES.mods.catalogInstalled)}</span></button>`);
-        } else {
-            $button.prop("disabled", busy).find("span:last-child").text(busy ? MESSAGES.mods.catalogInstalling : MESSAGES.mods.catalogInstall);
-            $button.find(".material-symbols-outlined").text(busy ? "progress_activity" : "download").toggleClass("spin", busy);
-        }
+        RxModrinthCatalog.shown.set(projectId, RxModrinthCatalog.installed.has(projectId));
+        $(`#modal-mods .mc-card[data-project="${CSS.escape(projectId)}"] .mc-actions > button:first-child`).replaceWith(RxModrinthCatalog.buttonHtml(projectId));
+    };
+
+    // Список установленных узнали позже результатов поиска — поправляем только изменившиеся кнопки
+    static refreshInstalled = () => {
+        for (const [projectId, was] of [...RxModrinthCatalog.shown]) if (RxModrinthCatalog.installed.has(projectId) !== was) RxModrinthCatalog.refreshCard(projectId);
     };
 
     // ---------- обновления установленных модов ----------
@@ -442,7 +498,8 @@ class RxModrinthCatalog {
                     for (const dependency of (item.version.dependencies || []).filter(dep => dep.dependency_type === "required" && dep.project_id)) {
                         try {
                             if (!target?.loader) continue;
-                            const installed = await RxModrinthCatalog.installProject(dependency.project_id, target, context.modsPath, visited);
+                            // Выключенные моды здесь не трогаем: откат снимка убрал бы их вместе с новыми
+                            const installed = await RxModrinthCatalog.installProject(dependency.project_id, target, context.modsPath, visited, {enable: false});
                             installed.forEach(name => RxSnapshots.added(snap, path.join(context.modsPath, String(name))));
                             deps += installed.length;
                         } catch (error) {
@@ -456,11 +513,13 @@ class RxModrinthCatalog {
         };
         try {
             await (context.packId ? RxPacks.withPackFiles(context.packId, run) : run());
+        } catch (error) {
+            RxCollector.writeLog(`Modrinth: Updates were interrupted [error=${error}]`);
         } finally {
             if (done) RxSnapshots.commit(snap);
             else RxSnapshots.discard(snap);
+            $button.prop("disabled", false);
         }
-        $button.prop("disabled", false);
         RxModrinthCatalog.showUpdates([]);
         RxModrinthCatalog.autoChecked.delete(context.modsPath);
         RxModrinthCatalog.installedKey = "";

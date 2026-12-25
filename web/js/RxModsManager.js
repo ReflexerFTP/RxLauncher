@@ -274,9 +274,13 @@ class RxModsManager {
     static loadVerified = async (generation) => {
         const context = RxModsManager.getContext();
         if (!context || typeof RxModrinthVerify === "undefined" || RxPrivacy.isParanoid()) return;
-        let report;
-        try { report = await RxModScan.scan(context.modsPath); } catch (_) { return; }
-        const verified = await RxModScan.verified(report.files);
+        let report, verified;
+        // Нет сети или проверка не удалась — просто без значков
+        try {
+            report = await RxModScan.scan(context.modsPath);
+            if (!Array.isArray(report?.files)) return;
+            verified = await RxModScan.verified(report.files);
+        } catch (_) { return; }
         if (generation !== RxModsManager.metaGeneration) return;
         const byName = new Map(report.files.map(item => [item.name, item]));
         RxModsManager.files.forEach(file => {
@@ -484,8 +488,14 @@ class RxModsManager {
                 skipped++;
                 continue;
             }
-            fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
-            added++;
+            // Копия — в фоне: десяток крупных модов подряд подвешивал окно. Сбой одного файла не отменяет остальные
+            try {
+                await fsPromises.copyFile(source, destination, fs.constants.COPYFILE_EXCL);
+                added++;
+            } catch (error) {
+                skipped++;
+                RxCollector.writeLog(`Mods: Could not add ${path.basename(source)} [error=${error?.message || error}]`);
+            }
         }
         RxCollector.writeLog(`Mods: Added ${added}, skipped ${skipped}, rejected ${rejected} [version=${context.versionId}]`);
         if (added > 0 || skipped > 0) {
@@ -604,8 +614,9 @@ class RxModsManager {
             } else {
                 for (const name of names) {
                     const file = RxModsManager.resolveManagedPath(name, context);
-                    if (!file || !fs.existsSync(file)) return false;
-                    fs.unlinkSync(file);
+                    // Уже удалённый вручную файл — не повод бросать остальные
+                    if (!file) continue;
+                    await fsPromises.unlink(file).catch(error => { if (error?.code !== "ENOENT") throw error; });
                 }
             }
             names.forEach(name => RxModsManager.expanded.delete(name));

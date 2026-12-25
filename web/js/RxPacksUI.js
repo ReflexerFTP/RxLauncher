@@ -605,7 +605,7 @@ class RxPacksUI {
                     <img src="${RxPacksUI.escapeHtml(packData.icon || "assets/icon.png")}" />
                 </div>
                 <h2>${RxPacksUI.escapeHtml(packData.displayName)}</h2>
-                <span class="version">${RxPacksUI.escapeHtml(RxVersionsManager.versionToDisplayName(packData.baseVersion.full))}</span>
+                <span class="version">${RxPacksUI.escapeHtml(packData.baseVersion?.full ? RxVersionsManager.versionToDisplayName(packData.baseVersion.full) : "")}</span>
             </div>`)
         });
         $("#modal-packs .grid .item:not(.add)").click(function () {

@@ -53,7 +53,7 @@ function loadSettingsUI() {
         if (customWpPath === "" || !fs.existsSync(customWpPath)) {
             RxThemes.changeWallpaper(RxThemes.DEFAULT_WALLPAPER);
         } else {
-            $("#modal-settings .wp-item.placeholder").css("background-image", `url(${customWpPath.replaceAll("\\", "/")})`);
+            $("#modal-settings .wp-item.placeholder").css("background-image", `url("${pathToFileURL(customWpPath).href}")`);
         }
     }
 
@@ -95,7 +95,7 @@ function updateDiscordRpcSettingsUI() {
 async function checkNetworkCompatibility() {
     const $button = $("#modal-settings .network-check");
     const $status = $("#modal-settings .network-check-status");
-    const messages = MESSAGES?.startup?.multiplayerFix || {};
+    const messages = MESSAGES?.settings?.startup?.multiplayerFix || {};
     if ($button.prop("disabled")) {
         return false;
     }
@@ -134,14 +134,11 @@ $(function () {
     $("#modal-settings input[type='checkbox']").on("change", function () {
         let setting = $(this).parent().data("setting");
         let currentValue = $(this).is(":checked");
-        RxConfig.write(setting, currentValue);
-
         if (setting === "disableAnimations") {
-            if (currentValue === true) {
-                $("html").addClass("noAnimations");
-            } else {
-                $("html").removeClass("noAnimations");
-            }
+            // Уровень анимаций хранится отдельно и важнее флага — меняем его, иначе выбор терялся при перезапуске
+            Rx5.setAnimationsOff(currentValue);
+        } else {
+            RxConfig.write(setting, currentValue);
         }
 
         if (setting === "sidebarExpanded") {
@@ -277,14 +274,12 @@ $(function () {
 
         // Анимация плашки с каждой настройкой
         if (RxConfig.read("disableAnimations", false) !== true) {
-            $(tabElem).find(".settings-item:not(#aboutItem)").each(function (index) {
-                $(this).css("opacity", 0);
-                setTimeout(() => {
-                    animateCSSNode($(this)[0], "fadeIn").then(() => {
-                        $(this).css("opacity", 1);
-                    })
-                }, 80 * index)
-            })
+            // Раньше каждая строка ждала 80 мс × номер: низ длинной вкладки появлялся через секунды.
+            // Теперь вся вкладка на месте за ~0,3 с, анимацию ведёт видеокарта
+            $(tabElem).find(".settings-item:not(#aboutItem)").slice(0, 14).each(function (index) {
+                this.animate([{opacity: 0, transform: "translateY(6px)"}, {opacity: 1, transform: "none"}],
+                    {duration: 180, delay: Math.min(index, 8) * 16, easing: "ease-out", fill: "backwards"});
+            });
         }
     })
 });

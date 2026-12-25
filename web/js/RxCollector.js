@@ -160,14 +160,16 @@ class RxCollector {
         window.addEventListener("error", function (e) {
             RxCollector.writeLog("========================");
             RxCollector.writeLog("error event triggered at", Date.now());
-            RxCollector.writeLog("Message:", e.error.message);
-            RxCollector.writeLog("Full JSON:", JSON.stringify(e));
+            // e.error бывает пустым (ошибка чужого скрипта, ResizeObserver) — раньше обработчик ошибок сам падал на этом
+            RxCollector.writeLog("Message:", e.error?.message || e.message || "unknown");
+            if (e.error?.stack) RxCollector.writeLog("Stack:", e.error.stack);
             RxCollector.writeLog("========================");
         });
 
         // Заменяем функции консоли
         let oldConsole = console;
-        let newConsole = {};
+        // Остальные методы (debug, table, group, time…) — как были: без них любой такой вызов ронял код
+        let newConsole = Object.create(oldConsole);
         newConsole.log = function (...log) {
             oldConsole.log(...log);
             RxCollector.writeLog("BROWSER:", ...log);

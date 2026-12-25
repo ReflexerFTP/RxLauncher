@@ -59,6 +59,7 @@ class RxPacks {
     };
 
     static forgetManifest = (modpackId = null) => {
+        RxPacks.cacheVersion++;
         RxPacks.packsListCache = null;
         if (modpackId === null) RxPacks.manifestCache.clear();
         else RxPacks.manifestCache.delete(RxPacks.manifestKey(modpackId));
@@ -83,6 +84,58 @@ class RxPacks {
         return false;
     }
 
+    // Сведения о сборке без списка файлов — для плиток, списков и подписей. Полный манифест большой сборки весит
+    // сотни килобайт, а главная и список версий разбирали его по нескольку раз на каждую сборку
+    static getPackInfo = (modpackId) => {
+        if (!RxPacks.isSafePackId(modpackId)) return false;
+        // Для показа годится и устаревшая копия: она отдаётся сразу, а свежая читается в фоне
+        let cached = RxPacks.manifestCache.get(RxPacks.manifestKey(modpackId));
+        if (cached?.info && Date.now() - cached.at >= RxPacks.MANIFEST_TTL) RxPacks.refreshSoon();
+        if (!cached?.info) {
+            const manifest = RxPacks.getModpackManifest(modpackId);
+            if (!manifest) return false;
+            const {files, ...info} = manifest;
+            cached = RxPacks.cachedManifest(modpackId);
+            if (!cached) return info;
+            cached.info = info;
+        }
+        return {...cached.info, baseVersion: cached.info.baseVersion && {...cached.info.baseVersion}};
+    }
+
+    // Прочитать манифесты всех сборок параллельно, не останавливая интерфейс: при старте и когда копия в памяти устарела
+    // (синхронное чтение по одному держало окно тем дольше, чем больше сборок)
+    static warmup = async () => {
+        const root = GAME_DATA, rootKey = String(root || "").toLowerCase(), version = RxPacks.cacheVersion;
+        let names = [];
+        try { names = (await fsPromises.readdir(path.join(root, "modpacks"))).filter(RxPacks.isSafePackId); } catch (_) {}
+        const loaded = await Promise.all(names.map(async (id) => {
+            try {
+                const text = await fsPromises.readFile(path.join(root, "modpacks", id, "manifest.json"), "utf8");
+                const {files, ...info} = JSON.parse(text);
+                return {id, text, info};
+            } catch (_) {
+                return null;
+            }
+        }));
+        // Пока читали, сборку создали, удалили или изменили: прочитанное могло устареть
+        if (version !== RxPacks.cacheVersion || root !== GAME_DATA) return false;
+        const at = Date.now();
+        const ids = [];
+        loaded.filter(Boolean).forEach(({id, text, info}) => {
+            RxPacks.manifestCache.set(RxPacks.manifestKey(id), {text, info, at});
+            ids.push(id);
+        });
+        RxPacks.packsListCache = {root: rootKey, ids, at};
+        return true;
+    }
+
+    static cacheVersion = 0;
+    static refreshing = null;
+    static refreshSoon = () => {
+        if (RxPacks.refreshing || typeof fsPromises === "undefined") return;
+        RxPacks.refreshing = RxPacks.warmup().catch(() => {}).finally(() => { RxPacks.refreshing = null; });
+    };
+
     // Сохранить манифест пака
     static writeModpackManifest = (modpackId, manifestData) => {
         if (!RxPacks.isSafePackId(modpackId)) throw new Error("Invalid modpack ID");
@@ -98,6 +151,7 @@ class RxPacks {
             fs.writeFileSync(temporary, text);
             fs.renameSync(temporary, target);
             RxPacks.manifestCache.set(RxPacks.manifestKey(modpackId), {text, at: Date.now()});
+            RxPacks.cacheVersion++;
             return true;
         } finally {
             if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
@@ -441,25 +495,32 @@ class RxPacks {
         };
     }
 
+    // Ни одна папка на пути внутри сборки не должна быть ссылкой: иначе файлы архива запишутся в чужое место
+    static assertNoLinkedFolder = async (destination, modpackPath) => {
+        let current = destination;
+        while (current !== modpackPath && current.startsWith(modpackPath + path.sep)) {
+            const stat = await fsPromises.lstat(current).catch(error => {
+                if (error.code === "ENOENT" || error.code === "ENOTDIR") return null;
+                throw error;
+            });
+            if (stat?.isSymbolicLink()) throw new Error("Pack override targets a linked folder");
+            current = path.dirname(current);
+        }
+    };
+
     static copyModrinthOverrides = async (decompPath, modpackPath) => {
         for (const overridesDirectory of ["overrides", "client-overrides"]) {
             const sourcePath = path.join(decompPath, overridesDirectory);
             if (fs.existsSync(sourcePath)) {
                 const realSourceRoot = fs.realpathSync(sourcePath);
-                await fsExtra.copy(sourcePath, modpackPath, {overwrite: true, filter: (source, destination) => {
+                await fsExtra.copy(sourcePath, modpackPath, {overwrite: true, filter: async (source, destination) => {
                     if (source === sourcePath) return true;
                     const relative = path.relative(sourcePath, source);
                     RxPacks.safety().safePackPath(relative, {allowBackslashes: true});
-                    if (fs.lstatSync(source).isSymbolicLink()) throw new Error("Pack override contains a link");
-                    const realSource = fs.realpathSync(source);
+                    if ((await fsPromises.lstat(source)).isSymbolicLink()) throw new Error("Pack override contains a link");
+                    const realSource = await fsPromises.realpath(source);
                     if (!realSource.startsWith(realSourceRoot + path.sep)) throw new Error("Pack override escapes archive");
-                    let current = destination;
-                    while (current !== modpackPath && current.startsWith(modpackPath + path.sep)) {
-                        if (fs.existsSync(current) && fs.lstatSync(current).isSymbolicLink()) {
-                            throw new Error("Pack override targets a linked folder");
-                        }
-                        current = path.dirname(current);
-                    }
+                    await RxPacks.assertNoLinkedFolder(destination, modpackPath);
                     return true;
                 }});
             }
@@ -600,21 +661,16 @@ class RxPacks {
                     removed++;
                 }
             }
-            await fsExtra.copy(stagePath, modpackPath, {overwrite: true, filter: (from, to) => {
+            await fsExtra.copy(stagePath, modpackPath, {overwrite: true, filter: async (from, to) => {
                 if (from === stagePath) return true;
                 const relative = RxPacks.safety().safePackPath(path.relative(stagePath, from), {allowBackslashes: true});
-                let current = to;
-                while (current !== modpackPath && current.startsWith(modpackPath + path.sep)) {
-                    if (fs.existsSync(current) && fs.lstatSync(current).isSymbolicLink()) {
-                        throw new Error("Pack override targets a linked folder");
-                    }
-                    current = path.dirname(current);
-                }
-                if (fs.lstatSync(from).isFile() && !changedFiles.has(to)) {
-                    const original = fs.existsSync(to) ? path.join(rollbackRoot, "overrides", relative) : null;
+                await RxPacks.assertNoLinkedFolder(to, modpackPath);
+                if ((await fsPromises.lstat(from)).isFile() && !changedFiles.has(to)) {
+                    const exists = await fsPromises.access(to).then(() => true, () => false);
+                    const original = exists ? path.join(rollbackRoot, "overrides", relative) : null;
                     if (original) {
-                        fs.mkdirSync(path.dirname(original), {recursive: true});
-                        fs.copyFileSync(to, original);
+                        await fsPromises.mkdir(path.dirname(original), {recursive: true});
+                        await fsPromises.copyFile(to, original);
                     }
                     RxSnapshots.keepCopy(snap, to);
                     changedFiles.set(to, original);
@@ -831,7 +887,7 @@ class RxPacks {
     // Сменить иконку пака
     static changePackIcon = async (modpackId) => {
         if (!RxPacks.isModpackExists(modpackId)) {
-            return resolve(false);
+            return false;
         }
 
         let result = await ipcRenderer.invoke("open-dialog", {
@@ -843,13 +899,11 @@ class RxPacks {
             return false;
         }
 
-        let modpackData = RxPacks.getModpackManifest(modpackId);
-        modpackData.icon = "pack";
+        // Сначала картинка, потом отметка о ней: если файл не скопировался, у сборки остаётся прежняя иконка
+        await fsPromises.copyFile(result[0], path.join(GAME_DATA, "modpacks", modpackId, "icon.png"));
+        RxBlockIcons.forgetIconStamp(modpackId);
+        const modpackData = {...RxPacks.getModpackManifest(modpackId), icon: "pack", blockIcon: undefined};
         RxPacks.writeModpackManifest(modpackId, modpackData);
-
-        let iconPath = path.join(GAME_DATA, "modpacks", modpackId, "icon.png");
-
-        await fs.copyFile(result[0], iconPath);
         RxPackManagerUI.loadModpackIcon(modpackData);
         RxPacksUI.refreshDirectorySelect();
         return true;
@@ -1008,7 +1062,9 @@ class RxPacks {
                     toVersion: targetVersionId
                 };
             } catch (error) {
-                if (snap) RxSnapshots.discard(snap);
+                // Часть модов уже перенесена в снимок: выбросить его — значит потерять их. Сохраняем, чтобы можно было откатиться
+                if (snap && (snap.removed.length || snap.replaced.length || snap.added.length)) RxSnapshots.commit(snap);
+                else if (snap) RxSnapshots.discard(snap);
                 throw error;
             }
         });

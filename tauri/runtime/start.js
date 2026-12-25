@@ -10,6 +10,12 @@
     window.global = window;
     window.Buffer = Buffer;
     window.process = process;
+    // jQuery загружается отложенным скриптом и считает страницу готовой сразу: обработчики $(…) первых файлов срабатывали
+    // между загрузкой остальных и иногда падали («RxModals is not defined» — консоль оставалась без кнопок).
+    // Ждём, пока загрузятся все скрипты
+    const jQuery = require("jquery");
+    jQuery.holdReady(true);
+    document.addEventListener("DOMContentLoaded", () => jQuery.holdReady(false), {once: true});
     window.setImmediate = (fn, ...args) => setTimeout(fn, 0, ...args);
     window.clearImmediate = timer => clearTimeout(timer);
     const paths = bridge.syncValue("app.paths");

@@ -101,7 +101,7 @@ class RxStatisticsUI {
         });
     };
 
-    static formatNumber = (value) => new Intl.NumberFormat(RxStatisticsUI.locale()).format(Number(value) || 0);
+    static formatNumber = (value) => RxUtils.intl("NumberFormat", RxStatisticsUI.locale()).format(Number(value) || 0);
 
     static formatDuration = (seconds, compact = false) => {
         const total = Math.max(0, Math.floor(Number(seconds) || 0));
@@ -118,7 +118,7 @@ class RxStatisticsUI {
 
     static formatDate = (timestamp) => {
         if (!timestamp) return "—";
-        return new Intl.DateTimeFormat(RxStatisticsUI.locale(), {
+        return RxUtils.intl("DateTimeFormat", RxStatisticsUI.locale(), {
             day: "2-digit",
             month: "short",
             hour: "2-digit",
@@ -326,7 +326,7 @@ class RxStatisticsUI {
     };
 
     static exportStatistics = async () => {
-        RxPlayStats.checkpoint(true);
+        RxPlayStats.checkpoint(false);
         const date = RxPlayStats.dayKey();
         const target = await ipcRenderer.invoke("save-dialog", {
             title: MESSAGES.statistics.export,
@@ -335,6 +335,8 @@ class RxStatisticsUI {
         });
         if (!target) return false;
         try {
+            // Копируем файл с диска — последние минуты игры должны в него попасть
+            RxPlayStats.saveStats();
             fs.copyFileSync(RxPlayStats.getStoragePath(), target);
             RxToasts.create(MESSAGES.statistics.exported, "download_done", path.basename(target));
             return true;

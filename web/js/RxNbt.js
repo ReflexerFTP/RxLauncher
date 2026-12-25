@@ -11,6 +11,7 @@ const MAX_DEPTH = 64;
 
 class RxNbt {
     static TAG_END = 0;
+    static MAX_OUTPUT = MAX_OUTPUT;
 
     static read = (buffer) => {
         if (!Buffer.isBuffer(buffer) || buffer.length > MAX_OUTPUT) throw new Error("Invalid NBT size");

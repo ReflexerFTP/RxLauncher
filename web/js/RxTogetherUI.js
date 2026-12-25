@@ -161,12 +161,16 @@ class RxTogetherUI {
     };
 
     // ---------- принять код (поддерживает и статический RX1-, и живой RXS-код автосинхронизации) ----------
+    static checkToken = 0;
     static check = async (text = null) => {
+        const token = ++RxTogetherUI.checkToken;
         const $modal = RxTogetherUI.$modal();
         const value = text ?? String($modal.find("[data-join-code]").val() || "");
         try {
             const syncCode = RxShare.extractSyncCode(value);
             const data = syncCode ? await RxShare.fetchLivePack(syncCode) : RxShare.decode(value);
+            // Пока ждали ответа, вставили другой код — показывать старый уже нельзя
+            if (token !== RxTogetherUI.checkToken) return false;
             RxTogetherUI.pending = data;
             const esc = RxTogetherUI.escape;
             $modal.find("[data-join-name]").text(data.n);
@@ -187,6 +191,7 @@ class RxTogetherUI {
             $modal.find("[data-join-preview]").prop("hidden", false);
             return true;
         } catch (error) {
+            if (token !== RxTogetherUI.checkToken) return false;
             RxTogetherUI.pending = null;
             $modal.find("[data-join-preview]").prop("hidden", true);
             RxToasts.create(RxTogetherUI.errorText(error), "error", "", "error");
@@ -281,7 +286,10 @@ class RxTogetherUI {
             if (/RX[1S]-/i.test(text)) RxTogetherUI.check(text);
         });
         $modal.on("click", '[data-join-action="check"]', () => RxTogetherUI.check());
-        $modal.on("input", "[data-join-code]", () => $modal.find("[data-join-preview]").prop("hidden", true));
+        $modal.on("input", "[data-join-code]", () => {
+            RxTogetherUI.checkToken++;
+            $modal.find("[data-join-preview]").prop("hidden", true);
+        });
         $modal.on("click", '[data-join-action="install-play"]', function () { RxTogetherUI.install(true, $(this)); });
         $modal.on("click", '[data-join-action="install"]', function () { RxTogetherUI.install(false, $(this)); });
         $modal.on("click", "[data-history-action]", function () {

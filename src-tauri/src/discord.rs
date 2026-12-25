@@ -36,7 +36,9 @@ async fn read_frame(pipe: &mut Pipe) -> Result<(u32, Value), BridgeError> {
         return Err(BridgeError::new("Discord frame is too large"));
     }
     let mut body = vec![0u8; length];
-    pipe.read_exact(&mut body).await.map_err(|e| BridgeError::new(e.to_string()))?;
+    tokio::time::timeout(std::time::Duration::from_secs(5), pipe.read_exact(&mut body)).await
+        .map_err(|_| BridgeError::new("Discord did not answer"))?
+        .map_err(|e| BridgeError::new(e.to_string()))?;
     Ok((op, serde_json::from_slice(&body).unwrap_or(Value::Null)))
 }
 

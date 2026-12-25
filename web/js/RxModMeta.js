@@ -3,7 +3,8 @@
 class RxModMeta {
     static cache = new Map();          // fullPath -> {stamp, meta}
     static MAX_CACHE_ENTRIES = 1024;
-    static MAX_CACHE_BYTES = 16 * 1024 * 1024;
+    // Меньше объёма иконок большой сборки нельзя: кеш вытеснял бы сам себя и каждый раз читал все JAR заново
+    static MAX_CACHE_BYTES = 48 * 1024 * 1024;
     static MAX_ENTRY_BYTES = 2 * 1024 * 1024;
     static MAX_NESTED_BYTES = 6 * 1024 * 1024;
     static MAX_ICON_BYTES = 256 * 1024;
@@ -251,6 +252,11 @@ class RxModMeta {
         const body = match[2].replace(/-.*$/, "");
         if (/(^|\.)[xX*]($|\.)/.test(body)) {
             const prefix = body.split(".").filter((part) => !/^[xX*]$/.test(part)).map(Number);
+            // «>=1.20.x» — это нижняя граница, а не «только 1.20»
+            if (op === ">=" || op === "<") {
+                const bound = RxModMeta.compare(version, [prefix[0] || 0, prefix[1] || 0, prefix[2] || 0]);
+                return op === ">=" ? bound >= 0 : bound < 0;
+            }
             return prefix.every((part, index) => part === version[index]);
         }
         const target = RxModMeta.parseVersion(body);
@@ -272,7 +278,7 @@ class RxModMeta {
         const alternatives = Array.isArray(spec) ? spec.map(String) : String(spec).split("||");
         let unknown = false;
         for (const alternative of alternatives) {
-            const results = alternative.trim().split(/\s+/).map((token) => RxModMeta.matchSemverToken(token, version));
+            const results = alternative.trim().replace(/(>=|<=|>|<|=|~|\^)\s+/g, "$1").split(/\s+/).map((token) => RxModMeta.matchSemverToken(token, version));
             if (results.every((result) => result === true)) return true;
             if (!results.includes(false)) unknown = true;
         }

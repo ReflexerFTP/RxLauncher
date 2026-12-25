@@ -30,7 +30,7 @@ class RxWorldsUI {
 
     static relativeTime = (time) => {
         const minutes = Math.round((Date.now() - time) / 60000);
-        const rtf = new Intl.RelativeTimeFormat(RxTranslator.getCurrentLanguage() === "en" ? "en" : "ru", {numeric: "auto"});
+        const rtf = RxUtils.intl("RelativeTimeFormat", RxTranslator.getCurrentLanguage(), {numeric: "auto"});
         if (minutes < 60) return rtf.format(-minutes, "minute");
         if (minutes < 1440) return rtf.format(-Math.round(minutes / 60), "hour");
         return rtf.format(-Math.round(minutes / 1440), "day");
@@ -47,18 +47,30 @@ class RxWorldsUI {
         else RxInstancesUI.render();
     };
 
+    // false — пока миры читались, начали читать заново: рисовать этот список уже не нужно
+    static loadToken = 0;
     static load = async () => {
+        const token = ++RxWorldsUI.loadToken;
         const groups = await RxWorldsManager.getAllWorlds();
-        RxWorldsUI.worlds = groups.flatMap(group => group.worlds.map(world => {
-            let played = 0;
-            try { played = fs.statSync(path.join(world.path, "level.dat")).mtimeMs; } catch (_) {}
-            return {...world, savesDir: group.path, location: RxWorldsUI.locationLabel(group.path), played, backups: RxWorldBackups.list(world.path)};
-        })).sort((a, b) => b.played - a.played);
+        const list = groups.flatMap(group => {
+            const location = group.worlds.length ? RxWorldsUI.locationLabel(group.path) : "";
+            return group.worlds.map(world => ({...world, savesDir: group.path, location}));
+        });
+        const worlds = await RxWorldsManager.parallel(list, async world => {
+            const [played, backups] = await Promise.all([
+                fsPromises.stat(path.join(world.path, "level.dat")).then(stat => stat.mtimeMs, () => 0),
+                RxWorldBackups.listAsync(world.path)
+            ]);
+            return {...world, played, backups};
+        });
+        if (token !== RxWorldsUI.loadToken) return false;
+        RxWorldsUI.worlds = worlds.sort((a, b) => b.played - a.played);
+        return true;
     };
 
     static render = async (reload = true) => {
         const $modal = $("#modal-instances");
-        if (reload) await RxWorldsUI.load();
+        if (reload && !await RxWorldsUI.load()) return;
         const esc = RxWorldsUI.escape;
         // Фильтр по месту: только реально встречающиеся папки
         const locations = [...new Map(RxWorldsUI.worlds.map(world => [world.savesDir, world.location])).entries()];
@@ -282,7 +294,7 @@ class RxWorldsUI {
             const target = RxWorldsUI.freeName(destination, path.basename(worldPath));
             try {
                 fs.mkdirSync(destination, {recursive: true});
-                await fsExtra.copy(worldPath, target, {filter: item => !fs.lstatSync(item).isSymbolicLink() && path.basename(item) !== "session.lock"});
+                await fsExtra.copy(worldPath, target, {filter: async item => path.basename(item) !== "session.lock" && !(await fsPromises.lstat(item)).isSymbolicLink()});
                 RxToasts.create(RxWorldsUI.t("copied", "Мир скопирован"), "move_item", RxWorldsUI.locationLabel(destination), "success");
             } catch (error) {
                 RxCollector.writeLog(`Worlds: Copy failed [world=${worldPath}] [to=${target}] [error=${error}]`);

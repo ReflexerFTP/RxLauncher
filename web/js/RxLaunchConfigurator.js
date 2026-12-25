@@ -190,7 +190,7 @@
 
         let gameArgs = RxConfig.read("gameStartParams", "").toString().trim();
 
-        const xmsValue = gameArgs.match(/\-Xms.*(M|G)/gmi);
+        const xmsValue = gameArgs.match(/-Xms\d+[MG]/i);
         if (xmsValue && xmsValue.length >= 1) {
             const isGiga = xmsValue[0].slice(-1).toString().toUpperCase() === "G";
             let xmsNumVal = parseInt(xmsValue[0].replaceAll(/[^0-9]/g, ""));

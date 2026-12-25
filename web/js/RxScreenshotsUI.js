@@ -54,6 +54,14 @@ class RxScreenshotsUI {
         const sources = [{dir: path.join(GAME_DATA, "screenshots"), label: MESSAGES.screenshots.mainFolder}];
         const scan = (root, labelFor) => {
             try {
+                // Все папки screenshots — одним обращением, а не проверкой у каждой сборки
+                if (typeof fs.rxListSync === "function") {
+                    fs.rxListSync(root, {depth: 2}).forEach(entry => {
+                        const [name, folder, ...rest] = entry.name.split(/[\\/]/);
+                        if (entry.kind === "dir" && !rest.length && folder?.toLowerCase() === "screenshots") sources.push({dir: path.join(root, name, folder), label: labelFor(name)});
+                    });
+                    return;
+                }
                 fs.readdirSync(root, {withFileTypes: true}).filter(entry => entry.isDirectory()).forEach(entry => {
                     const dir = path.join(root, entry.name, "screenshots");
                     if (fs.existsSync(dir)) sources.push({dir, label: labelFor(entry.name)});
@@ -65,7 +73,7 @@ class RxScreenshotsUI {
         });
         // Сборки — под их названиями
         scan(path.join(GAME_DATA, "modpacks"), (name) => {
-            try { return RxPacks.getModpackManifest(name)?.displayName || name; } catch (_) { return name; }
+            try { return RxPacks.getPackInfo(name)?.displayName || name; } catch (_) { return name; }
         });
         return sources;
     };
@@ -116,7 +124,7 @@ class RxScreenshotsUI {
         const diff = Math.round((startOf(today) - startOf(day)) / 86400000);
         if (diff === 0) return MESSAGES.screenshots.today;
         if (diff === 1) return MESSAGES.screenshots.yesterday;
-        return new Intl.DateTimeFormat(RxScreenshotsUI.locale(),
+        return RxUtils.intl("DateTimeFormat", RxScreenshotsUI.locale(),
             {day: "numeric", month: "long", year: day.getFullYear() === today.getFullYear() ? undefined : "numeric"}).format(day);
     };
 

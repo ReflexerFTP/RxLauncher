@@ -1,7 +1,13 @@
 // Замена модуля electron: IPC идёт в Rust-ядро, события ядра приходят как Tauri events «rx:<канал>»
 const bridge = require("./bridge");
 
-const subscriptions = new Map(); // listener -> отписка
+const subscriptions = new Map(); // канал -> (listener -> отписка)
+const remember = (channel, listener, off) => {
+    if (!subscriptions.has(channel)) subscriptions.set(channel, new Map());
+    const channelListeners = subscriptions.get(channel);
+    if (channelListeners.has(listener)) channelListeners.get(listener)();
+    channelListeners.set(listener, off);
+};
 // Часть каналов обслуживает сам интерфейс (services.js), остальные — ядро
 let services = null;
 const local = channel => {
@@ -24,29 +30,32 @@ const ipcRenderer = {
     sendSync: (channel, ...args) => bridge.syncValue("ipc", {channel, args}),
     on(channel, listener) {
         const off = bridge.listen(`rx:${channel}`, payload => listener({sender: ipcRenderer}, ...(Array.isArray(payload) ? payload : [payload])));
-        subscriptions.set(listener, off);
+        remember(channel, listener, off);
         return ipcRenderer;
     },
     once(channel, listener) {
         const off = bridge.listen(`rx:${channel}`, payload => {
-            off();
+            ipcRenderer.removeListener(channel, listener);
             listener({sender: ipcRenderer}, ...(Array.isArray(payload) ? payload : [payload]));
         });
-        subscriptions.set(listener, off);
+        remember(channel, listener, off);
         return ipcRenderer;
     },
-    removeListener(_channel, listener) {
-        const off = subscriptions.get(listener);
+    removeListener(channel, listener) {
+        const off = subscriptions.get(channel)?.get(listener);
         if (off) off();
-        subscriptions.delete(listener);
+        subscriptions.get(channel)?.delete(listener);
         return ipcRenderer;
     },
     off(channel, listener) {
         return ipcRenderer.removeListener(channel, listener);
     },
-    removeAllListeners() {
-        for (const off of subscriptions.values()) off();
-        subscriptions.clear();
+    // Без канала — все подписки, с каналом — только его
+    removeAllListeners(channel) {
+        for (const name of channel === undefined ? [...subscriptions.keys()] : [channel]) {
+            for (const off of subscriptions.get(name)?.values() || []) off();
+            subscriptions.delete(name);
+        }
         return ipcRenderer;
     }
 };

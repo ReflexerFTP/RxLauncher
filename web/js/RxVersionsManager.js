@@ -352,7 +352,7 @@ class RxVersionsManager {
         const result = new Set();
         const readDirs = (dirPath) => {
             try {
-                return fs.existsSync(dirPath) ? fs.readdirSync(dirPath) : [];
+                return fs.readdirSync(dirPath);
             } catch (_) {
                 return [];
             }
@@ -396,7 +396,8 @@ class RxVersionsManager {
             const version = isLoader ? name.slice(dash + 1) : name;
             if (!/^\d+\.\d+/.test(version)) return;
             // Чистая папка vanilla без манифеста — недокачанная версия
-            if (!isLoader && !fs.existsSync(path.join(GAME_DATA, "versions", name, `${name}.json`))) return;
+            if (!isLoader && !(typeof RxCustomVersions !== "undefined" ? RxCustomVersions.hasManifest(name)
+                : fs.existsSync(path.join(GAME_DATA, "versions", name, `${name}.json`)))) return;
             const id = `${type}-${version}`;
             entries.push({
                 id,
@@ -479,9 +480,18 @@ class RxVersionsManager {
         return {versions: merged, offline: result.vanilla.length === 0};
     }
 
-    // Получить избранные версии
+    // Версии игры, под которые есть загрузчик (новые первыми): из сохранённого списка, а если его ещё нет — из сети
+    static versionsOfLoader = async (loader) => {
+        const pick = lists => Array.isArray(lists?.[loader]) ? lists[loader].filter(item => typeof item === "string") : [];
+        let versions = pick(RxVersionsManager.readVersionsCache());
+        if (!versions.length) versions = pick(RxVersionsManager.mergeWithVersionsCache(await RxVersionsManager.getAllVersionsAvailable()).versions);
+        return [...versions].sort((a, b) => RxVersionsManager.compareGameVersions(b, a));
+    }
+
+    // Получить избранные версии (копия: правка списка не должна незаметно менять настройки в памяти)
     static getFavoriteVersions = () => {
-        return RxConfig.read("favoriteVersions", []);
+        const favorites = RxConfig.read("favoriteVersions", []);
+        return Array.isArray(favorites) ? [...favorites] : [];
     }
 
     // Добавить/удалить версию из избранного
@@ -503,7 +513,7 @@ class RxVersionsManager {
         const modpacksList = RxPacks.getPacksList();
         if (modpacksList.length > 0) {
             modpacksList.forEach((pack) => {
-                const packData = RxPacks.getModpackManifest(pack);
+                const packData = RxPacks.getPackInfo(pack);
                 if (!packData?.id) return;
                 resultList.push({
                     id: "pack-" + packData.id,
@@ -616,8 +626,8 @@ class RxVersionsManager {
                 displayType = "Quilt";
                 break;
             case "pack":
-                let packData = RxPacks.getModpackManifest(parsed.name);
-                return `${MESSAGES.versions.pack} ${packData.displayName}`;
+                // Сборку могли удалить: тогда вместо «undefined» — её имя
+                return `${MESSAGES.versions.pack} ${RxPacks.getPackInfo(parsed.name)?.displayName || parsed.name}`;
             case "custom":
                 return parsed.name;
             case "horizon":
@@ -637,10 +647,12 @@ class RxVersionsManager {
 
     // Задать активную версию
     static setActiveVersion = (version) => {
-        if (version.split("-").length < 2) {
+        // "none" — ничего не выбрано (например, активную сборку удалили): раньше такой сброс отклонялся
+        if (version !== "none" && version.split("-").length < 2) {
             return false;
         }
-        RxConfig.write("activeVersion", version);
+        // В памяти — сразу, на диск — чуть позже: при листании сборок запись на каждую плитку тормозила ряд
+        RxConfig.writeDeferred("activeVersion", version);
         RxVersionsUI.reloadButtonUI();
         if (typeof RxVersionArtwork !== "undefined") RxVersionArtwork.update(version);
         if (typeof RxModsManager !== "undefined" && RxModals.isModalShown("mods")) RxModsManager.refresh();

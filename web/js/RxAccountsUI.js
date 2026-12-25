@@ -152,6 +152,7 @@ class RxAccountsUI {
             row.removeEventListener("pointercancel", onUp);
             document.removeEventListener("pointermove", onMove);
             document.removeEventListener("pointerup", onUp);
+            document.removeEventListener("pointercancel", onUp);
 
             if (!dragging) {
                 if (ev.type === "pointerup") RxAccountsUI.selectAccount(row.dataset.uuid);
@@ -170,6 +171,7 @@ class RxAccountsUI {
 
         document.addEventListener("pointermove", onMove);
         document.addEventListener("pointerup", onUp);
+        document.addEventListener("pointercancel", onUp);
     }
 
     static selectAccount = (uuid) => {

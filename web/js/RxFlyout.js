@@ -42,7 +42,7 @@ class RxFlyout {
     // Задать значение прогресс бара (-1 - бесконечный)
     static setProgress = (progress) => {
         let progressElem = $(".flyout .progress-pill .inner");
-        if (progress < -1 || progress > 100) {
+        if (!Number.isFinite(progress) || progress < -1 || progress > 100) {
             return false;
         }
 

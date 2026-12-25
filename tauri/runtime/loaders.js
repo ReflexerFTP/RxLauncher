@@ -26,10 +26,17 @@ const get = async (url, maxBytes = 32 * 1024 * 1024) => {
 };
 const getJson = async url => JSON.parse(await get(url));
 const xmlVersions = xml => [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map(match => match[1].trim());
+// Номер NeoForge → версия Minecraft: 21.1.77 → 1.21.1, 21.0.167 → 1.21. С 2026 года игра нумеруется по годам: 26.1.2.5 → 26.1.2, 26.1.0.7 → 26.1
+const neoForgeGame = version => {
+    const [major, minor, patch] = version.split(".");
+    const tail = value => value && value !== "0" ? `.${value}` : "";
+    return Number(major) >= 26 ? `${major}.${minor}${tail(patch)}` : `1.${major}${tail(minor)}`;
+};
 const unique = list => [...new Set(list)].map(version => ({version, stable: true}));
 const configViaCore = type => async ({gameVersion, rootPath}) => bridge.value("ipc", {channel: "generate-mclc-config", args: [{type, version: gameVersion, gameData: rootPath}]});
 
 module.exports = {
+    neoForgeGame,
     vanilla: {
         id: "vanilla",
         getVersionManifest: () => getJson("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"),
@@ -53,11 +60,8 @@ module.exports = {
     neoforge: {
         id: "neoforge",
         listSupportedVersions: async () => unique(xmlVersions(await get("https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"))
-            .filter(version => !version.includes("-beta"))
-            .map(version => {
-                const [major, minor] = version.split(".");
-                return `1.${major}.${minor}`;
-            })),
+            .filter(version => /^\d+(\.\d+)+$/.test(version))
+            .map(neoForgeGame)),
         getMCLCLaunchConfig: configViaCore("neoforge")
     },
     liner: {id: "liner"}

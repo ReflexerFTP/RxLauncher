@@ -1825,7 +1825,8 @@ class RxPatchNotes {
         changes: RxPatchNotes.localized(item.changes)
     }));
 
-    static formatDate = (value) => new Intl.DateTimeFormat(
+    static formatDate = (value) => RxUtils.intl(
+        "DateTimeFormat",
         RxPatchNotes.locale(),
         {day: "numeric", month: "long", year: "numeric"}
     ).format(new Date(value));

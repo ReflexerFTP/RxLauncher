@@ -264,8 +264,9 @@ class RxImport {
         }
         const total = jobs.reduce((sum, job) => sum + job.size, 0);
         let copied = 0, failed = 0;
+        const paint = RxImport.painter(onProgress);
         ["mods", "config", "resourcepacks", "shaderpacks", "saves"].forEach(dir => fs.mkdirSync(path.join(root, dir), {recursive: true}));
-        for (const job of jobs) {
+        await RxImport.eachFile(jobs, async job => {
             try {
                 await fsPromises.mkdir(path.dirname(job.to), {recursive: true});
                 await fsPromises.copyFile(job.from, job.to);
@@ -274,8 +275,9 @@ class RxImport {
                 RxCollector.writeLog(`Import: copy failed [file=${job.from}] [error=${error.message}]`);
             }
             copied += job.size;
-            onProgress(copied, total, path.basename(job.from));
-        }
+            paint(copied, total, path.basename(job.from));
+        });
+        paint(copied, total, "", true);
         RxPacks.writeModpackManifest(id, {
             id,
             uuid: crypto.randomUUID(),
@@ -290,10 +292,44 @@ class RxImport {
         return {id, copied: jobs.length - failed, failed};
     };
 
+    // Несколько файлов одновременно: мелкие (ассеты, конфиги) по одному копируются в разы дольше
+    static PARALLEL = 6;
+    static eachFile = async (jobs, task) => {
+        let next = 0;
+        await Promise.all(Array.from({length: Math.min(RxImport.PARALLEL, jobs.length)}, async () => {
+            while (next < jobs.length) await task(jobs[next++]);
+        }));
+    };
+
+    // Полоска прогресса обновляется не чаще 8 раз в секунду, а не на каждый из тысяч файлов
+    static painter = (onProgress) => {
+        let last = 0;
+        return (copied, total, label, force = false) => {
+            const now = Date.now();
+            if (!force && now - last < 120) return;
+            last = now;
+            onProgress(copied, total, label);
+        };
+    };
+
     // Все файлы папки (без ссылок): [{full, rel, size}]
+    static LIST_DEPTH = 8;
+    static LIST_LIMIT = 200000;
     static walk = async (dir, base = dir, out = []) => {
         let entries = [];
-        try { if (fs.lstatSync(dir).isSymbolicLink()) return out; } catch (_) { return out; }
+        try { if ((await fsPromises.lstat(dir)).isSymbolicLink()) return out; } catch (_) { return out; }
+        // Ядро отдаёт дерево сразу с размерами: иначе на каждый файл уходил отдельный запрос
+        if (typeof fsPromises.rxList === "function") {
+            const list = await fsPromises.rxList(dir, {depth: RxImport.LIST_DEPTH, limit: RxImport.LIST_LIMIT}).catch(() => null);
+            if (list && list.length < RxImport.LIST_LIMIT) {
+                const prefix = path.relative(base, dir);
+                for (const item of list) {
+                    if (item.kind === "file") out.push({full: path.join(dir, item.name), rel: prefix ? path.join(prefix, item.name) : item.name, size: item.size});
+                    else if (item.kind === "dir" && item.name.split(/[\\/]/).length >= RxImport.LIST_DEPTH) await RxImport.walk(path.join(dir, item.name), base, out);
+                }
+                return out;
+            }
+        }
         try { entries = await fsPromises.readdir(dir, {withFileTypes: true}); } catch (_) { return out; }
         for (const entry of entries) {
             const full = path.join(dir, entry.name);
@@ -374,8 +410,10 @@ class RxImport {
                 count = items.length;
             } else {
                 for (const dir of part.dirs) {
-                    for (const file of await RxImport.walk(path.join(sourceDir, dir))) {
-                        if (part.keepExisting && fs.existsSync(path.join(GAME_DATA, dir, file.rel))) continue;
+                    const files = await RxImport.walk(path.join(sourceDir, dir));
+                    const present = part.keepExisting && files.length ? await RxImport.presentFiles(path.join(GAME_DATA, dir)) : null;
+                    for (const file of files) {
+                        if (present?.has(file.rel.toLowerCase())) continue;
                         count++;
                         bytes += file.size;
                     }
@@ -384,6 +422,25 @@ class RxImport {
             result[part.id] = {count, bytes, items};
         }
         return result;
+    };
+
+    static presentFiles = async (dir) => new Set((await RxImport.walk(dir)).map(file => file.rel.toLowerCase()));
+
+    // Проверка, что путь не уводит из папки игры через ссылку. Каждая папка проверяется один раз за импорт
+    static folderGuard = () => {
+        const root = path.resolve(GAME_DATA), known = new Set();
+        const check = async (dir) => {
+            if (known.has(dir)) return;
+            if (dir !== root) {
+                const rel = path.relative(root, dir);
+                if (!rel || rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel)) throw new Error("Import path leaves game data");
+                await check(path.dirname(dir));
+                try { if ((await fsPromises.lstat(dir)).isSymbolicLink()) throw new Error("Linked import path"); }
+                catch (error) { if (error.code !== "ENOENT") throw error; }
+            }
+            known.add(dir);
+        };
+        return target => check(path.dirname(path.resolve(target)));
     };
 
     static describe = (id, info) => {
@@ -480,7 +537,10 @@ class RxImport {
             } else if (part.dirs) {
                 const base = part.shared ? GAME_DATA : target;
                 for (const dir of part.dirs) {
-                    for (const file of await RxImport.walk(path.join(sourceDir, dir))) {
+                    const files = await RxImport.walk(path.join(sourceDir, dir));
+                    const present = part.keepExisting && files.length ? await RxImport.presentFiles(path.join(base, dir)) : null;
+                    for (const file of files) {
+                        if (present?.has(file.rel.toLowerCase())) { stats.skipped++; continue; }
                         jobs.push({part, from: file.full, to: path.join(base, dir, file.rel), rel: path.join(dir, file.rel), size: file.size, keepExisting: !!part.keepExisting});
                     }
                 }
@@ -488,19 +548,18 @@ class RxImport {
         }
 
         const totalBytes = jobs.reduce((sum, job) => sum + job.size, 0);
-        let copiedBytes = 0, lastPaint = 0;
-        const paint = (label, force = false) => {
-            const now = Date.now();
-            if (!force && now - lastPaint < 120) return;
-            lastPaint = now;
-            onProgress(copiedBytes, totalBytes, label);
-        };
+        let copiedBytes = 0;
+        const report = RxImport.painter(onProgress);
+        const paint = (label, force = false) => report(copiedBytes, totalBytes, label, force);
+        const guard = RxImport.folderGuard();
 
         try {
-            for (const job of jobs) {
+            await RxImport.eachFile(jobs, async job => {
                 try {
-                    RxImport.assertUnlinkedPath(job.to);
-                    const exists = fs.existsSync(job.to);
+                    await guard(job.to);
+                    const present = await fsPromises.lstat(job.to).catch(error => { if (error.code !== "ENOENT") throw error; return null; });
+                    if (present?.isSymbolicLink()) throw new Error("Linked import path");
+                    const exists = Boolean(present);
                     if (exists && (job.keepExisting || await RxImport.sameFile(job.from, job.to))) {
                         stats.skipped++;
                     } else {
@@ -524,7 +583,7 @@ class RxImport {
                 }
                 copiedBytes += job.size;
                 paint(RxImport.partTitle(job.part.id));
-            }
+            });
 
             if (partIds.includes("servers")) {
                 for (const server of RxImport.readServers(sourceDir)) {

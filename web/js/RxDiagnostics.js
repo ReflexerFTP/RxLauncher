@@ -24,12 +24,20 @@ class RxDiagnostics {
         let lines = String(text).split("\n");
         if (lines.length > RxDiagnostics.MAX_LINES) lines = lines.slice(-RxDiagnostics.MAX_LINES);
         let result = lines.join("\n");
-        if (result.length > RxDiagnostics.MAX_CHARS) result = result.slice(-RxDiagnostics.MAX_CHARS);
+        if (result.length > RxDiagnostics.MAX_CHARS) {
+            result = result.slice(-RxDiagnostics.MAX_CHARS);
+            // Первая строка обрезана посередине — от неё могла остаться половина токена, убираем целиком
+            const start = result.indexOf("\n");
+            if (start >= 0) result = result.slice(start + 1);
+        }
         return result;
     };
 
     static upload = async (text) => {
-        const content = RxDiagnostics.trim(RxDiagnostics.redact(text));
+        // Сначала оставляем конец лога, потом чистим: на огромном логе не проверяем строки, которые всё равно не уйдут
+        const cleaned = RxDiagnostics.trim(RxDiagnostics.redact(RxDiagnostics.trim(text)));
+        // Половинка эмодзи в логе (игра обрезала строку) роняла encodeURIComponent
+        const content = typeof cleaned.toWellFormed === "function" ? cleaned.toWellFormed() : cleaned;
         if (!content.trim()) throw new Error(RxDiagnostics.t("empty", "Лог пустой"));
         const response = await RxHttp.request(`${RxDiagnostics.API}/log`, {
             method: "POST",
