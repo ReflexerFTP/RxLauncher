@@ -1,6 +1,52 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.3.3-smooth-launcher",
+            version: "5.3.3",
+            date: "2026-12-25T11:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "СКОРОСТЬ", en: "PERFORMANCE", pl: "WYDAJNOŚĆ"},
+            title: {
+                ru: "Лаунчер стал плавнее, а иконки — настоящими блоками Minecraft",
+                en: "A smoother launcher and real Minecraft block icons",
+                pl: "Płynniejszy launcher i prawdziwe bloki Minecrafta jako ikony"
+            },
+            summary: {
+                ru: "Сборки, версии, миры и моды теперь читаются в фоне: лаунчер меньше подвисает при запуске и переходах между разделами. Заодно исправлены десятки ошибок.",
+                en: "Instances, versions, worlds and mods are now read in the background, so the launcher freezes less on startup and when switching sections. Dozens of bugs are fixed too.",
+                pl: "Paczki, wersje, światy i mody są teraz wczytywane w tle, więc launcher rzadziej się zacina przy starcie i zmianie sekcji. Naprawiono też dziesiątki błędów."
+            },
+            changes: {
+                ru: [
+                    "Запуск, возврат на главную, поиск и список миров стали быстрее, особенно если сборок много.",
+                    "Иконки на главной и в выборе — настоящие блоки Minecraft. Для старых версий вроде 1.12.2 появились новые.",
+                    "При быстрых кликах по меню открывается последний нажатый раздел, а окно, открытое сразу после закрытия, больше не пропадает.",
+                    "Повреждённый профиль Fabric или Quilt скачивается заново перед запуском игры.",
+                    "Папка игры и Java: отмена выбора не вызывает ошибку, после смены папки не остаются старые версии, а неподходящую папку или файл лаунчер не примет.",
+                    "Если импорт своей версии сорвался, его можно сразу повторить.",
+                    "В английской и польской версиях переведены тексты, которые оставались на русском."
+                ],
+                en: [
+                    "Startup, returning to the home page, search and the world list are faster, especially with many instances.",
+                    "Icons on the home page and in the picker are real Minecraft blocks. Older versions such as 1.12.2 have new ones.",
+                    "When you click through the menu quickly, the last section you clicked opens, and a window reopened right after closing no longer disappears.",
+                    "A damaged Fabric or Quilt profile is downloaded again before the game starts.",
+                    "Game folder and Java: cancelling no longer causes an error, versions from the previous folder no longer remain, and an unsuitable folder or file is not accepted.",
+                    "If importing a custom version fails, you can try again right away.",
+                    "Texts that were still in Russian are now translated in the English and Polish versions."
+                ],
+                pl: [
+                    "Start, powrót na stronę główną, wyszukiwanie i lista światów działają szybciej, zwłaszcza przy wielu paczkach.",
+                    "Ikony na stronie głównej i w oknie wyboru to prawdziwe bloki Minecrafta. Starsze wersje, na przykład 1.12.2, mają nowe.",
+                    "Przy szybkim klikaniu w menu otwiera się ostatnio kliknięta sekcja, a okno otwarte tuż po zamknięciu już nie znika.",
+                    "Uszkodzony profil Fabric lub Quilt jest pobierany ponownie przed startem gry.",
+                    "Folder gry i Java: anulowanie wyboru nie powoduje błędu, po zmianie folderu nie zostają stare wersje, a nieodpowiedni folder lub plik nie zostanie przyjęty.",
+                    "Jeśli import własnej wersji się nie uda, można od razu spróbować ponownie.",
+                    "W wersji angielskiej i polskiej przetłumaczono teksty, które zostały po rosyjsku."
+                ]
+            }
+        },
+        {
             id: "5.3.2-live-background-intel-fix",
             version: "5.3.2",
             date: "2026-12-22T12:45:00+03:00",
