@@ -184,6 +184,18 @@ const checks = {
         assert.equal(element.style.display, 'none');
         assert.equal(animations.filter(item => item.name === 'fadeOutDown').length, 2, 'second close does not restart the animation');
     },
+    'installer recognizes the portable launcher that started it': () => {
+        const tauri = path.join(__dirname, '..', 'src-tauri'), read = (...file) => fs.readFileSync(path.join(tauri, ...file), 'utf8');
+        const hooks = JSON.parse(read('tauri.conf.json')).bundle.windows.nsis.installerHooks;
+        const script = read(hooks), paths = read('src', 'paths.rs');
+        assert.equal(script.charCodeAt(0), 0xFEFF, 'NSIS reads Cyrillic only from a file with a mark');
+        // Имена папок и меток в установщике и в ядре должны совпадать, иначе обновление снова поставит пустую копию
+        assert.match(paths, /root\.join\("data"\)/);
+        assert.match(read('src', 'updater.rs'), /user_data\.join\("updates"\)/);
+        assert.match(script, /\$R0 != "updates"[\s\S]*\$R2 != "data"/);
+        for (const [, marker] of paths.matchAll(/dir\.join\("([\w.]+)"\)\.is_file\(\)/g)) assert.ok(script.includes(`$R3\\${marker}"`), marker);
+        assert.match(script, /!define MUI_CUSTOMFUNCTION_GUIINIT RxUpdatePortable/);
+    },
     'several sections clicked in a row: the last one stays': async () => {
         const source = fs.readFileSync(path.join(__dirname, '..', 'web', 'js', 'Rx5.js'), 'utf8');
         const from = source.indexOf('    static going = 0;'), to = source.indexOf('    static syncNav = ');

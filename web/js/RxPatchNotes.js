@@ -1,6 +1,40 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.3.4-portable-update-fix",
+            version: "5.3.4",
+            date: "2026-12-25T11:30:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ХОТФИКС", en: "HOTFIX", pl: "HOTFIX"},
+            title: {
+                ru: "Обновление портативной версии больше не «теряет» вход и настройки",
+                en: 'Updating the portable version no longer "loses" your login and settings',
+                pl: "Aktualizacja wersji przenośnej nie „gubi” już logowania i ustawień"
+            },
+            summary: {
+                ru: "Автообновление портативной версии ставило рядом вторую, пустую копию лаунчера, и казалось, что всё слетело. Теперь портативная версия обновляется на месте, рядом со своими данными.",
+                en: "Automatic updates of the portable version installed a second, empty copy of the launcher, so everything seemed to be gone. The portable version is now updated in place, next to its data.",
+                pl: "Automatyczna aktualizacja wersji przenośnej instalowała drugą, pustą kopię launchera i wyglądało to tak, jakby wszystko zniknęło. Teraz wersja przenośna aktualizuje się na miejscu, obok swoich danych."
+            },
+            changes: {
+                ru: [
+                    "Если после прошлого обновления портативной версии пропали вход и сборки, они целы: откройте RxLauncher.exe из своей прежней папки, где лежат data и minecraft, и обновитесь оттуда.",
+                    "Лишнюю копию можно удалить через «Приложения» Windows. Папку портативной версии это не затронет.",
+                    "После следующих обновлений лаунчер будет открываться сам."
+                ],
+                en: [
+                    "If your login and instances disappeared after a portable update, they are safe: open RxLauncher.exe from your previous folder, the one with data and minecraft, and update from there.",
+                    "You can remove the extra copy in Windows Apps settings. The portable folder is not affected.",
+                    "After future updates the launcher will reopen by itself."
+                ],
+                pl: [
+                    "Jeśli po aktualizacji wersji przenośnej zniknęły logowanie i paczki, są bezpieczne: otwórz RxLauncher.exe z poprzedniego folderu, w którym są data i minecraft, i zaktualizuj stamtąd.",
+                    "Zbędną kopię można usunąć w ustawieniach aplikacji Windows. Nie wpłynie to na folder wersji przenośnej.",
+                    "Po kolejnych aktualizacjach launcher będzie otwierał się sam."
+                ]
+            }
+        },
+        {
             id: "5.3.3-smooth-launcher",
             version: "5.3.3",
             date: "2026-12-25T11:00:00+03:00",

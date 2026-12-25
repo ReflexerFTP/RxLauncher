@@ -299,7 +299,9 @@ pub fn install(app: &AppHandle) {
                 let _ = app.emit("rx:update-install-deferred", Value::Null);
                 Ok(false)
             }
-            Ok(_locked) => std::process::Command::new(&path).arg("/P").spawn().map(|_| true).map_err(|e| e.to_string()),
+            // /R — открыть лаунчер после установки: кнопка обещает «Перезапустить и обновить».
+            // Портативную копию установщик узнаёт сам и обновляет на месте (src-tauri/nsis/hooks.nsh)
+            Ok(_locked) => std::process::Command::new(&path).args(["/P", "/R"]).spawn().map(|_| true).map_err(|e| e.to_string()),
             Err(error) => { current.ready = None; Err(error) }
         };
         drop(available);

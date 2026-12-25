@@ -129,6 +129,13 @@ jobs:
           compression-level: 9
           retention-days: 14
 
+      # Обновляемся с выпущенной версии по-настоящему: портативная и обычная копии, данные игрока на месте
+      - name: Update test (previous release -> this build)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle }}
+        shell: pwsh
+        timeout-minutes: 12
+        run: ./tauri/tests/update-install.ps1 out 5.3.2
+
       - name: Core tests (Rust)
         shell: bash
         run: cargo test --release --features devui --manifest-path src-tauri/Cargo.toml
