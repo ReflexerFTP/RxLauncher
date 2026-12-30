@@ -43,17 +43,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Обновление портативной версии больше не «теряет» вход и настройки");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Скины, онлайн серверов, замер FPS и скриншоты друзьям");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, 'Updating the portable version no longer "loses" your login and settings');
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Skins, server status, FPS reports and screenshots for friends");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Aktualizacja wersji przenośnej nie „gubi” już logowania i ustawień");
-assert.strictEqual(context.RxPatchNotes.getAll()[15].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Skórki, status serwerów, pomiar FPS i zrzuty dla znajomych");
+assert.strictEqual(context.RxPatchNotes.getAll()[16].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, 'Updating the portable version no longer "loses" your login and settings');
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Skins, server status, FPS reports and screenshots for friends");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;
