@@ -4,7 +4,7 @@
 
 # RxLauncher 5.0
 
-**Бесплатный Minecraft-лаунчер с открытым кодом — в стиле игровой консоли**
+**RxLauncher для Windows (ПК) — бесплатный Minecraft-лаунчер с открытым кодом, в стиле игровой консоли**
 
 [![Релиз](https://img.shields.io/github/v/release/ReflexerFTP/RxLauncher?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=8ea6ff&style=flat-square)](https://github.com/ReflexerFTP/RxLauncher/releases/latest)
 [![Загрузки](https://img.shields.io/github/downloads/ReflexerFTP/RxLauncher/total?label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BA%D0%B8&color=8ea6ff&style=flat-square)](https://github.com/ReflexerFTP/RxLauncher/releases)
@@ -16,6 +16,8 @@
 [**Скачать для Windows**](https://github.com/ReflexerFTP/RxLauncher/releases/latest) · [Сайт](https://rxlauncher.xyz) · [Игрок+](https://rxlauncher.xyz/plus/) · [Discord](https://discord.gg/eDF6cUmAfN) · [Telegram](https://t.me/rxlauncher) · [Контакты](https://rxlauncher.xyz/contacts/)
 
 </div>
+
+> Это RxLauncher для компьютера с Windows 10 и 11, официальный сайт — [rxlauncher.xyz](https://rxlauncher.xyz). С одноимённым лаунчером для Android он не связан.
 
 ![Главный экран RxLauncher 5.0](.github/home.webp)
 
