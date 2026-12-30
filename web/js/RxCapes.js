@@ -3,7 +3,7 @@
 // у сервера плащ по нику игрока — поэтому плащи видят только те, кто играет через RxLauncher
 class RxCapes {
     // Агент лежит в assets/agents; перед запуском копируется в кэш и сверяется по SHA-256
-    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "ca7056c45c8f21f558d6b26dfdd0d710ebbf5876e6f1a87e16db8ff71b422166"});
+    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "4934980d4637ea4cf3a4aed093e5a358902ff33c59c67f73b38c4eb291e95d6c"});
     static GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static CONFIG_KEY = "rxCapesInGame";
     static BADGE_KEY = "rxBadgeInGame";
@@ -29,7 +29,11 @@ class RxCapes {
         const badge = RxCapes.badgeInGame() && RxCapes.badgeVersion(versionParsed);
         const rawStatsToken = String(config?.rxStatsToken || "");
         const statsToken = /^[0-9a-f]{12,64}$/i.test(rawStatsToken) ? rawStatsToken : "";
-        if (!capes && !badge && !statsToken) return config;
+        const account = RxAccountsManager.getAccount(activeAccount);
+        // Скин, надетый в лаунчере: агент показывает его в самой игре
+        let skin = "";
+        try { skin = typeof RxSkins === "undefined" ? "" : RxSkins.launchOption(account); } catch (error) { RxCollector.writeLog(`RxCapes: Skin skipped [error=${error?.message || error}]`); }
+        if (!capes && !badge && !statsToken && !skin) return config;
         try {
             const source = path.join(__dirname, "assets", "agents", RxCapes.AGENT.file);
             const target = path.join(GAME_DATA, "cache", `rxcapes-${RxCapes.AGENT.sha256.slice(0, 12)}.jar`);
@@ -42,11 +46,13 @@ class RxCapes {
             if (!Array.isArray(config.customArgs)) config.customArgs = [];
             const options = [`capes=${capes ? "on" : "off"}`, `badge=${badge ? "on" : "off"}`];
             if (statsToken) options.push(`stats=${statsToken}`);
+            if (statsToken && RxConfig.read("fpsMeter", true) === false) options.push("fps=off");
             // Свой ник агент отмечает в API (для значка) и использует для сверки убийств/смертей
-            const nick = String(RxAccountsManager.getAccount(activeAccount)?.nickname || "");
-            if ((badge || statsToken) && RxCapes.NICK.test(nick)) options.push(`nick=${nick}`);
+            const nick = String(account?.nickname || "");
+            if (skin) options.push(`skin=${skin}`);
+            if ((badge || statsToken || skin) && RxCapes.NICK.test(nick)) options.push(`nick=${nick}`);
             config.customArgs.push(`-javaagent:${target.replaceAll("\\", "/")}=${SITE_URL};${options.join(";")}`);
-            RxCollector.writeLog(`RxCapes: Agent attached [${options.filter(option => !option.startsWith("nick=") && !option.startsWith("stats=")).join(" ")}${statsToken ? " stats=on" : ""}]`);
+            RxCollector.writeLog(`RxCapes: Agent attached [${options.filter(option => !/^(nick|stats|skin)=/.test(option)).join(" ")}${statsToken ? " stats=on" : ""}${skin ? " skin=on" : ""}]`);
             if (capes) RxCapes.bindGameNick(activeAccount);
         } catch (error) {
             RxCollector.writeLog(`RxCapes: Agent not attached [error=${error?.message || error}]`);
@@ -54,11 +60,13 @@ class RxCapes {
         return config;
     };
 
-    // Игровой ник отличается от ника аккаунта (Ely.by, второй профиль) — плащ будет виден и на нём
+    // Игровой ник отличается от ника аккаунта (Ely.by, второй профиль) — плащ и скин будут видны и на нём
     static bindGameNick = (activeAccount) => {
         try {
-            if (!RxAccount.isLoggedIn() || !RxCapes.isAllowedGroup(RxAccount.user?.group)) return;
-            const nick = String(RxAccountsManager.getAccount(activeAccount)?.nickname || "");
+            const account = RxAccountsManager.getAccount(activeAccount);
+            const skin = typeof RxSkins !== "undefined" && Boolean(RxSkins.wornId(account));
+            if (!RxAccount.isLoggedIn() || !(skin || RxCapes.isAllowedGroup(RxAccount.user?.group))) return;
+            const nick = String(account?.nickname || "");
             if (!RxCapes.NICK.test(nick) || nick.toLowerCase() === RxAccount.user.nick.toLowerCase()) return;
             RxAccount.call("capes/nick", {nick}).catch(error => RxCollector.writeLog(`RxCapes: Nick not bound [error=${error?.code || error}]`));
         } catch (_) {}

@@ -20,6 +20,28 @@ class RxModrinthVerify {
         fsPromises.writeFile(RxModrinthVerify.FILE(), JSON.stringify(Object.fromEntries(entries))).catch(() => {});
     };
 
+    // Иконки проектов Modrinth — для модов, у которых нет картинки внутри файла: id проекта → адрес
+    static icons = async (projects) => {
+        const cache = RxModrinthVerify.load();
+        const now = Date.now();
+        const wanted = [...new Set(projects.filter(id => /^[A-Za-z0-9]{8}$/.test(String(id))))].slice(0, 200);
+        const stale = wanted.filter(id => !cache[`icon:${id}`] || now - cache[`icon:${id}`].t > RxModrinthVerify.KNOWN_MS);
+        if (stale.length && !RxPrivacy.isParanoid() && !(typeof RxNetwork !== "undefined" && RxNetwork.offline)) {
+            try {
+                const found = await RxHttp.json(`https://api.modrinth.com/v2/projects?ids=${encodeURIComponent(JSON.stringify(stale))}`, {timeout: 15000});
+                const urls = new Map((Array.isArray(found) ? found : []).map(project => [project?.id, project?.icon_url]));
+                stale.forEach(id => {
+                    const url = String(urls.get(id) || "");
+                    cache[`icon:${id}`] = {u: /^https:\/\/cdn\.modrinth\.com\/[\w./%+-]{1,300}$/.test(url) ? url : "", t: now};
+                });
+                RxModrinthVerify.save();
+            } catch (error) {
+                RxCollector.writeLog(`Modrinth: Icons failed [error=${error?.message || error}]`);
+            }
+        }
+        return new Map(wanted.filter(id => cache[`icon:${id}`]?.u).map(id => [id, cache[`icon:${id}`].u]));
+    };
+
     // sha1 → {project, version, number} для файлов, которые есть на Modrinth
     static lookup = async (hashes) => {
         const cache = RxModrinthVerify.load();

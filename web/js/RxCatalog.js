@@ -13,7 +13,7 @@ class RxCatalog {
         datapack: {icon: "data_object", categories: ["adventure", "utility", "worldgen", "game-mechanics", "decoration", "equipment", "mobs"]}
     };
 
-    static state = {type: "modpack", query: "", sort: "relevance", category: "", game: "", offset: 0, total: 0, generation: 0, loading: false, failed: false};
+    static state = {type: "modpack", query: "", sort: "relevance", category: "", game: "", offset: 0, total: 0, generation: 0, loading: false, failed: false, favorites: false};
     static hits = new Map();
     static installed = new Set();
     static installedDir = "";
@@ -106,6 +106,7 @@ class RxCatalog {
             $modal.find("[data-catalog-more]").prop("hidden", true);
             return RxCatalog.setStatus(blocked.icon, blocked.title, blocked.text);
         }
+        if (state.favorites) return RxCatalog.showFavorites(generation, target);
         state.loading = true;
         // «Загружаем ещё» виден только во время догрузки: его спиннер перерисовывает окно каждый кадр
         $modal.find("[data-catalog-more]").prop("hidden", !append);
@@ -158,6 +159,33 @@ class RxCatalog {
                 RxCatalog.loadMoreIfNeeded();
             }
         }
+    };
+
+    // Избранное раздела: список с компьютера сразу, свежие данные и отметки «Установлено» — следом
+    static showFavorites = (generation, target) => {
+        const state = RxCatalog.state, $modal = RxCatalog.$modal();
+        const draw = () => {
+            const items = RxFavorites.list(state.type, state);
+            const loaders = state.type === "mod" ? RxModrinthCatalog.loadersFor(target.loader) : [];
+            const hits = items.map(item => ({...RxFavorites.toHit(item), misfit: !RxFavorites.fits(item, target, loaders)}));
+            state.loading = false;
+            state.offset = state.total = hits.length;
+            RxCatalog.shown.clear();
+            hits.forEach(hit => RxCatalog.hits.set(hit.project_id, hit));
+            $modal.find("[data-catalog-more]").prop("hidden", true);
+            $modal.find("[data-catalog-list]").html(hits.map(RxCatalog.cardHtml).join(""));
+            if (hits.length) RxCatalog.setStatus(null);
+            else if (RxFavorites.count(state.type)) RxCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
+            else RxCatalog.setStatus("bookmark", MESSAGES.favorites.empty, MESSAGES.favorites.emptyText);
+        };
+        draw();
+        $modal.find("[data-catalog-scroll]").scrollTop(0);
+        RxCatalog.loadInstalled(state.type).then(() => {
+            if (generation !== state.generation) return;
+            for (const [projectId, was] of [...RxCatalog.shown]) if (RxCatalog.installed.has(projectId) !== was) RxCatalog.refreshCard(projectId);
+        });
+        RxFavorites.refresh(state.type).then(changed => { if (changed && generation === state.generation) draw(); })
+            .catch(error => RxCollector.writeLog(`Favorites: Not refreshed [error=${error?.message || error}]`));
     };
 
     // Сборки, которые рекомендует админ RxLauncher (с сайта): блок в начале каталога сборок без поиска
@@ -293,7 +321,8 @@ class RxCatalog {
             : `<span class="material-symbols-outlined">${esc(RxCatalog.TYPES[type].icon)}</span>`;
         const game = type === "modpack" ? RxCatalog.latestGameVersion(hit) : "";
         const installedBadge = type === "modpack" && RxCatalog.installed.has(hit.project_id)
-            ? `<span class="cat-badge"><span class="material-symbols-outlined">check</span>${esc(RxCatalog.t("inInstances"))}</span>` : "";
+            ? `<span class="cat-badge"><span class="material-symbols-outlined">check</span>${esc(RxCatalog.t("inInstances"))}</span>`
+            : hit.misfit ? `<span class="cat-badge misfit">${esc(MESSAGES.favorites.misfit.replace("{0}", RxCatalog.target()?.game || ""))}</span>` : "";
         return `<article class="mc-card cat-card" data-project="${esc(hit.project_id)}" title="${esc(RxCatalog.t("details"))}">
             <div class="mc-icon">${icon}</div>
             <div class="mc-copy">
@@ -308,6 +337,7 @@ class RxCatalog {
             </div>
             <div class="mc-actions">
                 ${RxCatalog.buttonHtml(hit.project_id)}
+                ${RxFavorites.buttonHtml(hit.project_id)}
                 <button class="transparent mc-open" data-catalog-open="${esc(hit.project_id)}" title="Modrinth"><span class="material-symbols-outlined">open_in_new</span></button>
             </div>
         </article>`;
@@ -329,8 +359,8 @@ class RxCatalog {
         $modal.find("[data-catalog-game-wrap]").prop("hidden", state.type !== "modpack");
         $modal.find("[data-catalog-search]").attr("placeholder", RxCatalog.t(`search_${state.type}`));
         $modal.find("[data-catalog-categories]").html(
-            [`<button type="button" class="${state.category ? "" : "active"}" data-catalog-category="">${RxCatalog.escape(MESSAGES.mods.catAll)}</button>`]
-                .concat(RxCatalog.TYPES[state.type].categories.map(slug => `<button type="button" class="${state.category === slug ? "active" : ""}" data-catalog-category="${slug}">${RxCatalog.escape(RxCatalog.categoryName(slug))}</button>`))
+            [RxFavorites.chipHtml(state.type, state.favorites), `<button type="button" class="${state.category || state.favorites ? "" : "active"}" data-catalog-category="">${RxCatalog.escape(MESSAGES.mods.catAll)}</button>`]
+                .concat(RxCatalog.TYPES[state.type].categories.map(slug => `<button type="button" class="${state.category === slug && !state.favorites ? "active" : ""}" data-catalog-category="${slug}">${RxCatalog.escape(RxCatalog.categoryName(slug))}</button>`))
                 .join(""));
         RxCatalog.renderNotice(target);
     };
@@ -495,7 +525,7 @@ class RxCatalog {
         const file = RxCatalog.primaryFile(version);
         const name = RxCatalog.safeFileName(file, /\.zip$/i);
         await RxHttp.download(file.url, path.join(dir, name), {hashes: file.hashes});
-        RxToasts.create(RxCatalog.t(`installed_${type}`), "download_done", name, "success");
+        RxToasts.create(RxCatalog.t(`installed_${type}`), "download_done", name, {type: "success", system: "downloads"});
         RxCollector.writeLog(`Catalog: Installed ${name} into ${dir}`);
         return true;
     };
@@ -545,6 +575,7 @@ class RxCatalog {
             const title = RxPacks.getModpackManifest(modpackId)?.displayName || hit.title;
             RxToasts.create(ready ? RxCatalog.t("modpackReady") : RxCatalog.t("modpackPartly"), ready ? "task_alt" : "warning", title, {
                 type: ready ? "success" : "warning",
+                system: "downloads",
                 duration: 9000,
                 action: {label: MESSAGES.flyout.play, onClick: () => RxModals.switchModal("content").then(() => RxFlyout.startSelectedVersion())}
             });
@@ -590,12 +621,8 @@ class RxCatalog {
             RxToasts.create(RxCatalog.t("packUpToDate"), "check_circle", manifest?.displayName || "", "success");
             return false;
         }
-        const confirmed = await RxDialog.confirm({
-            icon: "upgrade",
-            title: RxCatalog.t("packUpdateTitle"),
-            text: RxCatalog.t("packUpdateText").replace("{0}", manifest.displayName).replace("{1}", version.version_number),
-            confirmText: RxCatalog.t("packUpdateConfirm")
-        });
+        const confirmed = await RxChangelog.forPack(manifest, version,
+            RxCatalog.t("packUpdateText").replace("{0}", manifest.displayName).replace("{1}", version.version_number));
         if (!confirmed) return false;
         const file = RxCatalog.primaryFile(version);
         const name = RxCatalog.safeFileName(file, /\.mrpack$/i);
@@ -623,8 +650,8 @@ class RxCatalog {
     // ---------- подробности о проекте ----------
     static details = null;
 
-    // Описание Modrinth (Markdown + HTML) → простые абзацы текста
-    static plainText = (markdown) => String(markdown || "")
+    // Описание Modrinth (Markdown + HTML) → текст без разметки
+    static cleanText = (markdown) => String(markdown || "").replace(/\r\n?/g, "\n")
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/```[\s\S]*?```/g, "")
         .replace(/!\[[^\]]*]\([^)]*\)/g, "")
@@ -637,13 +664,16 @@ class RxCatalog {
         .replace(/<[^>]+>/g, "")
         .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'")
         .replace(/^\s{0,3}#{1,6}\s*/gm, "")
-        .replace(/^\s*[-*+]\s+/gm, "• ")
+        .replace(/^[ \t]*[-*+][ \t]+/gm, "• ")
         .replace(/[*_`~]{1,3}/g, "")
-        .replace(/^\s*\|.*\|\s*$/gm, "")
-        .split(/\n\s*\n/)
+        .replace(/^\s*\|.*\|\s*$/gm, "");
+
+    // …и простыми абзацами; пункты списка — каждый с новой строки
+    static plainText = (markdown) => RxCatalog.cleanText(markdown)
+        .split(/\n\s*\n|\n(?=\s*• )/)
         .map(paragraph => paragraph.replace(/\s*\n\s*/g, " ").trim())
-        .filter(paragraph => paragraph.length > 1)
-        .slice(0, 30);
+        .filter(paragraph => paragraph.length > 1 && /[\p{L}\p{N}]/u.test(paragraph)) // «---» между разделами
+        .slice(0, 60);
 
     static openDetails = async (projectId) => {
         const $panel = RxCatalog.$modal().find("[data-catalog-details]");
@@ -662,6 +692,7 @@ class RxCatalog {
             ]);
             if (RxCatalog.details !== details) return;
             details.project = project;
+            if (!RxCatalog.hits.has(projectId)) RxCatalog.hits.set(projectId, {...project, project_id: project.id});
             const paragraphs = RxCatalog.plainText(project.body).map(text => `<p>${esc(text)}</p>`).join("") || `<p>${esc(project.description)}</p>`;
             const gallery = (project.gallery || []).slice(0, 8).map(image => `<img src="${esc(image.url)}" alt="${esc(image.title || "")}" loading="lazy"/>`).join("");
             const links = [["source_url", "code", "source"], ["issues_url", "bug_report", "issues"], ["wiki_url", "menu_book", "wiki"], ["discord_url", "forum", "discord"]]
@@ -696,12 +727,14 @@ class RxCatalog {
                 <div class="cat-details-actions">
                     <button data-details-install="${esc(projectId)}"${RxCatalog.busy.has(projectId) ? " disabled" : ""}><span class="material-symbols-outlined">download</span><span>${esc(MESSAGES.mods.catalogInstall)}</span></button>
                     <button class="transparent" data-details-link="https://modrinth.com/${esc(project.project_type)}/${esc(project.slug)}"><span class="material-symbols-outlined">open_in_new</span><span>Modrinth</span></button>
+                    ${RxFavorites.buttonHtml(project.id)}
                     ${links}
                 </div>
                 ${gallery ? `<div class="cat-gallery">${gallery}</div>` : ""}
                 <div class="cat-details-text">${paragraphs}</div>
                 <h3 class="cat-details-subtitle">${esc(RxCatalog.t("versions"))}</h3>
                 <div class="cat-versions">${versionRows || `<p class="cat-muted">${esc(RxCatalog.t("noCompatible"))}</p>`}</div>`);
+            RxTextTranslate.attach($panel.find(".cat-details-text")[0], `https://modrinth.com/${project.project_type}/${project.slug}`);
         } catch (error) {
             if (RxCatalog.details !== details) return;
             RxCollector.writeLog(`Catalog: Details failed [project=${projectId}] [error=${error}]`);
@@ -759,7 +792,17 @@ class RxCatalog {
         });
         $modal.on("click", "[data-catalog-category]", function () {
             RxCatalog.state.category = $(this).attr("data-catalog-category");
+            RxCatalog.state.favorites = false;
             RxCatalog.search();
+        });
+        $modal.on("click", "[data-favorites-view]", () => {
+            RxCatalog.state.favorites = !RxCatalog.state.favorites;
+            RxCatalog.search();
+        });
+        $modal.on("click", "[data-favorite]", function (event) {
+            event.stopPropagation();
+            const id = $(this).attr("data-favorite");
+            RxFavorites.click(RxCatalog.state.type, RxCatalog.hits.get(id) || {id});
         });
         $modal.find("[data-catalog-scroll]").on("scroll", () => RxCatalog.loadMoreIfNeeded());
         $modal.on("click", "[data-catalog-install]", function (event) {

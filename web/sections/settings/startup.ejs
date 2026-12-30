@@ -165,6 +165,37 @@
     </label>
 </div>
 
+<!-- Общие настройки игры: управление, громкость и мышь переезжают в новые сборки -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">tune</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.startup.commonOptions.title}}</span>
+        <div class="description">{{settings.startup.commonOptions.description}}</div>
+        <div class="description" id="commonOptionsStatus"></div>
+    </div>
+    <button type="button" class="small secondary" id="commonOptionsTake">{{settings.startup.commonOptions.take}}</button>
+    <label class="switch" data-setting="commonGameOptions" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">sync_alt</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.startup.commonOptions.everywhere}}</span>
+        <div class="description">{{settings.startup.commonOptions.everywhereText}}</div>
+    </div>
+    <label class="switch" data-setting="commonGameOptionsEverywhere">
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
 <!-- Экономия ОЗУ: Java возвращает неиспользуемую память системе -->
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">

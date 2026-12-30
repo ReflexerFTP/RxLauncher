@@ -596,7 +596,7 @@ class RxCurseForge {
                 await RxCurseForge.downloadFileData(fileData, mode, selectedModpackId);
             }
 
-            RxToasts.create(projectData.name, "download_done", MESSAGES.packs.curseforge.installed);
+            RxToasts.create(projectData.name, "download_done", MESSAGES.packs.curseforge.installed, {system: "downloads"});
             await RxPacksUI.reloadAll(true, false, true);
             return true;
         } catch (error) {

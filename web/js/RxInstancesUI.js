@@ -426,6 +426,7 @@ class RxInstancesUI {
             if (mode !== "full") fs.mkdirSync(path.join(RxInstancesUI.dirFor(newId), "saves"), {recursive: true});
             RxPacks.writeModpackManifest(newId, {...instance, id: newId, uuid: crypto.randomUUID(), displayName: name, created: Date.now(), lastPlayed: 0});
             RxInstanceSettings.copy(id, newId);
+            RxPackFolders.move(newId, RxPackFolders.of(id)?.id || "");
         } catch (error) {
             RxCollector.writeLog(`Instances: Clone failed [pack=${id}] [error=${error}]`);
             await fsPromises.rm(RxInstancesUI.dirFor(newId), {recursive: true, force: true}).catch(() => {});
@@ -484,6 +485,8 @@ class RxInstancesUI {
             case "update":
                 $button.prop("disabled", true);
                 return RxCatalog.updatePack(id);
+            case "group":
+                return RxPackFolders.pick(id, instance.displayName || id);
             case "duplicate":
                 return RxInstancesUI.duplicate(id, instance);
             case "delete": {
@@ -498,6 +501,7 @@ class RxInstancesUI {
                 if (!ok) return RxToasts.create(MESSAGES.instances.deleteFailed, "error", instance.displayName, "error");
                 if (RxVersionsManager.getActiveVersion() === `pack-${id}`) RxConfig.write("activeVersion", "none");
                 RxInstanceSettings.remove(id);
+                RxPackFolders.forget(id);
                 RxInstanceSettings.bridge().value("hooks.forget", {id}).catch(() => {});
                 RxToasts.create(MESSAGES.instances.deleted, "delete", instance.displayName);
                 RxVersionsUI.loadVersions();

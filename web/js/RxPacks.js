@@ -574,7 +574,8 @@ class RxPacks {
             }
             RxPacks.writeModpackManifest(modpackId, manifestJson);
             await fsPromises.copyFile(unpacked.indexPath, path.join(modpackPath, "modrinth.index.json"));
-            RxToasts.create(MESSAGES.packs.imported, "check", displayName);
+            // Сборке из каталога ещё качать моды — о ней Windows скажет, когда всё будет готово
+            RxToasts.create(MESSAGES.packs.imported, "check", displayName, {system: extra.source ? "" : "downloads"});
             // Моды из overrides лежат в архиве как есть (не с Modrinth) — проверяем их сразу
             await RxModScan.reviewInstalled(path.join(modpackPath, "mods"), displayName);
             return modpackId;
@@ -584,7 +585,7 @@ class RxPacks {
             if (createdModpackPath && fs.existsSync(createdModpackPath)) {
                 await fsPromises.rm(createdModpackPath, {recursive: true, force: true});
             }
-            RxToasts.create(MESSAGES.packs.importFailed, "error", error.message);
+            RxToasts.create(MESSAGES.packs.importFailed, "error", error.message, {system: "downloads"});
             return false;
         } finally {
             if (decompPath) await fsPromises.rm(decompPath, {recursive: true, force: true}).catch(error => {
@@ -827,13 +828,13 @@ class RxPacks {
                 );
             }
 
-            RxToasts.create(response.name, "download_done", MESSAGES.packs.catalog.installed);
+            RxToasts.create(response.name, "download_done", MESSAGES.packs.catalog.installed, {system: "downloads"});
             await RxPacksUI.reloadAll(true, false, true);
             return true;
         } catch (error) {
             console.error(error);
             RxCollector.writeLog(`Modrinth install failed [version=${versionId}] [error=${error}]`);
-            RxToasts.create(MESSAGES.packs.catalog.installFailed, "error", error.message);
+            RxToasts.create(MESSAGES.packs.catalog.installFailed, "error", error.message, {system: "downloads"});
             return false;
         } finally {
             await RxFlyout.changeMode("idle");

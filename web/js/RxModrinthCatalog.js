@@ -94,7 +94,7 @@ class RxModrinthCatalog {
             try {
                 const versions = await RxModrinthCatalog.call("POST", "/version_files", {hashes: Object.keys(hashes), algorithm: "sha1"});
                 Object.entries(versions || {}).forEach(([hash, version]) => {
-                    installed.set(version.project_id, {file: hashes[hash], versionId: version.id, sha1: hash, projectId: version.project_id});
+                    installed.set(version.project_id, {file: hashes[hash], versionId: version.id, versionNumber: version.version_number, sha1: hash, projectId: version.project_id});
                 });
             } catch (error) {
                 failed = true;
@@ -133,8 +133,12 @@ class RxModrinthCatalog {
         if (!append) {
             state.offset = 0;
             state.failed = false;
+            RxModrinthCatalog.hits.clear();
+            $view.find("[data-favorites-view]").remove();
+            $view.find("[data-catalog-categories]").prepend(RxFavorites.chipHtml("mod", state.favorites));
         }
         const generation = ++state.generation;
+        if (state.favorites) return RxModrinthCatalog.showFavorites(generation, target);
         state.loading = true;
         // «Загружаем ещё» виден только во время догрузки: его спиннер перерисовывает окно каждый кадр
         $view.find("[data-catalog-more]").prop("hidden", !append);
@@ -159,7 +163,10 @@ class RxModrinthCatalog {
             state.offset += hits.length;
             state.total = hits.length ? result.total_hits || 0 : state.offset;
             if (!append) RxModrinthCatalog.shown.clear();
-            hits.forEach(hit => RxModrinthCatalog.shown.set(hit.project_id, RxModrinthCatalog.installed.has(hit.project_id)));
+            hits.forEach(hit => {
+                RxModrinthCatalog.hits.set(hit.project_id, hit);
+                RxModrinthCatalog.shown.set(hit.project_id, RxModrinthCatalog.installed.has(hit.project_id));
+            });
             const html = hits.map(RxModrinthCatalog.cardHtml).join("");
             installedReady.then(() => { if (generation === state.generation) RxModrinthCatalog.refreshInstalled(); });
             const $list = $view.find("[data-catalog-list]");
@@ -181,6 +188,32 @@ class RxModrinthCatalog {
                 RxModrinthCatalog.loadMoreIfNeeded();
             }
         }
+    };
+
+    static hits = new Map();
+    static showFavorites = (generation, target) => {
+        const state = RxModrinthCatalog.state, $view = $("#modal-mods [data-view='catalog']");
+        const draw = () => {
+            const items = RxFavorites.list("mod", state);
+            const hits = items.map(item => ({...RxFavorites.toHit(item), misfit: !RxFavorites.fits(item, target, RxModrinthCatalog.loadersFor(target.loader))}));
+            state.loading = false;
+            state.offset = state.total = hits.length;
+            RxModrinthCatalog.shown.clear();
+            hits.forEach(hit => {
+                RxModrinthCatalog.hits.set(hit.project_id, hit);
+                RxModrinthCatalog.shown.set(hit.project_id, RxModrinthCatalog.installed.has(hit.project_id));
+            });
+            $view.find("[data-catalog-more]").prop("hidden", true);
+            $view.find("[data-catalog-list]").html(hits.map(RxModrinthCatalog.cardHtml).join(""));
+            if (hits.length) RxModrinthCatalog.setStatus(null);
+            else if (RxFavorites.count("mod")) RxModrinthCatalog.setStatus("search_off", MESSAGES.mods.catalogEmpty, MESSAGES.mods.catalogEmptyText);
+            else RxModrinthCatalog.setStatus("bookmark", MESSAGES.favorites.empty, MESSAGES.favorites.emptyText);
+        };
+        draw();
+        $view.find("[data-catalog-scroll]").scrollTop(0);
+        RxModrinthCatalog.loadInstalled().then(() => { if (generation === state.generation) RxModrinthCatalog.refreshInstalled(); }).catch(() => {});
+        RxFavorites.refresh("mod").then(changed => { if (changed && generation === state.generation) draw(); })
+            .catch(error => RxCollector.writeLog(`Favorites: Not refreshed [error=${error?.message || error}]`));
     };
 
     // Бесконечная прокрутка: до конца списка осталось меньше ~1.5 экрана — грузим следующую страницу
@@ -228,7 +261,7 @@ class RxModrinthCatalog {
         return `<article class="mc-card" data-project="${esc(hit.project_id)}">
             <div class="mc-icon">${icon}</div>
             <div class="mc-copy">
-                <div class="mc-title-row"><strong>${esc(hit.title)}</strong><span>${esc(MESSAGES.mods.catalogBy.replace("{0}", hit.author || "—"))}</span></div>
+                <div class="mc-title-row"><strong>${esc(hit.title)}</strong><span>${esc(MESSAGES.mods.catalogBy.replace("{0}", hit.author || "—"))}</span>${hit.misfit ? `<span class="cat-badge misfit">${esc(MESSAGES.favorites.misfit.replace("{0}", RxModrinthCatalog.target()?.game || ""))}</span>` : ""}</div>
                 <p>${esc(hit.description)}</p>
                 <div class="mc-meta">
                     <span><span class="material-symbols-outlined">download</span>${RxModrinthCatalog.compact(hit.downloads)}</span>
@@ -238,6 +271,7 @@ class RxModrinthCatalog {
             </div>
             <div class="mc-actions">
                 ${RxModrinthCatalog.buttonHtml(hit.project_id)}
+                ${RxFavorites.buttonHtml(hit.project_id)}
                 <button class="transparent mc-open" data-catalog-open="${esc(hit.slug || hit.project_id)}" title="Modrinth"><span class="material-symbols-outlined">open_in_new</span></button>
             </div>
         </article>`;
@@ -463,19 +497,28 @@ class RxModrinthCatalog {
         $bar.find("[data-mods-updates-list]").text(updates.map(item => `${path.basename(item.current.file)} → ${item.version.version_number}`).join(" · "));
     };
 
-    static applyUpdates = async () => {
+    // Что изменилось в каждом моде; оттуда же можно обновить только нужные
+    static reviewUpdates = async () => {
+        const context = RxModsManager.getContext(), updates = RxModrinthCatalog.updates;
+        if (!context || !updates.length) return;
+        const chosen = await RxChangelog.forMods(updates, RxModrinthCatalog.target());
+        if (chosen?.length && RxModrinthCatalog.updates === updates && RxModsManager.getContext()?.modsPath === context.modsPath) await RxModrinthCatalog.applyUpdates(chosen);
+    };
+
+    static applyUpdates = async (updates = RxModrinthCatalog.updates) => {
         const context = RxModsManager.getContext();
-        if (!context || !RxModrinthCatalog.updates.length) return;
+        const later = RxModrinthCatalog.updates.filter(item => !updates.includes(item));
+        if (!context || !updates.length) return;
         const $button = $('#modal-mods [data-mods-action="apply-updates"]').prop("disabled", true);
         // Старые файлы уходят в снимок — обновление можно откатить
-        const names = RxModrinthCatalog.updates.map(item => item.version.name || item.version.version_number).slice(0, 6).join(", ");
+        const names = updates.map(item => item.version.name || item.version.version_number).slice(0, 6).join(", ");
         const snap = RxSnapshots.begin(context.gameRoot, {kind: "mods", label: names, packId: context.packId});
         const target = RxModrinthCatalog.target();
         const visited = new Set();
         let done = 0;
         let deps = 0;
         const run = async () => {
-            for (const item of RxModrinthCatalog.updates) {
+            for (const item of updates) {
                 try {
                     const oldFile = item.current.file;
                     if (!fs.existsSync(oldFile)) continue;
@@ -520,7 +563,7 @@ class RxModrinthCatalog {
             else RxSnapshots.discard(snap);
             $button.prop("disabled", false);
         }
-        RxModrinthCatalog.showUpdates([]);
+        if (RxModsManager.getContext()?.modsPath === context.modsPath) RxModrinthCatalog.showUpdates(later);
         RxModrinthCatalog.autoChecked.delete(context.modsPath);
         RxModrinthCatalog.installedKey = "";
         const details = [done ? RxSnapshots.t("canRollback", "Можно откатить кнопкой «Откатить»") : "", deps ? MESSAGES.mods.catalogDeps.replace("{0}", deps) : ""].filter(Boolean).join(" · ");
@@ -567,16 +610,29 @@ class RxModrinthCatalog {
             RxModrinthCatalog.search();
         });
         $modal.on("click", "[data-category]", function () {
-            $modal.find("[data-category]").removeClass("active");
+            $modal.find("[data-category], [data-favorites-view]").removeClass("active");
+            RxModrinthCatalog.state.favorites = false;
             $(this).addClass("active");
             RxModrinthCatalog.state.category = $(this).attr("data-category");
             RxModrinthCatalog.search();
+        });
+        $modal.on("click", "[data-favorites-view]", () => {
+            const state = RxModrinthCatalog.state;
+            state.favorites = !state.favorites;
+            $modal.find("[data-category]").removeClass("active");
+            if (!state.favorites) $modal.find("[data-category]").filter(function () { return $(this).attr("data-category") === (state.category || ""); }).addClass("active");
+            RxModrinthCatalog.search();
+        });
+        $modal.on("click", "[data-favorite]", function () {
+            const id = $(this).attr("data-favorite");
+            RxFavorites.click("mod", RxModrinthCatalog.hits.get(id) || {id});
         });
         $modal.find("[data-catalog-scroll]").on("scroll", () => RxModrinthCatalog.loadMoreIfNeeded());
         $modal.on("click", "[data-catalog-install]", function () { RxModrinthCatalog.install($(this).attr("data-catalog-install")); });
         $modal.on("click", "[data-catalog-open]", function () { openExternal(`https://modrinth.com/mod/${encodeURIComponent($(this).attr("data-catalog-open"))}`); });
         $modal.on("click", '[data-mods-action="updates"]', () => RxModrinthCatalog.checkUpdates());
         $modal.on("click", '[data-mods-action="apply-updates"]', () => RxModrinthCatalog.applyUpdates());
+        $modal.on("click", '[data-mods-action="review-updates"]', () => RxModrinthCatalog.reviewUpdates());
         $modal.on("click", '[data-mods-action="hide-updates"]', () => RxModrinthCatalog.showUpdates([]));
         // Сменили версию — каталог и обновления относятся уже к другой
         $(document).on("showModalEvent", (event) => {

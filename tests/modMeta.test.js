@@ -43,6 +43,10 @@ const fabricMeta = RxModMeta.fromFabric({
 });
 assert.deepStrictEqual([...fabricMeta.loaders], ["fabric"]);
 assert.strictEqual(fabricMeta.icon, "a/128.png");
+assert.strictEqual(RxModMeta.iconPath("./icon.png"), "icon.png");
+assert.strictEqual(RxModMeta.iconPath("/assets\\mod\\icon.png"), "assets/mod/icon.png");
+assert.strictEqual(RxModMeta.iconPath({"512": "big.png"}), "big.png");
+assert.strictEqual(RxModMeta.iconPath(null), "");
 assert.deepStrictEqual([...fabricMeta.authors], ["JellySquid", "IMS"]);
 
 const target = {loader: "fabric", mcText: "1.21.4", mc: v("1.21.4")};

@@ -1,0 +1,50 @@
+<link rel="stylesheet" href="modals/skins.css"/>
+
+<div class="modal" id="modal-skins" style="display: none;">
+    <header class="inst-header">
+        <div class="inst-heading-icon"><span class="material-symbols-outlined">checkroom</span></div>
+        <div class="inst-heading-copy">
+            <h1>{{skins.title}}</h1>
+            <span data-skins-who></span>
+        </div>
+        <button type="button" class="transparent" data-skins-act="site"><span class="material-symbols-outlined">open_in_new</span><span>{{skins.capes}}</span></button>
+        <button type="button" data-skins-act="file"><span class="material-symbols-outlined">upload</span><span>{{skins.upload}}</span></button>
+    </header>
+
+    <div class="skins-body">
+        <section class="skins-stage">
+            <b class="skins-name" data-skins-name></b>
+            <canvas data-skins-canvas aria-label="{{skins.model3d}}"></canvas>
+            <div class="skins-tools">
+                <div class="skins-seg">
+                    <button type="button" data-skins-model="classic"><span>{{skins.classic}}</span></button>
+                    <button type="button" data-skins-model="slim"><span>{{skins.slim}}</span></button>
+                </div>
+                <button type="button" class="skins-round on" data-skins-act="walk" title="{{skins.walk}}"><span class="material-symbols-outlined">directions_walk</span></button>
+                <button type="button" class="skins-round" data-skins-act="download" title="{{skins.download}}"><span class="material-symbols-outlined">download</span></button>
+            </div>
+            <div class="skins-main">
+                <button type="button" class="skins-wear" data-skins-act="wear"><span class="material-symbols-outlined">checkroom</span><span data-skins-wear-text>{{skins.wear}}</span></button>
+                <button type="button" class="transparent" data-skins-act="off"><span>{{skins.takeOff}}</span></button>
+            </div>
+        </section>
+
+        <div class="skins-side">
+            <section class="skins-card">
+                <h2>{{skins.byNick}}</h2>
+                <div class="skins-nick">
+                    <input type="text" maxlength="16" spellcheck="false" autocomplete="off" data-skins-nick placeholder="{{skins.nickHint}}"/>
+                    <button type="button" data-skins-act="nick"><span class="material-symbols-outlined">search</span><span>{{skins.take}}</span></button>
+                </div>
+                <p data-skins-note></p>
+                <button type="button" class="transparent skins-elyby" data-skins-act="elyby"><span class="material-symbols-outlined">open_in_new</span><span>{{skins.openElyby}}</span></button>
+            </section>
+            <section class="skins-card grow">
+                <h2><span>{{skins.mine}}</span> <small data-skins-count></small></h2>
+                <div class="skins-grid" data-skins-grid></div>
+                <div class="skins-empty" data-skins-empty><span class="material-symbols-outlined">add_photo_alternate</span><p>{{skins.empty}}</p></div>
+            </section>
+        </div>
+    </div>
+    <div class="skins-drop"><span class="material-symbols-outlined">upload_file</span><b>{{skins.drop}}</b></div>
+</div>

@@ -87,6 +87,17 @@
 
     <p class="inst-hint" data-inst-view="instances">{{instances.hint}}</p>
 
+    <!-- Поиск и папки (RxPackFolders.js) -->
+    <div class="packs-bar" data-inst-view="instances">
+        <div class="packs-toolbar" data-packs-toolbar hidden>
+            <label class="worlds-search">
+                <span class="material-symbols-outlined">search</span>
+                <input type="text" spellcheck="false" data-packs-search placeholder="{{packFolders.search}}"/>
+            </label>
+            <div class="packs-folders" data-packs-folders></div>
+        </div>
+    </div>
+
     <div class="inst-scroll" data-inst-view="instances">
         <div class="inst-grid" data-instances-grid></div>
         <div class="inst-empty" data-instances-empty hidden>

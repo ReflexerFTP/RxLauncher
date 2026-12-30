@@ -50,7 +50,7 @@ namespace RxSetup
             ErrorTitle, ErrorText, Retry, RunningTitle, RunningText, CloseLauncher, PickFolder, Upgrade,
             TabsLabel, TabsCustomize, TabsEyebrow, TabsTitle, TabsText, TabsDone, Always,
             UEyebrow, UTitle, UText, UDeleteSettings, UButton, Cancel, UninstallingTitle, URemoving,
-            UDoneTitle, UDoneText, UDoneTextSettings, UHint;
+            UDoneTitle, UDoneText, UDoneTextSettings, UHint, FoundTitle, FoundText, FoundOpen, FoundInstall;
         public Dictionary<string, string> TabNames = new Dictionary<string, string>();
 
         public static Texts Create()
@@ -84,6 +84,8 @@ namespace RxSetup
                 t.UninstallingTitle = "Удаляем…"; t.URemoving = "Удаляем файлы лаунчера"; t.UHint = "Это займёт несколько секунд";
                 t.UDoneTitle = "RxLauncher удалён"; t.UDoneText = "Спасибо, что играли! Миры и сборки в папке игры сохранены.";
                 t.UDoneTextSettings = "Лаунчер и его настройки удалены. Миры и сборки в папке игры сохранены.";
+                t.FoundTitle = "Лаунчер уже есть"; t.FoundOpen = "Открыть его"; t.FoundInstall = "Всё равно установить новый";
+                t.FoundText = "Сборки, аккаунты и настройки лежат в {0}. Новая установка будет пустой и заберёт ярлыки себе.";
                 t.TabNames["content"] = "Главная"; t.TabNames["settings"] = "Настройки"; t.TabNames["instances"] = "Сборки";
                 t.TabNames["mods"] = "Моды";
                 t.TabNames["statistics"] = "Статистика"; t.TabNames["screenshots"] = "Скриншоты"; t.TabNames["console"] = "Консоль";
@@ -114,6 +116,8 @@ namespace RxSetup
                 t.UninstallingTitle = "Removing…"; t.URemoving = "Removing launcher files"; t.UHint = "This takes a few seconds";
                 t.UDoneTitle = "RxLauncher removed"; t.UDoneText = "Thanks for playing! Worlds and instances in the game folder are kept.";
                 t.UDoneTextSettings = "The launcher and its settings are removed. Worlds and instances in the game folder are kept.";
+                t.FoundTitle = "Launcher found"; t.FoundOpen = "Open it"; t.FoundInstall = "Install a new one anyway";
+                t.FoundText = "Your instances, accounts and settings are in {0}. A new install would be empty and take over the shortcuts.";
                 t.TabNames["content"] = "Home"; t.TabNames["settings"] = "Settings"; t.TabNames["instances"] = "Instances";
                 t.TabNames["mods"] = "Mods";
                 t.TabNames["statistics"] = "Statistics"; t.TabNames["screenshots"] = "Screenshots"; t.TabNames["console"] = "Console";
@@ -122,7 +126,7 @@ namespace RxSetup
         }
     }
 
-    internal enum Screen { Welcome, Tabs, Running, Installing, Done, Error, UConfirm, Uninstalling, UDone }
+    internal enum Screen { Welcome, Found, Tabs, Running, Installing, Done, Error, UConfirm, Uninstalling, UDone }
 
     internal sealed class SetupForm : Form
     {
@@ -157,6 +161,7 @@ namespace RxSetup
 
         private Screen screen;
         private string installDir;
+        private string foundCopy;
         private bool upgrade, desktopShortcut = true, deleteSettings, canDeleteSettings;
         private readonly HashSet<string> tabs = new HashSet<string>();
         private string status = "", errorCode = "";
@@ -217,6 +222,12 @@ namespace RxSetup
             installDir = ArgValue("--dir") ?? DetectInstallDir(out upgrade);
             if (ArgValue("--dir") != null) upgrade = Directory.Exists(installDir);
             screen = uninstallMode ? Screen.UConfirm : Screen.Welcome;
+            // Портативной копии в «Приложениях» Windows нет, и рядом ставилась пустая. Сначала предлагаем открыть готовую
+            if (!uninstallMode && !upgrade && ArgValue("--dir") == null)
+            {
+                foundCopy = FindPortableCopy();
+                if (foundCopy != null) screen = Screen.Found;
+            }
             canDeleteSettings = CanDeleteSettings();
             foreach (string tab in ReadSavedTabs() ?? DefaultTabs) tabs.Add(tab);
             foreach (string tab in LockedTabs) tabs.Add(tab);
@@ -241,6 +252,7 @@ namespace RxSetup
             if (preview == "error") { screen = Screen.Error; errorCode = "2"; }
             if (preview == "running") screen = Screen.Running;
             if (preview == "tabs") screen = Screen.Tabs;
+            if (preview == "found") { screen = Screen.Found; foundCopy = foundCopy ?? @"D:\Games\RxLauncher\RxLauncher.exe"; }
             if (preview == "uninstalling") { screen = Screen.Uninstalling; status = T.URemoving; progressTarget = progressShown = 0.4f; }
             if (preview == "udone") screen = Screen.UDone;
 
@@ -298,6 +310,43 @@ namespace RxSetup
         private static bool FontExists(string name)
         {
             using (Font font = new Font(name, 10f)) return string.Equals(font.Name, name, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // ---------- портативная копия ----------
+        // Лаунчер записывает, где лежат портативные копии (src-tauri/src/copies.rs). Версии до 5.4 списка не вели —
+        // тогда смотрим, какую копию открывают ссылки rxlauncher://
+        private static string FindPortableCopy()
+        {
+            List<string> found = new List<string>();
+            try
+            {
+                string list = File.ReadAllText(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "rxclient", "copies.json"));
+                foreach (Match match in Regex.Matches(list, "\"((?:[^\"\\\\]|\\\\.)+\\.exe)\"", RegexOptions.IgnoreCase))
+                    found.Add(match.Groups[1].Value.Replace("\\\\", "\\"));
+            }
+            catch { }
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Classes\rxlauncher\shell\open\command"))
+                {
+                    string[] parts = (key == null ? "" : key.GetValue("") as string ?? "").Split('"');
+                    if (parts.Length > 2) found.Add(parts[1]);
+                }
+            }
+            catch { }
+            return found.FirstOrDefault(IsPortableCopy);
+        }
+
+        private static bool IsPortableCopy(string exe)
+        {
+            try
+            {
+                if (exe.Length < 4 || exe[1] != ':' || !File.Exists(exe)) return false;
+                string dir = Path.GetDirectoryName(exe);
+                return (File.Exists(Path.Combine(dir, "portable.txt")) || File.Exists(Path.Combine(dir, "rxlauncher.portable")))
+                    && File.Exists(Path.Combine(dir, "data", "config.json"));
+            }
+            catch { return false; }
         }
 
         // ---------- настройки лаунчера (%APPDATA%\rxclient) ----------
@@ -475,6 +524,7 @@ namespace RxSetup
             switch (screen)
             {
                 case Screen.Welcome: DrawWelcome(g); break;
+                case Screen.Found: DrawMessage(g, T.FoundTitle, string.Format(T.FoundText, Path.GetDirectoryName(foundCopy)), "warn", "openFound", T.FoundOpen, "installNew", T.FoundInstall); break;
                 case Screen.Tabs: DrawTabs(g); break;
                 case Screen.Running: DrawMessage(g, T.RunningTitle, T.RunningText, "warn", "closeLauncher", T.CloseLauncher, "close", T.Close); break;
                 case Screen.Installing: DrawProgress(g, T.Eyebrow, T.InstallingTitle, T.Hint); break;
@@ -859,6 +909,7 @@ namespace RxSetup
             if (e.KeyCode == Keys.Enter)
             {
                 if (screen == Screen.Welcome) Activate("install");
+                else if (screen == Screen.Found) Activate("openFound");
                 else if (screen == Screen.Tabs) Activate("tabsDone");
                 else if (screen == Screen.Done) Activate("launch");
                 else if (screen == Screen.UConfirm) Activate("uninstall");
@@ -885,6 +936,11 @@ namespace RxSetup
                 case "folder": PickFolder(); break;
                 case "shortcut": desktopShortcut = !desktopShortcut; Invalidate(); break;
                 case "deleteSettings": deleteSettings = !deleteSettings; Invalidate(); break;
+                case "installNew": screen = Screen.Welcome; hover = ""; Invalidate(); break;
+                case "openFound":
+                    try { Process.Start(new ProcessStartInfo(foundCopy) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(foundCopy) }); } catch { }
+                    Close();
+                    break;
                 case "tabs": screen = Screen.Tabs; hover = ""; Invalidate(); break;
                 case "tabsDone": screen = Screen.Welcome; hover = ""; Invalidate(); break;
                 case "install":

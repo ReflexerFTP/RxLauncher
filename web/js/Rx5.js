@@ -596,6 +596,8 @@ class Rx5 {
             }
             meta.push(`<span>${Rx5.esc(item.last ? Rx5.fmt(Rx5.t("home.lastPlayed"), Rx5.ago(item.last)) : Rx5.t("home.neverPlayed"))}</span>`);
             if (item.time > 0) meta.push(`<span><b>${Rx5.esc(Rx5.hours(item.time))}</b> ${Rx5.esc(Rx5.t("home.inGame"))}</span>`);
+            const fps = RxFps.last(item.id);
+            if (fps) meta.push(`<span class="rx5-fps" data-rx5-pack="fps" role="button" tabindex="0" title="${Rx5.esc(MESSAGES.fps.details)}"><b>${fps.avg}</b> FPS</span>`);
             $hero.find("[data-rx5-meta]").html(meta.join(""));
         }
         RxBackdrop.art(item?.id);
@@ -667,9 +669,10 @@ class Rx5 {
             `<span class="rx5-qp-label">${Rx5.esc(label)}</span>` +
             chips.map(c => c.kind === "world"
                 ? `<button type="button" class="rx5-qchip" data-rx5-qp-world="${Rx5.esc(c.value)}" title="${Rx5.esc(c.label)}"><span class="material-symbols-outlined">public</span><span>${Rx5.esc(c.label)}</span></button>`
-                : `<button type="button" class="rx5-qchip srv" data-rx5-qp-server="${Rx5.esc(c.value)}" title="${Rx5.esc(c.value)}"><span class="material-symbols-outlined">dns</span><span>${Rx5.esc(c.label)}</span></button>`
+                : `<button type="button" class="rx5-qchip srv" data-rx5-qp-server="${Rx5.esc(c.value)}" title="${Rx5.esc(c.value)}"><span class="material-symbols-outlined">dns</span><span class="rx5-qname">${Rx5.esc(c.label)}</span><span class="rx5-qstate" data-server-status="${Rx5.esc(c.value)}"></span></button>`
             ).join("")
         );
+        RxServerStatus.watch($bar[0]);
     };
 
     static plural = (count, forms) => {
@@ -808,6 +811,7 @@ class Rx5 {
         const pack = Rx5.activePack();
         const activeId = RxVersionsManager.getActiveVersion();
         if (action === "mods") return Rx5.go("mods");
+        if (action === "fps") return RxFps.open(activeId);
         if (action === "folder") {
             if (pack) return openExternal(RxInstancesUI.dirFor(pack));
             return openExternal(GAME_DATA);
@@ -1000,7 +1004,7 @@ class Rx5 {
             ["content", MESSAGES.rx5.nav.play], ["versions", MESSAGES.rx5.nav.versions], ["catalog", MESSAGES.rx5.nav.catalog],
             ["instances", MESSAGES.rx5.nav.packs], ["mods", MESSAGES.rx5.nav.mods], ["friends", MESSAGES.rx5.nav.friends],
             ["statistics", MESSAGES.flymenu.statistics], ["screenshots", MESSAGES.flymenu.screenshots], ["together", MESSAGES.flymenu.together],
-            ["console", MESSAGES.console.title], ["settings", MESSAGES.flymenu.settings]
+            ["skins", MESSAGES.skins.title], ["servers", MESSAGES.servers.title], ["console", MESSAGES.console.title], ["settings", MESSAGES.flymenu.settings]
         ];
         const rows = Rx5.collectRow();
         const friends = typeof RxFriends !== "undefined" ? RxFriends.state.friends || [] : [];
@@ -1049,7 +1053,7 @@ class Rx5 {
             case "addAccount": Rx5.closeAll(); return RxAccountsUI.open();
             case "accounts": Rx5.closeAll(); return RxAccountsUI.open();
             case "nick": Rx5.closeAll(); return Rx5.Onboarding.start(4, true);
-            case "skins": Rx5.closeAll(); return openExternal(`${SITE_URL}/skins/`);
+            case "skins": return Rx5.go("skins");
             case "rxAccount": Rx5.closeAll(); return RxAccount.isLoggedIn() ? Rx5.go("friends") : RxFriendsUI.openAccount("login");
             case "people": Rx5.closeAll(); return RxProfiles.openPeople();
             case "import": Rx5.closeAll(); await Rx5.go("settings"); return Rx5.settingsTab("import");

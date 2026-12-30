@@ -81,7 +81,7 @@ class RxFriends {
         // Новые заявки и принятые наши — короткое уведомление
         if (RxFriends.seenIncoming) {
             incoming.filter(item => !RxFriends.seenIncoming.has(item.id))
-                .forEach(item => RxToasts.create(MESSAGES.friends.newRequest, "person_add", item.nick, "success"));
+                .forEach(item => RxToasts.create(MESSAGES.friends.newRequest, "person_add", item.nick, {type: "success", system: "friends", onClick: () => Rx5.go("friends")}));
             data.friends.filter(friend => RxFriends.outgoingIds.has(friend.id))
                 .forEach(friend => RxToasts.create(MESSAGES.friends.accepted, "handshake", friend.nick, "success"));
         }
@@ -96,10 +96,11 @@ class RxFriends {
             const fresh = shares.filter(item => !known.has(item.id));
             RxConfig.write(RxFriends.SHARES_KEY, [...fresh.reverse(), ...RxFriends.shares()].slice(0, 30));
             fresh.forEach(item => RxToasts.create(MESSAGES.friends[item.kind === "pack" ? "sharePackToast" : "shareModToast"].replace("{0}", item.nick),
-                item.kind === "pack" ? "inventory_2" : "extension", item.title || "", {type: "success", action: {label: MESSAGES.friends.shareOpen, onClick: () => RxFriendsUI.openShare(item.id)}}));
+                item.kind === "pack" ? "inventory_2" : "extension", item.title || "", {type: "success", system: "friends", action: {label: MESSAGES.friends.shareOpen, onClick: () => RxFriendsUI.openShare(item.id)}}));
         }
         RxFriends.seenIncoming = new Set(incoming.map(item => item.id));
         RxFriends.outgoingIds = new Set(outgoing.map(item => item.id));
+        if (RxFriends.loaded) RxNotify.friendsChanged(RxFriends.state.friends, data.friends);
         RxFriends.state = {friends: data.friends, incoming, outgoing};
         RxFriends.error = null;
         RxFriends.loaded = true;

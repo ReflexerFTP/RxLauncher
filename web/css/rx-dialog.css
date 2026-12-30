@@ -26,6 +26,28 @@
     animation: rx-dialog-pop .18s cubic-bezier(.22, 1, .36, 1);
 }
 
+.rx-dialog.wide { width: min(720px, calc(100% - 40px)); }
+.rx-dialog-content { min-height: 0; flex: 1 1 auto; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+
+/* «Что нового» (RxChangelog.js) */
+.cl-list { display: flex; flex-direction: column; gap: 8px; }
+.cl-item { flex: 0 0 auto; border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.cl-head { display: flex; align-items: center; gap: 10px; padding-right: 14px; }
+.cl-open { box-shadow: none !important; flex: 1 1 auto; min-width: 0; height: auto !important; display: flex; align-items: center; gap: 12px; padding: 10px 12px !important; border: 0 !important; border-radius: 14px !important; background: transparent !important; text-align: left; transform: none !important; }
+.cl-open img, .cl-icon { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 9px; object-fit: cover; }
+.cl-icon { display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .08); font-size: 20px; }
+.cl-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cl-copy b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10pt; }
+.cl-copy small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-sub); font-size: 8.5pt; font-weight: 600; }
+.cl-arrow { flex: 0 0 auto; color: var(--text-sub); transition: transform .16s ease; }
+.cl-item.open .cl-arrow { transform: rotate(180deg); }
+.cl-body { padding: 2px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.cl-body[hidden] { display: none; }
+.cl-body h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; font-size: 9.5pt; }
+.cl-body h4 small { color: var(--text-sub); font-size: 8.5pt; font-weight: 500; }
+.cl-body p { margin: 0 0 4px; color: var(--text-sub); font-size: 9.5pt; line-height: 1.5; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.cl-body em { color: var(--text-sub); font-size: 9pt; font-style: normal; opacity: .75; }
+
 .rx-dialog-head { display: flex; gap: 12px; align-items: flex-start; flex: 0 0 auto; }
 
 .rx-dialog-icon {
@@ -76,6 +98,7 @@
 
 .rx-dialog-choice {
     flex: 0 0 auto;
+    width: 100% !important;
     min-height: 52px;
     height: auto !important;
     display: flex;
@@ -92,8 +115,8 @@
 .rx-dialog-choice:hover { border-color: color-mix(in srgb, var(--theme-primary) 55%, transparent) !important; }
 .rx-dialog-choice img { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; image-rendering: pixelated; }
 .rx-dialog-choice > .material-symbols-outlined { width: 36px; font-size: 22px; color: var(--theme-primaryLighter); text-align: center; }
-.rx-dialog-choice div { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.rx-dialog-choice b { font-size: 10pt; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.rx-dialog-choice div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rx-dialog-choice b { color: var(--text-color); font-size: 10pt; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .rx-dialog-choice span { color: var(--text-sub); font-size: 8.5pt; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 
 .rx-dialog-input {

@@ -7,7 +7,7 @@ class RxModMeta {
     static MAX_CACHE_BYTES = 48 * 1024 * 1024;
     static MAX_ENTRY_BYTES = 2 * 1024 * 1024;
     static MAX_NESTED_BYTES = 6 * 1024 * 1024;
-    static MAX_ICON_BYTES = 256 * 1024;
+    static MAX_ICON_BYTES = 1024 * 1024;
     static METADATA_FILES = new Set([
         "fabric.mod.json", "quilt.mod.json", "META-INF/mods.toml", "META-INF/neoforge.mods.toml",
         "META-INF/MANIFEST.MF", "META-INF/jarjar/metadata.json", "mcmod.info"
@@ -70,6 +70,15 @@ class RxModMeta {
         };
     };
 
+    // Путь иконки внутри JAR. Иконка бывает и набором размеров {"16": …, "128": …} — берём самую большую до 128
+    static iconPath = (icon) => {
+        if (icon && typeof icon === "object") {
+            const sizes = Object.keys(icon).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+            icon = icon[String(sizes.filter((size) => size <= 128).pop() || sizes[0])];
+        }
+        return typeof icon === "string" ? icon.replace(/\\/g, "/").replace(/^(?:\.?\/)+/, "") : "";
+    };
+
     static manifestValue = (buffer, key) => {
         if (!buffer) return "";
         const match = buffer.toString("utf8").match(new RegExp(`^${key}:\\s*(.+)$`, "mi"));
@@ -90,15 +99,10 @@ class RxModMeta {
         Object.entries(json.depends || {}).forEach(([id, range]) => deps.push({id, range, required: true}));
         Object.entries(json.recommends || {}).forEach(([id, range]) => deps.push({id, range, required: false}));
         const breaks = Object.entries({...(json.breaks || {}), ...(json.conflicts || {})}).map(([id, range]) => ({id, range}));
-        let icon = json.icon;
-        if (icon && typeof icon === "object") {
-            const sizes = Object.keys(icon).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
-            icon = icon[String(sizes.filter((size) => size <= 128).pop() || sizes[0])];
-        }
         return {
             loaders: ["fabric"], id: String(json.id || ""), name: json.name || json.id, version: json.version,
             description: json.description || "", authors: RxModMeta.authorsToList(json.authors),
-            icon: typeof icon === "string" ? icon.replace(/^\/+/, "") : "",
+            icon: RxModMeta.iconPath(json.icon),
             provides: Array.isArray(json.provides) ? json.provides.map(String) : [],
             mcRange: json.depends?.minecraft ?? null, rangeKind: "semver",
             deps, breaks, nested: Array.isArray(json.jars) ? json.jars.map((jar) => jar?.file).filter(Boolean) : []
@@ -113,7 +117,7 @@ class RxModMeta {
         return {
             loaders: ["quilt"], id: String(loader.id || ""), name: loader.metadata?.name || loader.id, version: loader.version,
             description: loader.metadata?.description || "", authors: RxModMeta.authorsToList(loader.metadata?.contributors),
-            icon: typeof loader.metadata?.icon === "string" ? loader.metadata.icon.replace(/^\/+/, "") : "",
+            icon: RxModMeta.iconPath(loader.metadata?.icon),
             provides: RxModMeta.array(loader.provides).map((item) => typeof item === "string" ? item : item?.id).filter(Boolean),
             mcRange: mc ? mc.range : null, rangeKind: "semver",
             deps, breaks: RxModMeta.array(loader.breaks).map(normalizeDep).filter((dep) => dep.id), nested: []
@@ -142,7 +146,7 @@ class RxModMeta {
         return {
             loaders: [neo ? "neoforge" : "forge"], id, name: mod.displayName || id, version,
             description: String(mod.description || "").trim(), authors: RxModMeta.authorsToList(mod.authors),
-            icon: String(mod.logoFile || data.logoFile || "").replace(/^\/+/, ""), provides: [],
+            icon: RxModMeta.iconPath(mod.logoFile || data.logoFile), provides: [],
             mcRange, rangeKind: "maven", deps, breaks, nested: []
         };
     };

@@ -156,6 +156,8 @@ class RxBlockIcons {
                 try { stamp = Math.round(fs.statSync(file).mtimeMs); } catch (_) {}
                 RxBlockIcons.iconStampCache.set(cacheKey, {stamp, at: Date.now()});
             }
+            // Картинку удалили из папки — показываем блок, а не пустой квадрат
+            if (!stamp) return RxBlockIcons.url(RxBlockIcons.forSeed(id));
             return `${pathToFileURL(file).href}?v=${stamp}`;
         }
         if (typeof manifest?.icon === "string" && /^https:\/\//.test(manifest.icon)) return manifest.icon;

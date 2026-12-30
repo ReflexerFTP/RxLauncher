@@ -33,6 +33,8 @@ final class StatsService {
     private final PrintStream out;
 
     private volatile float lastHealth = -1.0f;
+    private volatile long healthAt;
+    private final FrameService frames = new FrameService(this::emit, this::healthAge);
     private volatile WeakReference<Object> selfPlayer = new WeakReference<>(null);
     private final Map<Integer, AttackMark> attacked = new ConcurrentHashMap<>();
     private final Map<String, Long> recent = new ConcurrentHashMap<>();
@@ -77,10 +79,19 @@ final class StatsService {
         emit("HOOK tag=" + tag + " target=" + sanitizeToken(target));
     }
 
+    /** Сколько миллисекунд назад сервер (или свой мир) присылал здоровье; -1 — ещё ни разу, игрок в меню. */
+    private long healthAge() {
+        long at = healthAt;
+        return at == 0 ? -1 : (System.nanoTime() - at) / 1_000_000L;
+    }
+
     void onEvent(String event, Object payload) {
         if (event == null) return;
         try {
             switch (event) {
+                case "frame":
+                    frames.onFrame((Class<?>) payload);
+                    break;
                 case "deathScreen":
                     handleDeathScreen(payload);
                     break;
@@ -125,6 +136,7 @@ final class StatsService {
     // ---------- 2. Пакет SetHealth (мгновенный респавн без DeathScreen) ----------
     private void handleSetHealth(Object packet) {
         if (packet == null) return;
+        healthAt = System.nanoTime();
         Field f = healthFieldCache.computeIfAbsent(packet.getClass(), StatsService::findFirstFloatField);
         if (f == NO_FIELD) return;
         try {

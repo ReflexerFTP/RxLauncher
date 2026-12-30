@@ -9,6 +9,7 @@ import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /**
  * Безветвенная вставка вызовов Bridge.STATS.accept(tag, payload) в методы, найденные StatsFinder.
@@ -17,9 +18,11 @@ import org.objectweb.asm.Opcodes;
 final class StatsTransformer implements ClassFileTransformer {
     private static final String BRIDGE = "xyz.rxlauncher.capes.Bridge";
     private final StatsService service;
+    private final boolean frames;
 
-    StatsTransformer(StatsService service) {
+    StatsTransformer(StatsService service, boolean frames) {
         this.service = service;
+        this.frames = frames;
     }
 
     @Override
@@ -37,10 +40,10 @@ final class StatsTransformer implements ClassFileTransformer {
         }
         try {
             List<StatsFinder.Hook> hooks = StatsFinder.find(className, bytes);
-            if (hooks.isEmpty()) return null;
+            if (hooks.isEmpty() || !frames && hooks.get(0).kind == StatsFinder.Kind.FRAME) return null;
             byte[] patched = patch(bytes, hooks);
             for (StatsFinder.Hook hook : hooks) {
-                service.onHooked(hook.tag, className + "." + hook.method + hook.descriptor);
+                service.onHooked(hook.tag, className + "." + hook.method + (hook.descriptor == null ? "" : hook.descriptor));
             }
             return patched;
         } catch (Throwable error) {
@@ -58,7 +61,7 @@ final class StatsTransformer implements ClassFileTransformer {
                 MethodVisitor next = super.visitMethod(access, name, desc, sig, ex);
                 StatsFinder.Hook matched = null;
                 for (StatsFinder.Hook hook : hooks) {
-                    if (hook.method.equals(name) && hook.descriptor.equals(desc)) {
+                    if (hook.method.equals(name) && (hook.descriptor == null || hook.descriptor.equals(desc))) {
                         matched = hook;
                         break;
                     }
@@ -70,14 +73,14 @@ final class StatsTransformer implements ClassFileTransformer {
                     public void visitCode() {
                         super.visitCode();
                         if (hook.kind != StatsFinder.Kind.INIT_ARG1) {
-                            emitCall(this, hook);
+                            emitCall(this, hook, reader.getClassName());
                         }
                     }
 
                     @Override
                     public void visitInsn(int opcode) {
                         if (hook.kind == StatsFinder.Kind.INIT_ARG1 && opcode == Opcodes.RETURN) {
-                            emitCall(this, hook);
+                            emitCall(this, hook, reader.getClassName());
                         }
                         super.visitInsn(opcode);
                     }
@@ -87,7 +90,7 @@ final class StatsTransformer implements ClassFileTransformer {
         return writer.toByteArray();
     }
 
-    private static void emitCall(MethodVisitor mv, StatsFinder.Hook hook) {
+    private static void emitCall(MethodVisitor mv, StatsFinder.Hook hook, String owner) {
         // Получаем Bridge.STATS из системного загрузчика (работает из любого модульного/модового ClassLoader)
         mv.visitLdcInsn(BRIDGE);
         mv.visitInsn(Opcodes.ICONST_1);
@@ -101,6 +104,10 @@ final class StatsTransformer implements ClassFileTransformer {
         mv.visitLdcInsn(hook.tag);
 
         switch (hook.kind) {
+            case FRAME:
+                // Сам класс: по нему FrameService узнаёт, активно ли окно
+                mv.visitLdcInsn(Type.getObjectType(owner));
+                break;
             case INIT_ARG1:
             case ENTRY_ARG1:
                 mv.visitVarInsn(Opcodes.ALOAD, 1);

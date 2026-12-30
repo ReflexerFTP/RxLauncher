@@ -1484,3 +1484,26 @@ html body .line-spinner::before { content: ""; width: 20px; height: 20px; border
     -webkit-mask-composite: source-in; mask-composite: intersect;
     animation: rx5-ios-spin 1s steps(12) infinite; }
 @keyframes rx5-ios-spin { to { transform: rotate(360deg); } }
+
+/* Сборки: поиск и папки (RxPackFolders.js) */
+#modal-instances .packs-bar { flex: none; }
+#modal-instances .packs-toolbar { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+#modal-instances .packs-toolbar[hidden], #modal-instances .p5-prow[hidden], #modal-instances .packs-none[hidden] { display: none !important; }
+html body #modal-instances .packs-toolbar .worlds-search { flex: 0 1 340px; min-width: 200px; display: flex; align-items: center; gap: 8px; height: 40px !important; padding: 0 12px !important; }
+html body #modal-instances .packs-toolbar .worlds-search .material-symbols-outlined { color: var(--fg2); font-size: 20px; }
+#modal-instances .packs-folders { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px; }
+#modal-instances .packs-folders::-webkit-scrollbar { display: none; }
+html body #modal-instances .packs-folders button { flex: none; display: flex; align-items: center; gap: 7px; height: 36px !important; padding: 0 14px !important; border: 0 !important; border-radius: 99px !important; background: rgba(255, 255, 255, .07) !important; color: var(--fg2) !important; font-size: 13.5px !important; font-weight: 600; box-shadow: none !important; transform: none !important; }
+html body #modal-instances .packs-folders button * { color: inherit !important; }
+html body #modal-instances .packs-folders button .material-symbols-outlined { font-size: 18px; }
+html body #modal-instances .packs-folders button b { font-weight: 700; opacity: .6; }
+html body #modal-instances .packs-folders button:hover { background: rgba(255, 255, 255, .13) !important; color: #fff !important; }
+html body #modal-instances .packs-folders button.active { background: var(--acc) !important; color: var(--acc-ink) !important; }
+html body #modal-instances .packs-folders button.icon { width: 36px; padding: 0 !important; justify-content: center; }
+html body #modal-instances .packs-folders button.drop { background: rgba(91, 224, 138, .22) !important; color: #fff !important; box-shadow: inset 0 0 0 2px var(--ok) !important; }
+#modal-instances .p5-prow.p5-dropped { opacity: 0; transition: opacity .16s ease !important; }
+#modal-instances .packs-none { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 20px; text-align: center; }
+#modal-instances .packs-none .material-symbols-outlined { font-size: 38px; color: var(--fg2); }
+#modal-instances .packs-none b { font-size: 16px; }
+#modal-instances .packs-none small { color: var(--fg2); font-size: 13px; }
+@media (max-width: 1100px) { #modal-instances .packs-toolbar { flex-wrap: wrap; } html body #modal-instances .packs-toolbar .worlds-search { flex: 1 1 100%; } #modal-instances .packs-folders { flex: 1 1 100%; } }

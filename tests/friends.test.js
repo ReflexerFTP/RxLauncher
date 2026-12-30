@@ -18,6 +18,7 @@ const context = vm.createContext({
     RxConfig: {read: (key, fallback) => key in config ? config[key] : fallback, write: (key, value) => { config[key] = value; }},
     RxPrivacy: {isParanoid: () => config.lessDataCollection === true, remoteAvatar: url => url},
     RxToasts: {create: (...args) => toasts.push(args)},
+    RxNotify: {friendsChanged: () => {}},
     $: Object.assign(() => ({}), {fn: {}})
 });
 const load = file => vm.runInContext(`${fs.readFileSync(path.join(__dirname, "..", "web", "js", file), "utf8")}\nthis.${file.replace(".js", "")} = ${file.replace(".js", "")};`, context, {filename: file});

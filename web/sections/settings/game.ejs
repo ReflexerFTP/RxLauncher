@@ -241,6 +241,49 @@
     </label>
 </div>
 
+<!-- Уведомления Windows, когда лаунчер не на экране (RxNotify.js, notify.rs) -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">notifications</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{notify.friends}}</span>
+        <div class="description">{{notify.friendsText}}</div>
+    </div>
+    <label class="switch" data-setting="notifyFriends" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">download_done</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{notify.downloads}}</span>
+        <div class="description">{{notify.downloadsText}}</div>
+    </div>
+    <label class="switch" data-setting="notifyDownloads" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
+<!-- FPS: средний, 1 % и фризы после каждой игры (RxFps.js, FrameService.java) -->
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">speed</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{fps.setting}}</span>
+        <div class="description">{{fps.settingText}}</div>
+    </div>
+    <label class="switch" data-setting="fpsMeter" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
 <!-- Horizon: Minecraft 26.3 на Rust, появляется в списке версий (RxHorizon.js, src-tauri/src/horizon.rs) -->
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">

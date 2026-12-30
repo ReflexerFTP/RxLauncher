@@ -1,7 +1,8 @@
 // Переписка с друзьями (4.8): небольшое окно справа внизу, поверх любого раздела — можно писать прямо во время игры.
 // Сообщения живут 6 часов, в диалоге хранятся только 7 последних (это делает сервер). Кулдаун — 5 секунд.
 // Пока окно открыто, диалог обновляется раз в 3 секунды; непрочитанные приходят с синхронизацией друзей
-// (RxFriends.apply → RxChat.onSync). Адрес сервера из каталога сайта сервер превращает в карточку «Играть»
+// (RxFriends.apply → RxChat.onSync). Адрес сервера из каталога сайта сервер превращает в карточку «Играть».
+// Скриншоты в сообщениях — RxChatPictures
 class RxChat {
     static POLL_MS = 3000;
     static COOLDOWN_MS = 5000;
@@ -33,7 +34,10 @@ class RxChat {
             </header>
             <p class="chat-note"><span class="material-symbols-outlined">schedule</span><span data-chat-note></span></p>
             <div class="chat-list" data-chat-list></div>
+            <div class="chat-tray" data-chat-tray hidden></div>
+            <div class="chat-draft" data-chat-draft hidden></div>
             <form class="chat-form" data-chat-form autocomplete="off">
+                <button type="button" class="transparent icon chat-attach" data-chat-attach hidden title="${RxChat.esc(RxChatPictures.t("attach"))}"><span class="material-symbols-outlined">add_photo_alternate</span></button>
                 <input type="text" maxlength="${RxChat.MAX}" spellcheck="false" data-chat-input/>
                 <button type="submit" class="chat-send" data-chat-send><span class="material-symbols-outlined">send</span><b data-chat-wait></b></button>
             </form>
@@ -46,12 +50,33 @@ class RxChat {
         $panel.on("click", "[data-chat-copy]", function () {
             navigator.clipboard.writeText(this.dataset.chatCopy).then(() => RxToasts.create(RxFriendsUI.t("serverCopied"), "content_copy", this.dataset.chatCopy, "success")).catch(() => {});
         });
-        $panel.on("keydown", event => { if (event.key === "Escape") RxChat.close(); });
+        $panel.on("click", "[data-chat-attach]", () => RxChatPictures.toggleTray());
+        $panel.on("click", "[data-chat-shot]", function () {
+            const shot = RxChatPictures.shots[Number(this.dataset.chatShot)];
+            if (shot) RxChatPictures.attach(shot.file);
+        });
+        $panel.on("click", "[data-chat-file]", () => RxChatPictures.pickFile());
+        $panel.on("click", "[data-chat-draft-remove]", () => RxChatPictures.clear());
+        $panel.on("click", "[data-chat-picture]", function () { RxChatPictures.open(this.dataset.chatPicture); });
+        $panel.on("paste", "[data-chat-input]", event => {
+            const file = [...(event.originalEvent.clipboardData?.files || [])].find(item => /^image\/(png|jpeg)$/.test(item.type));
+            if (!file || !RxChatPictures.limits) return;
+            event.preventDefault();
+            RxChatPictures.attach(file);
+        });
+        $panel.on("keydown", event => {
+            if (event.key !== "Escape") return;
+            if ($panel.find("[data-chat-tray]").prop("hidden")) RxChat.close();
+            else RxChatPictures.closeTray();
+        });
         document.addEventListener("visibilitychange", () => { if (!document.hidden && RxChat.friendId) RxChat.load(); });
     };
 
     static open = async (friendId) => {
         RxChat.mount();
+        if (RxChat.friendId !== friendId) RxChatPictures.clear();
+        RxChatPictures.closeTray();
+        RxChatPictures.sync();
         RxChat.friendId = friendId;
         RxChat.messages = [];
         RxChat.renderHead();
@@ -66,6 +91,8 @@ class RxChat {
         clearTimeout(RxChat.timer);
         clearInterval(RxChat.tick);
         RxChat.friendId = null;
+        RxChatPictures.clear();
+        RxChatPictures.closeTray();
         const $panel = RxChat.$panel();
         $panel.addClass("closing");
         setTimeout(() => { if (!RxChat.friendId) $panel.prop("hidden", true).removeClass("closing"); }, 160);
@@ -91,6 +118,7 @@ class RxChat {
             const changed = JSON.stringify(data.messages) !== JSON.stringify(RxChat.messages);
             RxChat.messages = Array.isArray(data.messages) ? data.messages : [];
             data.muted ? RxChat.muted.add(id) : RxChat.muted.delete(id);
+            RxChatPictures.support(data.pictures);
             RxChat.setCooldown(Number(data.cooldown) || 0);
             RxChat.unread[id] = 0;
             RxChat.decorate();
@@ -121,7 +149,8 @@ class RxChat {
         const id = RxChat.friendId;
         const $input = RxChat.$panel().find("[data-chat-input]");
         const text = String($input.val() || "").trim();
-        if (!id || !text || RxChat.sending) return;
+        const picture = RxChatPictures.draft;
+        if (!id || !(text || picture) || RxChat.sending) return;
         if (RxChat.cooldownUntil > Date.now()) {
             const $send = RxChat.$panel().find("[data-chat-send]");
             $send.removeClass("shake");
@@ -129,11 +158,14 @@ class RxChat {
             return $send.addClass("shake");
         }
         RxChat.sending = true;
+        RxChat.$panel().find("[data-chat-send], [data-chat-draft]").addClass("sending");
         try {
-            const data = await RxAccount.call("chat/send", {id, text});
+            const data = picture ? await RxAccount.call("profile/image", {kind: "chat", id, text, jpg: picture.base64}, {timeout: 60000})
+                : await RxAccount.call("chat/send", {id, text});
             // Пока отправляли, могли начать следующее сообщение или открыть другого друга
             if (id === RxChat.friendId) {
                 if (String($input.val() || "").trim() === text) $input.val("");
+                if (picture && RxChatPictures.draft === picture) RxChatPictures.clear();
                 RxChat.messages = [...RxChat.messages, data.message].slice(-7);
                 RxChat.renderList();
             }
@@ -145,6 +177,7 @@ class RxChat {
             else RxToasts.create(RxAccount.errorText(error), "error", "", "error");
         } finally {
             RxChat.sending = false;
+            RxChat.$panel().find(".sending").removeClass("sending");
         }
     };
 
@@ -203,7 +236,7 @@ class RxChat {
             return;
         }
         $list.html(RxChat.messages.map(message => `<div class="chat-msg${message.mine ? " mine" : ""}">
-            <div class="chat-bubble">${esc(message.text)}${message.server ? RxChat.serverCard(message.server) : ""}</div>
+            <div class="chat-bubble${message.image ? " with-picture" : ""}">${RxChatPictures.view(message)}${esc(RxChatPictures.caption(message))}${message.server ? RxChat.serverCard(message.server) : ""}</div>
             <time>${esc(RxChat.time(message.at))}</time>
         </div>`).join(""));
         $list.scrollTop($list[0].scrollHeight);
@@ -222,6 +255,7 @@ class RxChat {
     // ---------- синхронизация ----------
     static onSync = (chat) => {
         if (!chat) return;
+        RxChatPictures.support(chat.pictures);
         RxChat.muted = new Set(Array.isArray(chat.muted) ? chat.muted : []);
         const fresh = chat.unread && typeof chat.unread === "object" ? chat.unread : {};
         for (const [id, count] of Object.entries(fresh)) {
@@ -229,7 +263,7 @@ class RxChat {
             if (count > before && id !== RxChat.friendId && !RxChat.muted.has(id)) {
                 const friend = (RxFriends.state.friends || []).find(item => item.id === id);
                 if (friend) RxToasts.create(RxChat.t("newMessage", "Сообщение от {0}").replace("{0}", friend.nick), "chat", "",
-                    {type: "info", action: {label: RxChat.t("openChat", "Открыть"), onClick: () => RxChat.open(id)}});
+                    {type: "info", system: "friends", action: {label: RxChat.t("openChat", "Открыть"), onClick: () => RxChat.open(id)}});
             }
         }
         RxChat.unread = {...fresh};

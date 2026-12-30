@@ -289,6 +289,24 @@ class RxModsManager {
             file.modrinth = modrinth;
             RxModsManager.updateRow(file);
         });
+        // У некоторых модов картинки в самом файле нет — берём её со страницы мода на Modrinth
+        const bare = RxModsManager.files.filter(file => file.modrinth?.project && !file.meta?.iconData);
+        if (!bare.length) return;
+        const icons = await RxModrinthVerify.icons(bare.map(file => file.modrinth.project)).catch(() => new Map());
+        if (generation !== RxModsManager.metaGeneration) return;
+        bare.forEach(file => {
+            const url = icons.get(file.modrinth.project);
+            if (!url || file.iconUrl === url) return;
+            file.iconUrl = url;
+            RxModsManager.updateRow(file);
+        });
+    };
+
+    // Картинка мода или null. Мелкие (16–48 px) увеличиваем по пикселям, крупные — сглаживаем
+    static iconImage = (file, onFail) => {
+        const src = file.meta?.iconData || file.iconUrl;
+        if (!src) return null;
+        return $("<img>").on("load", function () { $(this).toggleClass("pixel", this.naturalWidth <= 48); }).on("error", onFail).attr({src, alt: ""});
     };
 
     static statusFor = (file) => {
@@ -314,8 +332,10 @@ class RxModsManager {
             .attr("data-mod-file", file.fileName);
 
         const $icon = $("<div>").addClass("mods-row-icon");
-        if (meta?.iconData) $icon.append($("<img>").attr({src: meta.iconData, alt: ""}));
-        else $icon.append($("<span>").addClass("material-symbols-outlined").text("extension"));
+        const noIcon = () => $icon.empty().append($("<span>").addClass("material-symbols-outlined").text("extension"));
+        const $image = RxModsManager.iconImage(file, noIcon);
+        if ($image) $icon.append($image);
+        else noIcon();
         const $file = $("<span>").addClass("mods-row-file").text(file.fileName).attr("title", file.fileName);
         if (file.modrinth) $file.prepend($("<span>").addClass("material-symbols-outlined mods-row-verified").text("verified")
             .attr("title", RxModsManager.message("verified", "Проверено Modrinth: файл совпадает с опубликованным")));
@@ -359,7 +379,10 @@ class RxModsManager {
         const meta = file.meta;
         const unknown = RxModsManager.message("infoUnknownField", "не указано");
         const $info = $("<div>").addClass("mods-info");
-        $info.append($("<p>").addClass("mods-info-description").text(meta?.description || RxModsManager.message("infoNoDescription", "Описание не указано")));
+        const $description = $("<div>").addClass("mods-info-text")
+            .append($("<p>").addClass("mods-info-description").text(meta?.description || RxModsManager.message("infoNoDescription", "Описание не указано")));
+        if (meta?.description) RxTextTranslate.attach($description[0]);
+        $info.append($description);
 
         const field = (label, value) => $("<div>").addClass("mods-info-field")
             .append($("<span>").text(label), $("<b>").text(value || unknown).attr("title", value || ""));

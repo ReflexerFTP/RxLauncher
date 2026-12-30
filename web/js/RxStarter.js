@@ -317,6 +317,12 @@ class RxStarter {
             return false;
         }
         RxFlyout.setText(MESSAGES.starter.preparingGame, versionDisplayName);
+        // Управление, громкость и другие личные настройки — из общих, чтобы не настраивать каждую сборку заново
+        try {
+            this.optionsBefore = RxGameOptions.beforeLaunch(gameDirectory, this.versionNumber);
+        } catch (error) {
+            RxCollector.writeLog(`GameOptions: not applied [error=${error?.message || error}]`);
+        }
         // Режим слабого ПК: облегчённая графика (только понижаем то, что выше)
         if (RxOptimizer.isLowEnd()) {
             try {
@@ -326,6 +332,7 @@ class RxStarter {
                 RxCollector.writeLog(`LowEnd: options.txt failed [error=${error?.message || error}]`);
             }
         }
+        RxFps.begin(this.config?.rxStatsToken, gameDirectory);
         // История команд (command_history.txt) возвращается в папку игры только на время игры
         try {
             await ipcRenderer.invoke("command-history-prepare", {gameDirectory});
@@ -401,6 +408,7 @@ class RxStarter {
             if (this.isPrimary()) {
                 RxPlayStats.handleGameLog(raw, "stdout");
             }
+            if (raw.includes("FPS ms=")) RxFps.feed(raw, RxStarter.running.size);
             // Внутренние строки телеметрии агента не засоряют консоль и не попадают в отчёты о вылетах
             const visible = raw.includes("[RxStats:")
                 ? raw.split(/\r?\n/).filter(line => !/^\s*\[RxStats:[0-9a-fA-F]{12,64}\]/.test(line)).join("\n")
@@ -444,6 +452,16 @@ class RxStarter {
             if (this.versionType === "forgeOptiFine"
                 && !RxStarter.runningList().some(other => other.versionType === "forgeOptiFine" && other.versionNumber === this.versionNumber)) {
                 RxAssets.removeOptiFine(this.versionNumber, this.gameRoot);
+            }
+            try {
+                RxGameOptions.afterGame(gameDirectory, this.optionsBefore);
+            } catch (error) {
+                RxCollector.writeLog(`GameOptions: not saved [error=${error?.message || error}]`);
+            }
+            try {
+                RxFps.report(this.sourceId, RxFps.finish(this.config?.rxStatsToken, this.sourceId, gameDirectory));
+            } catch (error) {
+                RxCollector.writeLog(`FPS: not saved [error=${error?.message || error}]`);
             }
             // Команда сборки после выхода — в фоне
             if (this.packId) {

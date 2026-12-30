@@ -5,10 +5,10 @@ const vm = require("node:vm");
 
 async function check(name) {
     const view = {};
-    for (const method of ["find", "text", "empty", "prop", "append", "html", "scrollTop"]) view[method] = () => view;
+    for (const method of ["find", "text", "empty", "prop", "append", "prepend", "remove", "html", "scrollTop"]) view[method] = () => view;
     const scroll = {clientHeight: 500, scrollHeight: 500, scrollTop: 0, closest: () => null};
     const context = {URLSearchParams, $: () => view, document: {querySelector: () => scroll},
-        RxVersionsUI: {TYPE_LABELS: {}}, MESSAGES: {mods: {}}, RxCollector: {writeLog() {}}};
+        RxVersionsUI: {TYPE_LABELS: {}}, MESSAGES: {mods: {}}, RxCollector: {writeLog() {}}, RxFavorites: {chipHtml: () => ""}};
     const source = fs.readFileSync(path.join(__dirname, "../web/js/" + name + ".js"), "utf8");
     const catalog = vm.runInNewContext(source + "\n" + name, context);
     catalog.target = () => ({loader: "fabric", game: "1.21"});
