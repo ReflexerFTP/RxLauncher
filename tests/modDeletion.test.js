@@ -35,7 +35,7 @@ function session() {
             for (const item of missing) { requested.push(path.basename(item.path)); fs.writeFileSync(item.path, jar); }
         }}
     });
-    for (const name of ["RxPacks", "RxModsManager"]) {
+    for (const name of ["RxCurseForge", "RxPacks", "RxModsManager"]) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, "../web/js", name + ".js"), "utf8"), context);
     }
     const manager = vm.runInContext("RxModsManager", context);

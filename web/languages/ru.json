@@ -357,6 +357,9 @@
         "title": "Каталог CurseForge",
         "subtitle": "Моды, сборки, ресурспаки и шейдеры из официального CurseForge API",
         "searchPlaceholder": "Найти проект в CurseForge",
+        "keyNeededTitle": "Нужен ключ CurseForge",
+        "keyNeededText": "Файлов, которые есть только на CurseForge: {0}. Он отдаёт их только с ключом. Ключ бесплатный, вставить его нужно один раз.",
+        "keyNeededAdd": "Добавить ключ",
         "apiKeyTitle": "Требуется ключ CurseForge API",
         "apiKeyDescription": "Ключ проверяется CurseForge и хранится зашифрованно средствами Windows. В установщик он не вшивается.",
         "apiKeyPlaceholder": "Вставьте API-ключ",
@@ -2705,6 +2708,14 @@
       "emptyText": "Перетащи сборку на название папки или выбери «В папку…» в её меню.",
       "notFound": "Такой сборки нет",
       "notFoundText": "Попробуй другое название или версию игры."
+    },
+    "community": {
+      "title": "Заходите в наш Discord, Telegram или GitHub",
+      "text": "RxLauncher обновлён до версии {0}.",
+      "discord": "Общение и помощь",
+      "telegram": "Новости лаунчера",
+      "github": "Код и сообщения об ошибках",
+      "close": "Закрыть ({0})"
     },
     "safeStart": {
       "short": "Запустить без модов",

@@ -282,14 +282,19 @@ class RxPacks {
         if (!RxPacks.isSafePackId(modpackId)) return false;
         try {
             return await RxPacks.withPackFiles(modpackId, async () => {
-                const missing = await RxPacks.verifyFiles(modpackId);
-                if (missing.length === 0) return true;
+                const files = await RxPacks.verifyFiles(modpackId);
+                if (files.length === 0) return true;
+                const missing = await RxCurseForge.withSources(files);
                 RxCollector.writeLog(`Packs: Downloading ${missing.length} file(s) [pack=${modpackId}]`);
                 await RxDownloader.downloadMany(missing, RxPacks.getModpackManifest(modpackId)?.displayName || modpackId);
                 return true;
             });
         } catch (error) {
             RxCollector.writeLog(`Packs: Download failed [pack=${modpackId}] [file=${error.file}] [error=${error.message}]`);
+            if (error.code === "curseforge_key") {
+                RxCurseForge.askKey(error.count);
+                return false;
+            }
             if (!/aborted|cancelled/i.test(error.message || "")) RxToasts.create(MESSAGES.packs.filesFailed, "error", error.file || error.message, "error");
             return false;
         }

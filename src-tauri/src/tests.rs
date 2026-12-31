@@ -135,6 +135,18 @@ fn guarded_urls() {
 }
 
 #[test]
+fn curseforge_key_goes_only_to_its_file_server() {
+    let cdn = |u: &str| crate::curseforge::is_cdn(&reqwest::Url::parse(u).unwrap());
+    assert!(cdn("https://edge.forgecdn.net/files/3040/523/jei.jar"));
+    assert!(cdn("https://EDGE.forgecdn.net/files/3040/523/jei.jar"));
+    assert!(cdn("https://mediafilez.forgecdn.net/files/3040/523/jei.jar"));
+    for bad in ["http://edge.forgecdn.net/a.jar", "https://edge.forgecdn.net:8443/a.jar", "https://edge.forgecdn.net.example.com/a.jar", "https://edgeforgecdn.net/a.jar",
+        "https://edge.forgecdn.net@example.com/a.jar", "https://example.com/edge.forgecdn.net/a.jar", "https://cdn.modrinth.com/a.jar"] {
+        assert!(!cdn(bad), "{bad} must not get the key");
+    }
+}
+
+#[test]
 fn archive_paths() {
     for bad in ["../x", "a/../../x", "C:/x", "/etc/x", "\\\\server\\x", "con.txt", "a/nul", "a/b.", "a/b ", "x\u{1}y"] {
         assert!(crate::archive::safe_relative(bad).is_none(), "{bad:?} must be unsafe");

@@ -76,10 +76,14 @@ impl reqwest::dns::Resolve for SafeResolver {
     }
 }
 
-fn build_client(guarded: bool, decompress: bool) -> reqwest::Client {
+// cdn — загрузка с ключом CurseForge: перенаправление не должно увести ключ на чужой сервер
+fn build_client(guarded: bool, decompress: bool, cdn: bool) -> reqwest::Client {
     let policy = reqwest::redirect::Policy::custom(move |attempt| {
         if attempt.previous().len() >= MAX_REDIRECTS {
             return attempt.error("Too many redirects");
+        }
+        if cdn && !crate::curseforge::is_cdn(attempt.url()) {
+            return attempt.error("CurseForge redirect leads to another server");
         }
         if guarded {
             if let Err(message) = guarded_url_ok(attempt.url()) {
@@ -106,8 +110,22 @@ fn build_client(guarded: bool, decompress: bool) -> reqwest::Client {
 
 fn client(guarded: bool, decompress: bool) -> &'static reqwest::Client {
     static CLIENTS: OnceLock<[reqwest::Client; 4]> = OnceLock::new();
-    let clients = CLIENTS.get_or_init(|| [build_client(false, false), build_client(false, true), build_client(true, false), build_client(true, true)]);
+    let clients = CLIENTS.get_or_init(|| [build_client(false, false, false), build_client(false, true, false), build_client(true, false, false), build_client(true, true, false)]);
     &clients[(guarded as usize) * 2 + decompress as usize]
+}
+
+fn cdn_client(guarded: bool) -> &'static reqwest::Client {
+    static CLIENTS: OnceLock<[reqwest::Client; 2]> = OnceLock::new();
+    &CLIENTS.get_or_init(|| [build_client(false, false, true), build_client(true, false, true)])[guarded as usize]
+}
+
+// Ключ CurseForge для загрузки: только если файл лежит на его сервере и ключ сохранён
+fn cdn_key(app: &AppHandle, args: &Value) -> Option<String> {
+    let url = reqwest::Url::parse(args.get("url").and_then(Value::as_str)?).ok()?;
+    if !crate::curseforge::is_cdn(&url) {
+        return None;
+    }
+    Some(crate::curseforge::read_key(&app.state::<AppState>().user_data)).filter(|key| !key.is_empty())
 }
 
 fn net_error(error: reqwest::Error) -> BridgeError {
@@ -188,7 +206,7 @@ async fn next_chunk(
     }
 }
 
-async fn send(args: &Value, body: Option<Vec<u8>>, decompress: bool, abort: &mut tokio::sync::watch::Receiver<Option<String>>) -> Result<reqwest::Response, BridgeError> {
+async fn send(args: &Value, body: Option<Vec<u8>>, decompress: bool, cdn_key: Option<&str>, abort: &mut tokio::sync::watch::Receiver<Option<String>>) -> Result<reqwest::Response, BridgeError> {
     let url_text = arg_str(args, "url")?;
     let url = reqwest::Url::parse(url_text).map_err(|e| BridgeError::code(format!("Invalid URL: {e}"), "ERR_INVALID_URL"))?;
     if !matches!(url.scheme(), "http" | "https") {
@@ -200,7 +218,10 @@ async fn send(args: &Value, body: Option<Vec<u8>>, decompress: bool, abort: &mut
     }
     let method = reqwest::Method::from_bytes(args.get("method").and_then(Value::as_str).unwrap_or("GET").to_uppercase().as_bytes())
         .map_err(|_| BridgeError::new("Invalid HTTP method"))?;
-    let mut request = client(guarded, decompress).request(method, url);
+    let mut request = match cdn_key {
+        Some(key) => cdn_client(guarded).request(method, url).header("x-api-key", key),
+        None => client(guarded, decompress).request(method, url),
+    };
     if let Some(headers) = args.get("headers").and_then(Value::as_object) {
         for (name, value) in headers {
             let text = match value {
@@ -240,7 +261,7 @@ async fn request(app: &AppHandle, args: Value, payload: Vec<u8>) -> BridgeResult
     let result = async {
         let max = arg_u64(&args, "maxBytes").unwrap_or(16 * 1024 * 1024).min(64 * 1024 * 1024);
         let decompress = args.get("compress").and_then(Value::as_bool).unwrap_or(true);
-        let response = send(&args, if payload.is_empty() { None } else { Some(payload) }, decompress, &mut abort).await?;
+        let response = send(&args, if payload.is_empty() { None } else { Some(payload) }, decompress, None, &mut abort).await?;
         let status = response.status().as_u16();
         let url = response.url().to_string();
         let headers = headers_json(response.headers());
@@ -316,7 +337,8 @@ async fn download(app: &AppHandle, args: Value) -> BridgeResult {
         if let Some(parent) = Path::new(&target).parent() {
             std::fs::create_dir_all(parent).map_err(|e| crate::fsops::io_error(e, "mkdir", &parent.to_string_lossy(), None))?;
         }
-        let response = send(&args, None, false, &mut abort).await?;
+        let key = cdn_key(app, &args);
+        let response = send(&args, None, false, key.as_deref(), &mut abort).await?;
         let status = response.status();
         if !status.is_success() {
             return Err(BridgeError { message: format!("Download failed with HTTP {}", status.as_u16()), status: Some(status.as_u16()), ..Default::default() });

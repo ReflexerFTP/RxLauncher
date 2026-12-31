@@ -5,7 +5,7 @@ class RxDialog {
 
     static escape = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"})[char]);
 
-    // options: {icon, title, text, items: [{icon, title, text, level}], choices: [{value, icon, image, title, text}],
+    // options: {icon, title, text, items: [{icon, title, text, level}], choices: [{value, icon, image, plain, title, text}],
     //           checks: [{id, icon, title, text, checked, disabled, separated}],
     //           input: {placeholder, multiline, value}, buttons: [{id, text, icon, primary, danger}]}
     // Результат: {button, value, input, checks: {id: true/false}}; button === null — окно закрыли
@@ -17,7 +17,7 @@ class RxDialog {
             <div><b>${esc(item.title)}</b>${item.text ? `<span>${esc(item.text)}</span>` : ""}</div>
         </li>`).join("");
         const choices = (options.choices || []).map((choice, index) => `<button type="button" class="rx-dialog-choice" data-choice="${index}">
-            ${choice.image ? `<img src="${esc(choice.image)}" alt=""/>` : `<span class="material-symbols-outlined">${esc(choice.icon || "radio_button_unchecked")}</span>`}
+            ${choice.image ? `<img${choice.plain ? ` class="plain"` : ""} src="${esc(choice.image)}" alt=""/>` : `<span class="material-symbols-outlined">${esc(choice.icon || "radio_button_unchecked")}</span>`}
             <div><b>${esc(choice.title)}</b>${choice.text ? `<span>${esc(choice.text)}</span>` : ""}</div>
         </button>`).join("");
         // separated — отдельные галочки под списком, они не уезжают при прокрутке

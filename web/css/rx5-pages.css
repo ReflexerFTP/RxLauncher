@@ -879,6 +879,9 @@ html body #modal-crash .crash-exception { border-radius: 16px !important; backgr
 html body #modal-crash .crash-findings > * { border-radius: 16px !important; background: rgba(255, 255, 255, .05) !important; border: 0 !important; }
 
 /* ---------- Ely.by ---------- */
+/* Экран знакомства (z-index 70) лежал поверх окна входа Ely.by: поля было видно, но нажать на них не получалось */
+html body.rx5-onboarding > .modal-overlay { z-index: 71; -webkit-app-region: no-drag; }
+html body.rx5-onboarding > .modal.overlay.centered { z-index: 72; -webkit-app-region: no-drag; }
 html body #modal-elybyLogin { width: 420px !important; padding: 28px !important; inset: 0 !important; margin: auto !important; height: fit-content !important; }
 html body #modal-elybyLogin input { height: 52px !important; padding: 0 16px !important; font-size: 15px !important; }
 html body #modal-elybyLogin .loginBtn { height: 52px !important; width: 100% !important; background: var(--acc) !important; }

@@ -351,6 +351,58 @@ class RxCurseForge {
         return String(await RxHttp.hashFile(filePath, algorithm)).toLowerCase() === hashes[algorithm].toLowerCase();
     }
 
+    static CDN = /^https:\/\/edge\.forgecdn\.net\//i;
+
+    // SHA-1 → адрес такого же файла на Modrinth
+    static modrinthCopies = async (hashes) => {
+        const copies = new Map();
+        for (let index = 0; index < hashes.length; index += 500) {
+            const found = await RxHttp.json("https://api.modrinth.com/v2/version_files", {method: "POST", body: {hashes: hashes.slice(index, index + 500), algorithm: "sha1"}, timeout: 20000});
+            Object.values(found || {}).flatMap(version => version?.files || []).forEach(file => {
+                const hash = String(file?.hashes?.sha1 || "").toLowerCase();
+                if (hash && /^https:\/\/cdn\.modrinth\.com\//.test(file.url || "")) copies.set(hash, file.url);
+            });
+        }
+        return copies;
+    };
+
+    // CurseForge отдаёт файлы только с ключом игрока. Многие из них байт в байт лежат и на Modrinth: без ключа берём их оттуда,
+    // а с ключом Modrinth — запасной адрес. Чего нет нигде, без ключа не скачать: говорим об этом до загрузки, а не посреди неё
+    static withSources = async (items) => {
+        const onCdn = (item) => RxCurseForge.CDN.test(item.url || "");
+        const hashOf = (item) => String(item.hashes?.sha1 || "").toLowerCase();
+        const locked = items.filter(onCdn);
+        if (!locked.length) return items;
+        const hasKey = (await ipcRenderer.invoke("curseforge-key-status"))?.configured === true;
+        let copies = new Map();
+        try {
+            copies = await RxCurseForge.modrinthCopies([...new Set(locked.map(hashOf).filter(Boolean))]);
+        } catch (error) {
+            if (!hasKey) throw error;
+        }
+        const missing = hasKey ? [] : locked.filter(item => !copies.has(hashOf(item)));
+        RxCollector.writeLog(`CurseForge: ${locked.length} file(s) on its server [key=${hasKey}] [modrinth=${copies.size}] [locked=${missing.length}]`);
+        if (missing.length) {
+            throw Object.assign(new Error(MESSAGES.packs.curseforge.keyNeededTitle), {code: "curseforge_key", count: missing.length});
+        }
+        return items.map(item => {
+            const copy = onCdn(item) && copies.get(hashOf(item));
+            return copy ? {...item, urls: hasKey ? [item.url, copy] : [copy]} : item;
+        });
+    };
+
+    static askKey = async (count) => {
+        const text = MESSAGES.packs.curseforge;
+        const confirmed = await RxDialog.confirm({
+            icon: "key", title: text.keyNeededTitle, text: text.keyNeededText.replace("{0}", count), confirmText: text.keyNeededAdd
+        });
+        if (!confirmed) return false;
+        if (!RxModals.isModalShown("instances")) await RxModals.switchModal("instances");
+        RxWorldsUI.setView("platforms");
+        RxPlatforms.setProvider("curseforge");
+        return true;
+    };
+
     static resolveDownloadUrl = async (fileData) => {
         if (fileData.downloadUrl) return fileData.downloadUrl;
         const [success, body] = await RxCurseForge.request(`/v1/mods/${fileData.modId}/files/${fileData.id}/download-url`);

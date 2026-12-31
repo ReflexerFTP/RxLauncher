@@ -1,6 +1,46 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.5.1-elyby-curseforge",
+            version: "5.5.1",
+            date: "2026-12-31T14:10:34+01:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ИСПРАВЛЕНИЕ", en: "FIX", pl: "POPRAWKA"},
+            title: {
+                ru: "Вход через Ely.by и сборки CurseForge",
+                en: "Ely.by sign-in and CurseForge packs",
+                pl: "Logowanie przez Ely.by i paczki CurseForge"
+            },
+            summary: {
+                ru: "Вход через Ely.by снова работает при первом запуске, а моды с CurseForge скачиваются с твоим ключом.",
+                en: "Signing in with Ely.by works again on the first launch, and mods from CurseForge download with your key.",
+                pl: "Logowanie przez Ely.by znów działa przy pierwszym uruchomieniu, a mody z CurseForge pobierają się z twoim kluczem."
+            },
+            changes: {
+                ru: [
+                    "Вход через Ely.by при первом запуске: окно больше не прячется под экраном знакомства, поля и кнопка нажимаются.",
+                    "Сборки CurseForge и FTB: CurseForge теперь отдаёт файлы только с ключом, и лаунчер использует твой сохранённый ключ при скачивании.",
+                    "Если такой же файл есть на Modrinth, лаунчер может взять его оттуда.",
+                    "Если для сборки нужен ключ, лаунчер скажет об этом до установки и откроет место, куда его вставить. Ключ бесплатный.",
+                    "После обновления один раз появится окно со ссылками на наш Discord, Telegram и GitHub."
+                ],
+                en: [
+                    "Ely.by sign-in on the first launch: the window no longer hides under the welcome screen, so its fields and button can be clicked.",
+                    "CurseForge and FTB packs: CurseForge now serves files only with a key, and the launcher uses your saved key for downloads.",
+                    "If Modrinth has the same file, the launcher can take it from there.",
+                    "If a pack needs a key, the launcher says so before installing and opens the place to add it. The key is free.",
+                    "After the update, a window with links to our Discord, Telegram and GitHub appears once."
+                ],
+                pl: [
+                    "Logowanie przez Ely.by przy pierwszym uruchomieniu: okno nie chowa się już pod ekranem powitalnym, pola i przycisk działają.",
+                    "Paczki CurseForge i FTB: CurseForge udostępnia teraz pliki tylko z kluczem, a launcher używa twojego zapisanego klucza przy pobieraniu.",
+                    "Jeśli ten sam plik jest na Modrinth, launcher może pobrać go stamtąd.",
+                    "Jeśli paczka wymaga klucza, launcher powie o tym przed instalacją i otworzy miejsce, w którym można go dodać. Klucz jest darmowy.",
+                    "Po aktualizacji raz pojawi się okno z linkami do naszego Discorda, Telegrama i GitHuba."
+                ]
+            }
+        },
+        {
             id: "5.5.0-window-report-safe-start",
             version: "5.5.0",
             date: "2026-12-31T10:00:00+01:00",

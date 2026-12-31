@@ -14,6 +14,11 @@ fn client() -> &'static reqwest::Client {
     CLIENT.get_or_init(reqwest::Client::new)
 }
 
+// Сервер файлов CurseForge: с 16 июля 2026 отдаёт их только с ключом. Ключ уходит лишь туда — по https и на стандартный порт
+pub fn is_cdn(url: &reqwest::Url) -> bool {
+    url.scheme() == "https" && url.port().is_none() && url.host_str().map(|host| host.ends_with(".forgecdn.net")).unwrap_or(false)
+}
+
 fn key_file(user_data: &Path) -> std::path::PathBuf {
     user_data.join("curseforge-api-key.bin")
 }

@@ -114,10 +114,12 @@
 
 .rx-dialog-choice:hover { border-color: color-mix(in srgb, var(--theme-primary) 55%, transparent) !important; }
 .rx-dialog-choice img { width: 36px; height: 36px; border-radius: 9px; object-fit: cover; image-rendering: pixelated; }
+.rx-dialog-choice img.plain { width: 28px; height: 28px; margin: 0 4px; border-radius: 0; object-fit: contain; image-rendering: auto; }
 .rx-dialog-choice > .material-symbols-outlined { width: 36px; font-size: 22px; color: var(--theme-primaryLighter); text-align: center; }
 .rx-dialog-choice div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rx-dialog-choice b { color: var(--text-color); font-size: 10pt; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.rx-dialog-choice span { color: var(--text-sub); font-size: 8.5pt; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+/* !important — против общего правила кнопок в rx5.css: из-за него подписи были почти чёрными на тёмном */
+.rx-dialog .rx-dialog-choice span:not(.material-symbols-outlined) { color: var(--text-sub) !important; font-size: 8.5pt; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 
 .rx-dialog-input {
     flex: 0 0 auto;

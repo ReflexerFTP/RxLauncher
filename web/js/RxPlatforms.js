@@ -233,12 +233,14 @@ class RxPlatforms {
     // ---------- общая часть ----------
     // Сборка из списка файлов: настройки и прочее качаем сразу, моды — по манифесту (их проверит и докачает запуск)
     static createPack = async ({name, icon, baseVersion, memory, files, direct, skipped, source}) => {
+        // Проверяем, что моды и настройки вообще можно скачать, до того как сборка появится в списке
+        const settings = (await RxCurseForge.withSources([...direct, ...files])).slice(0, direct.length);
         const id = RxInstancesUI.uniqueId(name);
         const dir = RxInstancesUI.dirFor(id);
         fs.mkdirSync(path.join(dir, "mods"), {recursive: true});
         try {
-            if (direct.length) {
-                await RxDownloader.downloadMany(direct.map(entry => ({url: entry.url, path: path.join(dir, ...entry.path.split("/")), hashes: entry.hashes,
+            if (settings.length) {
+                await RxDownloader.downloadMany(settings.map(entry => ({url: entry.url, urls: entry.urls, path: path.join(dir, ...entry.path.split("/")), hashes: entry.hashes,
                     size: entry.size, displayName: entry.displayName, urlPolicy: RxPacks.safety().safePackUrl})), name, 6);
             }
             RxPacks.writeModpackManifest(id, {id, uuid: crypto.randomUUID(), created: Date.now(), displayName: name.slice(0, 64), baseVersion,
@@ -357,7 +359,8 @@ class RxPlatforms {
             RxCollector.writeLog(`Platforms: Installed [provider=${item.provider}] [pack=${item.id}] [version=${versionId}] [id=${id}]`);
         } catch (error) {
             RxCollector.writeLog(`Platforms: Install failed [provider=${item.provider}] [pack=${item.id}] [error=${error?.stack || error}]`);
-            RxToasts.create(RxPlatforms.t("installFailed", "Не удалось установить сборку"), "error", error.message, "error");
+            if (error?.code === "curseforge_key") RxCurseForge.askKey(error.count);
+            else RxToasts.create(RxPlatforms.t("installFailed", "Не удалось установить сборку"), "error", error.message, "error");
         } finally {
             RxPlatforms.busy.delete(key);
             await RxFlyout.changeMode("idle").catch(() => {});

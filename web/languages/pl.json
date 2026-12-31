@@ -357,6 +357,9 @@
         "title": "Katalog CurseForge",
         "subtitle": "Mody, paczki modów, paczki zasobów i shadery z oficjalnego API CurseForge",
         "searchPlaceholder": "Szukaj projektów na CurseForge",
+        "keyNeededTitle": "Potrzebny klucz CurseForge",
+        "keyNeededText": "Pliki dostępne tylko na CurseForge: {0}. Serwis udostępnia je tylko z kluczem. Klucz jest darmowy, wystarczy dodać go raz.",
+        "keyNeededAdd": "Dodaj klucz",
         "apiKeyTitle": "Potrzebny klucz API CurseForge",
         "apiKeyDescription": "Klucz jest sprawdzany przez CurseForge i szyfrowany przez Windows. Nie jest wbudowany w instalator.",
         "apiKeyPlaceholder": "Wklej swój klucz API",
@@ -2705,6 +2708,14 @@
       "emptyText": "Przeciągnij paczkę na nazwę folderu albo wybierz „Do folderu…” w jej menu.",
       "notFound": "Nie ma takiej paczki",
       "notFoundText": "Spróbuj innej nazwy lub wersji gry."
+    },
+    "community": {
+      "title": "Zajrzyj na nasz Discord, Telegram lub GitHub",
+      "text": "RxLauncher zaktualizowano do wersji {0}.",
+      "discord": "Rozmowy i pomoc",
+      "telegram": "Nowości o launcherze",
+      "github": "Kod i zgłoszenia błędów",
+      "close": "Zamknij ({0})"
     },
     "safeStart": {
       "short": "Uruchom bez modów",
