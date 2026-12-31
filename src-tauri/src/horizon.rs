@@ -479,5 +479,5 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
         let _ = stdin.write_all(session.to_string().as_bytes()).await;
         let _ = stdin.shutdown().await;
     }
-    Ok(crate::game::supervise(app, events, child, game_dir))
+    Ok(crate::game::supervise(app, events, child, game_dir, None))
 }

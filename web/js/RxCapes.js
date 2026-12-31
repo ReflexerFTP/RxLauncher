@@ -3,7 +3,7 @@
 // у сервера плащ по нику игрока — поэтому плащи видят только те, кто играет через RxLauncher
 class RxCapes {
     // Агент лежит в assets/agents; перед запуском копируется в кэш и сверяется по SHA-256
-    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "4934980d4637ea4cf3a4aed093e5a358902ff33c59c67f73b38c4eb291e95d6c"});
+    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "4027608f50dcfd048e50a8bebfbd3f10c02642461ed674cb683d0cf94bef28bf"});
     static GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static CONFIG_KEY = "rxCapesInGame";
     static BADGE_KEY = "rxBadgeInGame";
@@ -33,7 +33,9 @@ class RxCapes {
         // Скин, надетый в лаунчере: агент показывает его в самой игре
         let skin = "";
         try { skin = typeof RxSkins === "undefined" ? "" : RxSkins.launchOption(account); } catch (error) { RxCollector.writeLog(`RxCapes: Skin skipped [error=${error?.message || error}]`); }
-        if (!capes && !badge && !statsToken && !skin) return config;
+        // Файл-задвижка: пока он есть, агент держит окно игры скрытым (показ — gate.rs и WindowGate.java)
+        const gate = config?.windowGate ? Buffer.from(config.windowGate, "utf8").toString("base64").replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "") : "";
+        if (!capes && !badge && !statsToken && !skin && !gate) return config;
         try {
             const source = path.join(__dirname, "assets", "agents", RxCapes.AGENT.file);
             const target = path.join(GAME_DATA, "cache", `rxcapes-${RxCapes.AGENT.sha256.slice(0, 12)}.jar`);
@@ -50,9 +52,10 @@ class RxCapes {
             // Свой ник агент отмечает в API (для значка) и использует для сверки убийств/смертей
             const nick = String(account?.nickname || "");
             if (skin) options.push(`skin=${skin}`);
+            if (gate) options.push(`window=${gate}`);
             if ((badge || statsToken || skin) && RxCapes.NICK.test(nick)) options.push(`nick=${nick}`);
             config.customArgs.push(`-javaagent:${target.replaceAll("\\", "/")}=${SITE_URL};${options.join(";")}`);
-            RxCollector.writeLog(`RxCapes: Agent attached [${options.filter(option => !/^(nick|stats|skin)=/.test(option)).join(" ")}${statsToken ? " stats=on" : ""}${skin ? " skin=on" : ""}]`);
+            RxCollector.writeLog(`RxCapes: Agent attached [${options.filter(option => !/^(nick|stats|skin|window)=/.test(option)).join(" ")}${statsToken ? " stats=on" : ""}${skin ? " skin=on" : ""}${gate ? " window=on" : ""}]`);
             if (capes) RxCapes.bindGameNick(activeAccount);
         } catch (error) {
             RxCollector.writeLog(`RxCapes: Agent not attached [error=${error?.message || error}]`);

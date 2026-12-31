@@ -32,6 +32,9 @@ public final class Agent {
             if (hooks.length > 4 && hooks[4] instanceof BiConsumer) {
                 Bridge.STATS = castConsumer(hooks[4]);
             }
+            if (hooks.length > 5 && hooks[5] instanceof BiConsumer) {
+                Bridge.WINDOW = castConsumer(hooks[5]);
+            }
         } catch (Throwable error) {
             System.err.println("[RxCapes] Disabled: " + error);
         }

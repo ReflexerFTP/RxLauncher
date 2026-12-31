@@ -8,6 +8,7 @@ mod discord;
 mod fsops;
 mod game;
 mod gamefiles;
+mod gate;
 mod hooks;
 mod horizon;
 mod http;

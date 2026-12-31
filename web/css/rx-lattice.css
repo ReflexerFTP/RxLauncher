@@ -1,0 +1,93 @@
+/* Значок загрузки: сетка 3×3, по кругу бежит волна; в конце точки гаснут и появляется галочка */
+.rx-lattice {
+    --cell: 6px;
+    --seam: 3px;
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, var(--cell));
+    gap: var(--seam);
+    color: #fff;
+}
+
+.rx-lattice i {
+    width: var(--cell);
+    height: var(--cell);
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .15;
+    animation: rx-lattice .72s linear infinite;
+}
+
+/* По часовой стрелке от левого верхнего угла, шаг 90 мс; середина не горит */
+.rx-lattice i:nth-child(1) { animation-delay: -.72s; }
+.rx-lattice i:nth-child(2) { animation-delay: -.63s; }
+.rx-lattice i:nth-child(3) { animation-delay: -.54s; }
+.rx-lattice i:nth-child(6) { animation-delay: -.45s; }
+.rx-lattice i:nth-child(9) { animation-delay: -.36s; }
+.rx-lattice i:nth-child(8) { animation-delay: -.27s; }
+.rx-lattice i:nth-child(7) { animation-delay: -.18s; }
+.rx-lattice i:nth-child(4) { animation-delay: -.09s; }
+.rx-lattice i:nth-child(5) { animation: none; }
+
+@keyframes rx-lattice {
+    0%, 70%, 100% { opacity: .15; }
+    12%, 42% { opacity: 1; }
+}
+
+.rx-lattice b {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    font-weight: 700;
+    color: #22c55e;
+    opacity: 0;
+    transform: scale(.5);
+    transition: opacity .2s, transform .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+
+.done > .rx-lattice i { animation: none; opacity: 0; }
+.done > .rx-lattice b { opacity: 1; transform: none; }
+
+.rx-watch {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    margin-left: auto;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .1);
+    color: rgba(255, 255, 255, .85);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Полоса прогресса заливается белым под значком: на ней он темнеет вместе с подписями */
+#mainProgress .rx-lattice { mix-blend-mode: difference; }
+
+html body .rx5-acts .flyout #spinnerWrapper_flyout { min-width: 270px; }
+.flyout #spinnerWrapper_flyout .wrapper { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.flyout #spinnerWrapper_flyout .description { font-size: 12px !important; color: rgba(255, 255, 255, .7) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .rx5-acts .flyout #showGameButton {
+    order: 2;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 52px !important;
+    padding: 0 22px !important;
+    border: 0 !important;
+    border-radius: 99px !important;
+    background: rgba(255, 255, 255, .1) !important;
+    color: #fff !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+}
+html body .rx5-acts .flyout #showGameButton:hover { background: rgba(255, 255, 255, .18) !important; }
+html body .rx5-acts .flyout #showGameButton[style*="none"] { display: none !important; }

@@ -419,18 +419,21 @@ class RxStarter {
                 }
                 $("#cancelLaunchButton").hide();
                 this.gamePid = Number(childProcess.pid);
-                // У Horizon нет строк загрузки как у Java-клиента: игра уже открывает окно
-                if (this.config?.horizon) setTimeout(() => { if (!launchInProgress) RxStarter.showIdle(); }, 1500);
                 RxStarter.running.set(this.gamePid, this);
                 RxGameLogs.setPid(this.logSession, this.gamePid);
                 if (RxStarter.running.size === 1) this.becomePrimary();
                 if (typeof RxTray !== "undefined") RxTray.sync();
-                if (RxConfig.read("hideLauncherOnStart", true) === true) {
-                    RxUI.disappearMainWindow();
-                }
                 // Процесс запущен — можно готовить следующий клиент
                 launchInProgress = false;
                 gameStarting = false;
+                // Ядро уже сказало, что игра готова (или закрылась), — экран загрузки не нужен
+                if (this.ready) this.finishLoading();
+                // У Horizon нет строк загрузки как у Java-клиента: игра уже открывает окно
+                else if (this.config?.horizon) setTimeout(this.finishLoading, 1500);
+                else if (this.config?.windowGate) {
+                    RxFlyout.setText(MESSAGES.starter.loadingGame, MESSAGES.starter.loadingGameHint);
+                    $("#showGameButton").show();
+                }
                 RxStarter.updateRunningUI();
             }).catch(error => {
                 RxStarter.recoverFromLaunchFailure(error, this);
@@ -467,16 +470,19 @@ class RxStarter {
             if (IS_APP_IN_DEV) {
                 console.log(visible);
             }
-            // Игра загрузилась — панель снова в обычном виде, можно запускать следующий клиент
             if (visible.match(/Sound engine started/gim) !== null || visible.match(/OpenAL initialized/gim) !== null || visible.match(/Created\: 512x512 textures-atlas/gim) !== null) {
                 this.loaded = true;
-                if (!launchInProgress) RxStarter.showIdle();
             }
             if (visible.match(/Stopping!/gim) !== null && RxStarter.running.size <= 1) {
                 RxUI.appearMainWindow();
             }
         });
+        launcher.on('ready', () => {
+            this.ready = true;
+            if (this.gamePid) this.finishLoading();
+        });
         launcher.on('close', (exitCode) => {
+            this.finished = true;
             const closedPid = this.gamePid;
             const wasPrimary = this.isPrimary();
             RxStarter.running.delete(closedPid);
@@ -599,8 +605,26 @@ class RxStarter {
         return true;
     }
 
+    // Игра загрузилась и показала окно: галочка вместо значка загрузки, лаунчер уходит, панель снова в обычном виде
+    finishLoading = () => {
+        this.ready = true;
+        if (this.finished || launchInProgress) return;
+        $("#showGameButton").hide();
+        RxFlyout.done(MESSAGES.starter.gameReady);
+        if (RxConfig.read("hideLauncherOnStart", true) === true) RxUI.disappearMainWindow();
+        setTimeout(() => { if (!launchInProgress) RxStarter.showIdle(); }, 1200);
+    };
+
+    // «Показать сейчас»: файл-задвижка исчезает, и агент открывает окно, не дожидаясь конца загрузки
+    static showGameNow = () => {
+        $("#showGameButton").hide();
+        RxStarter.runningList().filter(starter => !starter.ready && starter.config?.windowGate)
+            .forEach(starter => fs.rmSync(starter.config.windowGate, {force: true}));
+    };
+
     // Обычный вид панели: выбор версии и «Играть» (и «Закрыть игру», если клиенты запущены)
     static showIdle = () => {
+        $("#showGameButton").hide();
         RxFlyout.setUIStartMode(false);
         RxFlyout.changeMode("idle");
         RxStarter.updateRunningUI();
@@ -652,6 +676,7 @@ class RxStarter {
             }
             launchInProgress = true;
             gameStarting = false;
+            $("#showGameButton").hide();
             $("#cancelLaunchButton").show();
             if (typeof versionId !== "string" || versionId === "none") {
                 return RxStarter.recoverFromLaunchFailure("No active version selected");

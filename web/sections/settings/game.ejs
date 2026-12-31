@@ -108,6 +108,20 @@
     </label>
 </div>
 
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">hourglass_top</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.game.showWhenLoaded}}</span>
+        <div class="description">{{settings.game.showWhenLoadedHint}}</div>
+    </div>
+    <label class="switch" data-setting="showGameWhenLoaded" data-checked>
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
 <div class="flex flex-center flex-gap-8 settings-item discord-rpc-master-setting">
     <div class="icon">
         <span class="material-symbols-outlined">online_prediction</span>

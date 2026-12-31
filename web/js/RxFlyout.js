@@ -8,11 +8,41 @@ class RxFlyout {
         const next = $(`.flyout > div[data-mode="${mode}"]`);
         if (!next.length) return false;
         RxCollector.writeLog(`Flyout: New mode - "${mode}"`);
+        if (mode === "idle") RxFlyout.stopWatch();
+        else if (!RxFlyout.watch) RxFlyout.startWatch();
         $(".flyout .flyout-mode").addClass("hidden");
         next.removeClass("hidden");
         await animateCSSNode(next[0], "fadeIn");
         return true;
     }
+
+    // Секундомер рядом со значком загрузки: идёт от «Играть» до готовой игры
+    static watch = null;
+    static watchText = (ms) => {
+        const seconds = ms / 1000;
+        if (seconds < 60) return `${seconds.toFixed(1)} ${MESSAGES.starter.sec}`;
+        return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+    };
+
+    static startWatch = () => {
+        const started = Date.now();
+        const draw = () => { if (!document.hidden) $(".flyout .rx-watch").text(RxFlyout.watchText(Date.now() - started)); };
+        $(".flyout .flyout-mode").removeClass("done");
+        draw();
+        RxFlyout.watch = setInterval(draw, 100);
+    };
+
+    static stopWatch = () => {
+        clearInterval(RxFlyout.watch);
+        RxFlyout.watch = null;
+    };
+
+    // Готово: точки собираются в галочку, секундомер замирает
+    static done = (text) => {
+        RxFlyout.stopWatch();
+        RxFlyout.setText(text);
+        $("#spinnerWrapper_flyout").addClass("done");
+    };
 
     // Получить режим UI в настоящее время
     static getCurrentMode = () => {

@@ -417,6 +417,9 @@
     "starter": {
       "configuring": "Składanie konfiguracji",
       "preparingGame": "Przygotowanie gry do uruchomienia",
+      "loadingGame": "Minecraft się ładuje",
+      "loadingGameHint": "Okno otworzy się samo",
+      "gameReady": "Gra gotowa",
       "starting": "Gra się uruchamia",
       "started": "Gra uruchomiona",
       "closing": "Gra się zamyka",
@@ -531,6 +534,7 @@
       "deleteFailed": "Nie udało się usunąć zrzutu"
     },
     "flyout": {
+      "showGame": "Pokaż teraz",
       "account": "KONTO",
       "version": "WERSJA GRY",
       "play": "Graj",
@@ -616,6 +620,8 @@
         "consoleOnStart": "Otwieraj konsolę przy uruchamianiu gry",
         "consoleOnCrash": "Otwieraj konsolę po awarii",
         "hideOnStart": "Ukryj launcher po uruchomieniu gry",
+        "showWhenLoaded": "Otwieraj Minecrafta po załadowaniu",
+        "showWhenLoadedHint": "Podczas ładowania okna gry nie widać. W trybie pełnoekranowym i w wersjach przed 1.13 otwiera się od razu",
         "autoInstallDeps": "Automatycznie instaluj wymagane zależności modów",
         "discordRpc": {
           "title": "Discord Rich Presence",

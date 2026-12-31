@@ -10,9 +10,9 @@ public final class Bootstrap {
     }
 
     /**
-     * Аргумент агента: «адрес API;capes=on;badge=on;stats=<токен>;skin=slim:<путь>;nick=Steve».
+     * Аргумент агента: «адрес API;capes=on;badge=on;stats=<токен>;skin=slim:<путь>;window=<файл>;nick=Steve».
      * Без параметров (лаунчеры до 4.10) — только плащи.
-     * Возвращает функции для Bridge: PACKED, UNPACK, TEXTURES, TAB, STATS.
+     * Возвращает функции для Bridge: PACKED, UNPACK, TEXTURES, TAB, STATS, WINDOW.
      */
     public static Object[] install(String args, Instrumentation instrumentation) {
         String[] parts = (args == null ? "" : args.trim()).split(";");
@@ -30,7 +30,7 @@ public final class Bootstrap {
 
         BiFunction<Object, Object, Object> keep = (result, argument) -> result;
         BiConsumer<String, Object> noop = (event, payload) -> {};
-        Object[] hooks = {keep, keep, keep, keep, noop};
+        Object[] hooks = {keep, keep, keep, keep, noop, noop};
 
         // 1. Сначала синхронно создаём все сервисы, трансформеры и прогреваем классы поиска
         //    ДО регистрации трансформеров и запуска фоновых потоков — полностью исключает дедлок загрузчика классов.
@@ -62,16 +62,25 @@ public final class Bootstrap {
             hooks[4] = (BiConsumer<String, Object>) statsService::onEvent;
         }
 
+        WindowGate gate = WindowGate.create(option(parts, "window", ""), System.out);
+        WindowTransformer windowTransformer = null;
+        if (gate != null) {
+            windowTransformer = new WindowTransformer();
+            hooks[5] = (BiConsumer<String, Object>) gate::onEvent;
+        }
+
         // 2. Регистрируем трансформеры только после загрузки всех классов агента
         if (authlibTransformer != null) instrumentation.addTransformer(authlibTransformer, false);
         if (tabTransformer != null) instrumentation.addTransformer(tabTransformer, false);
         if (statsTransformer != null) instrumentation.addTransformer(statsTransformer, false);
 
+        if (windowTransformer != null) instrumentation.addTransformer(windowTransformer, false);
+
         // 3. Фоновые потоки и вывод запускаем в самом конце
         if (badges != null) badges.start();
         if (skin != null) skin.start();
         if (statsService != null) statsService.emitReady();
-        System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : "") + (skin != null ? " skin" : ""));
+        System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : "") + (skin != null ? " skin" : "") + (gate != null ? " window" : ""));
         return hooks;
     }
 

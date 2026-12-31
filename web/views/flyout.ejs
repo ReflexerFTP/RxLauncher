@@ -16,6 +16,7 @@
     <!-- Прогресс бар -->
     <div class="progress-pill hidden flyout-mode" id="mainProgress" data-mode="progress">
         <div class="inner indeterminate" style="width: 1%;"></div>
+        <span class="rx-lattice" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b class="material-symbols-outlined">check</b></span>
         <div class="wrapper">
             <span class="title">{{loading.progress}}</span>
             <span class="description">{{loading.progress}}</span>
@@ -24,8 +25,12 @@
     </div>
     <!-- Режим со спиннером -->
     <div class="spinner-wrapper hidden flyout-mode" id="spinnerWrapper_flyout" data-mode="spinner">
-        <div class="icon spinner small"></div>
-        <span class="title">{{loading.progress}}</span>
+        <span class="rx-lattice" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><b class="material-symbols-outlined">check</b></span>
+        <div class="wrapper">
+            <span class="title">{{loading.progress}}</span>
+            <span class="description" style="display: none"></span>
+        </div>
+        <span class="rx-watch"></span>
     </div>
     <!-- Кнопка запуска игры -->
     <button id="playButton" data-rx-onclick="RxFlyout.startSelectedVersion()">
@@ -37,6 +42,12 @@
     <button id="cancelLaunchButton" class="transparent" style="display: none" data-rx-onclick="RxStarter.cancel()">
         <span class="material-symbols-outlined">close</span>
         <span>{{flyout.cancel}}</span>
+    </button>
+
+    <!-- Окно игры скрыто до конца загрузки: показать, не дожидаясь -->
+    <button id="showGameButton" class="transparent" style="display: none" data-rx-onclick="RxStarter.showGameNow()">
+        <span class="material-symbols-outlined">visibility</span>
+        <span>{{flyout.showGame}}</span>
     </button>
 
     <!-- Кнопка завершения игры -->

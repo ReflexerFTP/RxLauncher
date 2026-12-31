@@ -1,6 +1,43 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.5.2-window-after-loading",
+            version: "5.5.2",
+            date: "2026-12-31T14:36:13+01:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ОБНОВЛЕНИЕ", en: "UPDATE", pl: "AKTUALIZACJA"},
+            title: {
+                ru: "Minecraft открывается уже загруженным",
+                en: "Minecraft opens once it has loaded",
+                pl: "Minecraft otwiera się już załadowany"
+            },
+            summary: {
+                ru: "Пока игра загружается, её окна не видно: вместо красного экрана сразу появляется меню. В лаунчере — новый значок загрузки с секундомером.",
+                en: "The game window stays out of sight while loading, so you get the menu right away instead of the red screen. The launcher has a new loading icon with a stopwatch.",
+                pl: "Podczas ładowania okna gry nie widać: zamiast czerwonego ekranu od razu pojawia się menu. W launcherze jest nowa ikona ładowania ze stoperem."
+            },
+            changes: {
+                ru: [
+                    "Окно Minecraft появляется, когда игра загрузилась. До этого лаунчер остаётся на экране и показывает, сколько прошло времени.",
+                    "Кнопка «Показать сейчас» открывает окно игры, не дожидаясь конца загрузки.",
+                    "Отключается в настройках: «Открывать Minecraft после загрузки». В полноэкранном режиме и на версиях до 1.13 окно открывается сразу.",
+                    "Новый значок загрузки при запуске и скачивании игры."
+                ],
+                en: [
+                    "The Minecraft window appears once the game has loaded. Until then the launcher stays on screen and shows how much time has passed.",
+                    "The Show now button opens the game window without waiting for loading to finish.",
+                    "You can turn it off in the settings: Open Minecraft once it has loaded. In full screen and on versions before 1.13 the window opens right away.",
+                    "A new loading icon when launching and downloading the game."
+                ],
+                pl: [
+                    "Okno Minecrafta pojawia się, gdy gra się załaduje. Do tego czasu launcher zostaje na ekranie i pokazuje, ile czasu minęło.",
+                    "Przycisk „Pokaż teraz” otwiera okno gry bez czekania na koniec ładowania.",
+                    "Można to wyłączyć w ustawieniach: „Otwieraj Minecrafta po załadowaniu”. W trybie pełnoekranowym i w wersjach przed 1.13 okno otwiera się od razu.",
+                    "Nowa ikona ładowania przy uruchamianiu i pobieraniu gry."
+                ]
+            }
+        },
+        {
             id: "5.5.1-elyby-curseforge",
             version: "5.5.1",
             date: "2026-12-31T14:10:34+01:00",

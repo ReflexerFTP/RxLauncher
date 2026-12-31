@@ -135,6 +135,49 @@ fn guarded_urls() {
 }
 
 #[test]
+fn game_window_opens_after_loading() {
+    use std::time::{Duration, Instant};
+    let start = Instant::now();
+    let at = |ms: u64| start + Duration::from_millis(ms);
+    let mut game = crate::gate::Progress::new(start);
+    game.line("[12:00:01] [Render thread/INFO]: Reloading ResourceManager: vanilla", at(10_000));
+    assert!(!game.loaded(at(30_000)), "a slow pack may be silent for a while");
+    game.line("[12:00:30] [Render thread/INFO]: Sound engine started", at(31_000));
+    assert!(!game.loaded(at(33_900)), "the menu is not drawn yet");
+    game.line("[12:00:33] [Render thread/INFO]: Created: 1024x512x4 minecraft:textures/atlas/blocks.png-atlas", at(33_900));
+    assert!(!game.loaded(at(34_500)), "still working");
+    assert!(game.loaded(at(34_900)));
+    // Лог не умолкает — ждём не дольше 15 секунд; ModernFix сам пишет, что меню открыто
+    let mut noisy = crate::gate::Progress::new(start);
+    noisy.line("Sound engine started", at(1_000));
+    noisy.line("spam", at(15_500));
+    assert!(!noisy.loaded(at(15_900)) && noisy.loaded(at(16_000)));
+    let mut fix = crate::gate::Progress::new(start);
+    fix.line("[main/WARN]: Game took 30.303 seconds to start", at(1_000));
+    assert!(fix.loaded(at(1_000)));
+    // Знакомых строк нет; строки агента молчание не прерывают
+    let mut silent = crate::gate::Progress::new(start);
+    silent.line("[RxStats:abc] READY", at(20_000));
+    silent.line("[RxWindow] hidden", at(20_000));
+    assert!(!silent.loaded(at(44_000)) && silent.loaded(at(45_000)));
+}
+
+#[test]
+fn window_gate_accepts_only_its_own_file() {
+    let dir = std::env::temp_dir().join(format!("rx-gate-{}", std::process::id()));
+    let config = |name: &str| json!({"windowGate": dir.join(name).to_string_lossy()});
+    let path = crate::gate::prepare(&config("rxwindow-0a1b2c3d.lock")).unwrap();
+    assert!(path.is_file());
+    for name in ["options.txt", "rxwindow-.lock", "rxwindow-a b.lock", "rxwindow-1.txt"] {
+        assert!(crate::gate::prepare(&config(name)).is_none(), "{name}");
+        assert!(!dir.join(name).exists());
+    }
+    assert!(crate::gate::prepare(&json!({"windowGate": "rxwindow-1.lock"})).is_none(), "relative path");
+    assert!(crate::gate::prepare(&json!({})).is_none());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
 fn curseforge_key_goes_only_to_its_file_server() {
     let cdn = |u: &str| crate::curseforge::is_cdn(&reqwest::Url::parse(u).unwrap());
     assert!(cdn("https://edge.forgecdn.net/files/3040/523/jei.jar"));

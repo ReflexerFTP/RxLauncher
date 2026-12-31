@@ -17,6 +17,12 @@
     };
 
     // Окно игры: часть экрана (три четверти, 16:9) или весь экран. Без размера Minecraft открывает крошечное окно 854×480
+    // Окно игры откроется, когда она загрузится. Полный экран игра показывает сама — его не прячем
+    static windowGate = (config) => {
+        if (RxConfig.read("showGameWhenLoaded", true) === false || config.horizon || config.window?.fullscreen === true) return "";
+        return path.join(GAME_DATA, "cache", `rxwindow-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}.lock`);
+    };
+
     static gameWindow = (gameArgs = "", screen = window.screen, ratio = window.devicePixelRatio || 1) => {
         if (RxConfig.read("gameInFullscreen") === true) return {fullscreen: true};
         // Размер, который игрок написал в параметрах запуска сам, не перебиваем
@@ -135,6 +141,8 @@
                 if (typeof RxCollector !== "undefined" && typeof RxCollector?.addSecrets === "function") RxCollector.addSecrets(token);
             }
         }
+        const gate = RxLaunchConfigurator.windowGate(resultConfig);
+        if (gate) resultConfig.windowGate = gate;
         return RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed);
     }
 

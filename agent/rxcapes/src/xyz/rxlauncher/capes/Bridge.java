@@ -18,6 +18,8 @@ public final class Bridge {
     public static volatile BiFunction<Object, Object, Object> TAB = (result, info) -> result;
     /** Игровые события статистики: (тип события, объект/массив аргументов) */
     public static volatile BiConsumer<String, Object> STATS = (event, payload) -> {};
+    /** Окно игры, пока она загружается: (событие GLFW, номер окна) */
+    public static volatile BiConsumer<String, Object> WINDOW = (event, payload) -> {};
 
     private Bridge() {
     }

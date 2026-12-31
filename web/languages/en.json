@@ -417,6 +417,9 @@
     "starter": {
       "configuring": "Assembling the configuration",
       "preparingGame": "Preparing the game for launch",
+      "loadingGame": "Minecraft is loading",
+      "loadingGameHint": "The window will open by itself",
+      "gameReady": "The game is ready",
       "starting": "The game starts",
       "started": "The game has started",
       "closing": "The game is closing",
@@ -502,6 +505,8 @@
         "consoleOnStart": "Open console when starting game",
         "consoleOnCrash": "Open console when crashing",
         "hideOnStart": "Hide the launcher when starting the game",
+        "showWhenLoaded": "Open Minecraft once it has loaded",
+        "showWhenLoadedHint": "The game window stays out of sight while loading. In full screen and on versions before 1.13 it opens right away",
         "autoInstallDeps": "Automatically install required mod dependencies",
         "discordRpc": {
           "title": "Discord Rich Presence",
@@ -913,6 +918,7 @@
       "deleteFailed": "Could not delete the screenshot"
     },
     "flyout": {
+      "showGame": "Show now",
       "account": "ACCOUNT",
       "version": "GAME VERSION",
       "play": "Play",

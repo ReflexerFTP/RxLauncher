@@ -417,6 +417,9 @@
     "starter": {
       "configuring": "Собираем конфигурацию",
       "preparingGame": "Готовим игру к запуску",
+      "loadingGame": "Minecraft загружается",
+      "loadingGameHint": "Окно появится само",
+      "gameReady": "Игра готова",
       "starting": "Игра запускается",
       "started": "Игра запущена",
       "closing": "Игра закрывается",
@@ -502,6 +505,8 @@
         "consoleOnStart": "Открыть консоль при запуске игры",
         "consoleOnCrash": "Открыть консоль при краше",
         "hideOnStart": "Скрывать лаунчер при запуске игры",
+        "showWhenLoaded": "Открывать Minecraft после загрузки",
+        "showWhenLoadedHint": "Пока игра загружается, её окна не видно. В полноэкранном режиме и на версиях до 1.13 окно открывается сразу",
         "autoInstallDeps": "Автоматически устанавливать обязательные зависимости модов",
         "discordRpc": {
           "title": "Discord Rich Presence",
@@ -913,6 +918,7 @@
       "deleteFailed": "Не удалось удалить скриншот"
     },
     "flyout": {
+      "showGame": "Показать сейчас",
       "account": "АККАУНТ",
       "version": "ВЕРСИЯ ИГРЫ",
       "play": "Играть",

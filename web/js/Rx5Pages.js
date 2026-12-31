@@ -7,7 +7,7 @@ Rx5Pages.Settings = class {
     // Категория → строки: [селектор настройки | "h:ключ подзаголовка"]. Настройка находится по data-setting, id или ключу названия
     static CATS = [
         {key: "game", icon: "sports_esports", rows: [
-            "#autoMemorySwitch", "gameInFullscreen", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode", "preferDiscreteGpu", "zgcMode",
+            "#autoMemorySwitch", "gameInFullscreen", "showGameWhenLoaded", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode", "preferDiscreteGpu", "zgcMode",
             "h:options", "commonGameOptions", "commonGameOptionsEverywhere", "fpsMeter",
             "h:mods", "autoInstallDeps", "checkModsBeforeLaunch", "autoBackupWorlds", "consoleOnStart", "consoleOnCrash", "separatedStorage", "fullySeparatedStorage",
             "h:notify", "notifyFriends", "notifyDownloads",

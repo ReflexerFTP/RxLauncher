@@ -549,8 +549,17 @@ async fn prepare_and_spawn(app: &AppHandle, events: &Events, config: Value) -> R
     command.envs(launch_env(&config));
     #[cfg(windows)]
     command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    let child = command.spawn().map_err(|e| BridgeError::new(format!("Cannot start Java: {e}")))?;
-    Ok(supervise(app, events, child, game_dir))
+    let gate = crate::gate::prepare(&config);
+    let child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            if let Some(path) = &gate {
+                let _ = std::fs::remove_file(path);
+            }
+            return Err(BridgeError::new(format!("Cannot start Java: {error}")));
+        }
+    };
+    Ok(supervise(app, events, child, game_dir, gate))
 }
 
 // Файл на месте и хеш совпадает (считается в отдельном потоке)
@@ -573,21 +582,27 @@ pub(crate) fn launch_env(config: &Value) -> Vec<(String, String)> {
 }
 
 // Запущенная игра: вывод — событиями data, по выходу — close, история команд обратно в хранилище, окно лаунчера
-pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::process::Child, game_dir: PathBuf) -> u32 {
+pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::process::Child, game_dir: PathBuf, gate: Option<PathBuf>) -> u32 {
     let state = app.state::<AppState>();
     let pid = child.id().unwrap_or(0);
     state.add_game(pid);
     // Строки копятся и уходят в интерфейс пачкой раз в LOG_BATCH: при загрузке модовый клиент печатает
     // тысячи строк в секунду, и событие на каждую строку забивало интерфейс на минуты
     let batch = std::sync::Arc::new(std::sync::Mutex::new(LogBatch::default()));
+    let progress = std::sync::Arc::new(std::sync::Mutex::new(crate::gate::Progress::new(std::time::Instant::now())));
+    crate::gate::watch(progress.clone(), gate, pid, events_sink(events));
     for stream in [child.stdout.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>), child.stderr.take().map(|s| Box::new(s) as Box<dyn tokio::io::AsyncRead + Unpin + Send>)].into_iter().flatten() {
         let batch = batch.clone();
+        let progress = progress.clone();
         let app_lan = app.clone();
         tauri::async_runtime::spawn(async move {
             let mut lines = crate::lines::Lines::new(stream);
             let mut log = Log4jText::default();
             while let Some(line) = lines.next().await {
                 if let Some(text) = log.push(&line) {
+                    if let Ok(mut progress) = progress.lock() {
+                        progress.line(&text, std::time::Instant::now());
+                    }
                     if let Some(port) = parse_lan_port(&text) {
                         app_lan.state::<AppState>().set_lan_port(Some(port));
                         let _ = app_lan.emit("rx:lan-port", json!({"port": port}));
@@ -623,6 +638,9 @@ pub(crate) fn supervise(app: &AppHandle, events: &Events, mut child: tokio::proc
             Ok(status) => status.code().unwrap_or(-1),
             Err(_) => -1,
         };
+        if let Ok(mut progress) = progress.lock() {
+            progress.close();
+        }
         let state = app.state::<AppState>();
         let none_left = state.remove_game(pid);
         let user_data = state.user_data.clone();
