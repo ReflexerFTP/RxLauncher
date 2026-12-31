@@ -1,64 +1,48 @@
 class RxCollector {
     // Собрать архив отладки
-    static collectDebugData = () => {
+    static collectDebugData = async () => {
         RxCollector.writeLog("Collecting debug archive");
-        const paranoid = RxPrivacy.isParanoid();
-        // В режиме паранойи ID компьютера не читается, а личные данные не попадают в архив
-        (paranoid ? Promise.resolve("anonymous") : machineUuid()).then((uniqueId) => {
-            let archiveName = `FL_debug-${Date.now()}-${uniqueId}`;
-            let archiveDirPath = path.join(USERDATA_PATH, archiveName);
-            let filesList = [
-                path.join(archiveDirPath, "last.log"),
-                path.join(archiveDirPath, "timestamp"),
-                path.join(archiveDirPath, "localStorage"),
-                path.join(archiveDirPath, "data.json")
-            ];
+        // Архив отправляют в поддержку и друзьям: имени компьютера, домашней папки и ID лаунчера в нём нет никогда
+        const archiveName = `RxLauncher-debug-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}`;
+        const archiveDirPath = path.join(USERDATA_PATH, archiveName);
+        // Журнал уже вычищен при записи, но секреты могли стать известны позже — вычищаем ещё раз
+        const scrub = (text) => RxPrivacy.anonymize(RxCollector.redact(text));
+        const debugInfo = {
+            cpu: os.cpus()[0],
+            ram: Math.round(os.totalmem() / 1024 / 1024),
+            arch: os.arch(),
+            win: os.release(),
+            portable: global.IS_PORTABLE === true,
+            appDataDir: USERDATA_PATH,
+            resolvedRoot: path.resolve("./"),
+            version: LAUNCHER_VERSION,
+            processVersions: process.versions,
+            javas: RxJavaManager.getLocal(),
+            packsCount: RxPacks.getPacksList().length,
+            settings: {...RxConfig.readConfig(), anonymousInstallId: undefined}
+        };
+        const files = {
+            "last.log": scrub(LAST_LOG),
+            "timestamp": Date.now().toString(),
+            "localStorage": scrub(JSON.stringify(window.localStorage)),
+            "data.json": scrub(JSON.stringify(debugInfo))
+        };
+        // Лог последнего запуска игры (в журнал лаунчера вывод игры больше не попадает)
+        try {
+            const gameLog = RxGameLogs.latestFile();
+            if (gameLog && fs.existsSync(gameLog)) files["game.log"] = scrub(fs.readFileSync(gameLog, "utf8").slice(-4 * 1024 * 1024));
+        } catch (_) {}
+        try {
             fs.mkdirSync(archiveDirPath);
-            // Журнал уже вычищен при записи, но секреты могли стать известны позже — вычищаем ещё раз
-            const scrub = (text) => paranoid ? RxPrivacy.maskUserPaths(RxCollector.redact(text)) : RxCollector.redact(text);
-            fs.writeFileSync(filesList[0], scrub(LAST_LOG));
-            // Лог последнего запуска игры (в журнал лаунчера вывод игры больше не попадает)
-            try {
-                const gameLog = RxGameLogs.latestFile();
-                if (gameLog && fs.existsSync(gameLog)) {
-                    const target = path.join(archiveDirPath, "game.log");
-                    fs.writeFileSync(target, scrub(fs.readFileSync(gameLog, "utf8").slice(-4 * 1024 * 1024)));
-                    filesList.push(target);
-                }
-            } catch (_) {}
-            fs.writeFileSync(filesList[1], Date.now().toString());
-            fs.writeFileSync(filesList[2], scrub(JSON.stringify(window.localStorage)));
-            const debugInfo = {
-                cpu: os.cpus()[0],
-                ram: Math.round(os.totalmem() / 1024 / 1024),
-                arch: os.arch(),
-                win: os.release(),
-                hostName: os.hostname(),
-                homeDir: os.homedir(),
-                appDataDir: USERDATA_PATH,
-                resolvedRoot: path.resolve("./"),
-                uniqueId: uniqueId,
-                version: LAUNCHER_VERSION,
-                processVersions: process.versions,
-                javas: RxJavaManager.getLocal(),
-                packsCount: RxPacks.getPacksList().length,
-                settings: RxConfig.readConfig()
-            };
-            if (paranoid) {
-                delete debugInfo.hostName;
-                delete debugInfo.homeDir;
-                delete debugInfo.uniqueId;
-            }
-            fs.writeFileSync(filesList[3], scrub(JSON.stringify(debugInfo)));
-            const outputPath = path.join(USERDATA_PATH, archiveName + ".zip");
-            RxUtils.compressDirectory(outputPath, archiveDirPath).then(() => {
-                filesList.forEach(file => {
-                    fs.unlinkSync(file);
-                })
-                fs.rmdirSync(archiveDirPath);
-                openExternal(USERDATA_PATH);
-            })
-        });
+            for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(archiveDirPath, name), text);
+            await RxUtils.compressDirectory(path.join(USERDATA_PATH, `${archiveName}.zip`), archiveDirPath);
+            openExternal(USERDATA_PATH);
+        } catch (error) {
+            RxCollector.writeLog(`Debug archive failed [error=${error?.message || error}]`);
+        } finally {
+            for (const name of Object.keys(files)) fs.rmSync(path.join(archiveDirPath, name), {force: true});
+            try { fs.rmdirSync(archiveDirPath); } catch (_) {}
+        }
     }
 
     // Значения токенов текущей сессии: вырезаются из журнала, где бы ни встретились (--xuid, --clientId, --session…)

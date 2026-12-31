@@ -11,11 +11,11 @@ class RxAccount {
     static changed = () => document.dispatchEvent(new CustomEvent("rxAccountChanged"));
 
     // Запрос к API. Ошибка содержит code: badNick, nickTaken, wrongLogin, tooMany, offline …
-    static call = async (route, body = {}) => {
+    static call = async (route, body = {}, {timeout = 15000} = {}) => {
         let response;
         try {
             response = await RxHttp.text(RxAccount.api(route), {
-                method: "POST", body, timeout: 15000, maxBytes: 1024 * 1024,
+                method: "POST", body, timeout, maxBytes: 1024 * 1024,
                 headers: {"Accept": "application/json", ...(RxAccount.token ? {"Authorization": `Bearer ${RxAccount.token}`} : {})}
             });
         } catch (error) {

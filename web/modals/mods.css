@@ -178,7 +178,8 @@
 .mods-row-actions .material-symbols-outlined { font-size: 19px; color: inherit; }
 
 /* Иконка мода из JAR */
-.mods-row-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; image-rendering: pixelated; }
+.mods-row-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.mods-row-icon img.pixel { image-rendering: pixelated; }
 .mods-row-icon:has(img) { background: transparent !important; }
 
 /* Статусы совместимости */
@@ -205,8 +206,18 @@
     cursor: default;
 }
 
+.mods-info-text { grid-column: 1 / -1; }
+
+/* Перевод описания (RxTextTranslate.js) */
+.tr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.tr-bar button { height: 30px !important; display: flex; align-items: center; gap: 6px; padding: 0 11px 0 8px !important; border-radius: 9px !important; font-size: 8.5pt; font-weight: 700; }
+.tr-bar button .material-symbols-outlined { font-size: 16px; color: inherit; }
+.tr-bar button[data-tr="wait"] .material-symbols-outlined { animation: mc-spin 1s linear infinite; }
+.tr-bar small { color: var(--text-sub); font-size: 8pt; line-height: 1.4; }
+.tr-bar small.warn { color: #f5c451; }
+.mods-info-text .tr-bar { margin-bottom: 6px; }
+
 .mods-info-description {
-    grid-column: 1 / -1;
     margin: 0;
     color: var(--text-sub);
     font-size: 9.5pt;
@@ -391,6 +402,11 @@
     transform: none !important;
 }
 
+.mc-categories .mc-fav-chip { display: inline-flex; align-items: center; gap: 5px; padding: 0 12px 0 8px !important; }
+.mc-categories .mc-fav-chip .material-symbols-outlined { font-size: 16px; color: inherit; font-variation-settings: 'FILL' 1; }
+.mc-categories .mc-fav-chip b { font-weight: 800; opacity: .7; }
+.mc-categories .mc-fav-chip.active { color: #f5c451 !important; border-color: rgba(245, 196, 81, .5) !important; background: rgba(245, 196, 81, .12) !important; }
+
 .mc-categories button:hover { color: var(--text-color) !important; }
 
 .mc-categories button.active {
@@ -443,6 +459,10 @@
 .mc-actions button { height: 38px !important; display: flex; align-items: center; gap: 6px; padding: 0 14px !important; border-radius: 11px !important; font-size: 9.5pt; }
 .mc-actions button .material-symbols-outlined { font-size: 18px; color: inherit; }
 .mc-actions .mc-open { width: 38px; padding: 0 !important; justify-content: center; }
+.mc-actions .mc-fav .material-symbols-outlined { transition: transform .15s ease; }
+.mc-actions .mc-fav:hover .material-symbols-outlined { transform: scale(1.12); }
+.mc-actions .mc-fav.on, .cat-details-actions .mc-fav.on { color: #f5c451 !important; }
+.mc-fav.on .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
 .mc-actions .mc-installed { color: var(--success) !important; opacity: 1 !important; cursor: default; }
 .mc-actions .spin, .mc-status.spinning .material-symbols-outlined { animation: mc-spin 1s linear infinite; }
 
@@ -479,8 +499,6 @@
 .mc-more[hidden] { display: none; }
 
 @media (max-width: 1100px) {
-    .mods-toolbar button span:not(.material-symbols-outlined) { display: none; }
-    .mods-toolbar button { min-width: 44px; width: 44px; padding: 0 !important; justify-content: center; }
     .mods-list-head, .mods-row { grid-template-columns: minmax(190px, 1fr) minmax(130px, .7fr) 98px 130px; }
 }
 

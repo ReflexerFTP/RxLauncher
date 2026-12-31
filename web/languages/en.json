@@ -66,7 +66,7 @@
       "nickIdeas": "Ideas:"
     },
     "changelog": {
-      "title": "Update history",
+      "title": "What's new",
       "latest": "Latest patches",
       "offline": "Available offline",
       "subtitle": "Every RxLaunch change in one place",
@@ -79,7 +79,12 @@
       "current": "Current",
       "whatsNew": "What changed",
       "newer": "Newer",
-      "older": "Older"
+      "older": "Older",
+      "modsText": "Click a mod to read the changes. Turn off the ones you do not want to update yet.",
+      "updateChosen": "Update selected",
+      "include": "Update this mod",
+      "silent": "The author did not describe the changes.",
+      "rest": "Earlier versions: {0}"
     },
     "statistics": {
       "title": "Player statistics",
@@ -703,7 +708,7 @@
         },
         "gameStartParams": {
           "title": "Minecraft CLI arguments",
-          "description": "For example, -Xms512M"
+          "description": "Options for the game itself, not Java. For example, --width 1280 --height 720"
         },
         "javaStartParams": {
           "title": "Java CLI arguments",
@@ -764,6 +769,18 @@
           "nothing": "No duplicate mods found",
           "unsupported": "This drive does not support hardlinks",
           "failed": "Failed to optimize files"
+        },
+        "commonOptions": {
+          "title": "Shared game settings",
+          "description": "Controls, volume, mouse sensitivity, language and chat: set them once and every new instance has them",
+          "take": "Take from selected",
+          "everywhere": "Update existing instances too",
+          "everywhereText": "Before launch, shared settings replace the ones in the instance. The old options.txt stays next to it",
+          "empty": "Nothing remembered yet. It appears after your first game",
+          "status": "Remembered: {0} settings, {1} of them keys · {2}",
+          "statusFrom": "Remembered: {0} settings, {1} of them keys · “{3}”, {2}",
+          "taken": "Settings taken from the selected instance",
+          "nothing": "The selected instance has no game settings yet. Launch it first"
         }
       },
       "about": {
@@ -1939,7 +1956,27 @@
       "openChat": "Open",
       "play": "Play",
       "copyIp": "Copy address",
-      "ipBlocked": "Too many messages — sending is blocked for 30 minutes"
+      "ipBlocked": "Too many messages — sending is blocked for 30 minutes",
+      "pictures": {
+        "attach": "Attach a screenshot",
+        "attached": "Screenshot attached",
+        "remove": "Remove the screenshot",
+        "clipboard": "From the clipboard",
+        "file": "Choose a picture on this computer",
+        "fileShort": "File",
+        "noShots": "No screenshots yet. Press F2 in the game to take one",
+        "badPicture": "Could not open the picture. Use a PNG or JPG",
+        "tooBig": "The picture is too large",
+        "unsupported": "The server does not accept screenshots yet",
+        "send": "To a friend",
+        "sendTitle": "Who should get the screenshot?",
+        "sendText": "The chat will open so you can add a caption. The screenshot disappears after 6 hours",
+        "open": "Open the screenshot",
+        "alt": "Screenshot",
+        "save": "Save",
+        "saved": "Saved to screenshots",
+        "saveFailed": "Could not save the screenshot"
+      }
     },
     "backups": {
       "short": "Backups",
@@ -2069,7 +2106,7 @@
         "shots": "All in-game shots",
         "together": "Instance by code",
         "skins": "Skins and capes",
-        "skinsSub": "On the RxLauncher site",
+        "skinsSub": "3D model and your files",
         "people": "Player profiles",
         "console": "Live game log",
         "import": "Import",
@@ -2079,7 +2116,8 @@
         "folder": "Open in Explorer",
         "settings": "Everything else",
         "diag": "Diagnostics",
-        "diagSub": "Java, network, files and logs"
+        "diagSub": "Java, network, files and logs",
+        "serversSub": "Online, players and ping"
       },
       "downloads": {
         "empty": "Nothing is downloading",
@@ -2342,7 +2380,9 @@
         "h": {
           "mods": "Mods and worlds",
           "discord": "Discord",
-          "ingame": "In game"
+          "ingame": "In game",
+          "options": "In-game settings",
+          "notify": "Windows notifications"
         },
         "music": "Music",
         "musicSub": "Lyrics on the home screen: font, size and animation"
@@ -2485,6 +2525,171 @@
       "launch": "Launch",
       "crashed": "Crashed",
       "worked": "Worked"
+    },
+    "copies": {
+      "title": "Found your other launcher copy",
+      "text": "This copy is empty: it has no accounts or instances. Everything of yours is in another folder. Open it?",
+      "where": "Your accounts, instances and settings are here",
+      "shortcuts": "Point the shortcuts there too",
+      "shortcutsText": "On the desktop and in the Start menu",
+      "stay": "Stay here",
+      "open": "Open it",
+      "failed": "Could not open the other copy"
+    },
+    "skins": {
+      "title": "Skins",
+      "capes": "Capes on the site",
+      "upload": "Upload a file",
+      "model3d": "3D skin model",
+      "classic": "Classic arms",
+      "slim": "Slim arms",
+      "walk": "Walk in place",
+      "download": "Download PNG",
+      "wear": "Wear",
+      "isWorn": "Worn",
+      "takeOff": "Take off",
+      "byNick": "Skin by nickname",
+      "nickHint": "Player nickname",
+      "take": "Find",
+      "openElyby": "Skins on Ely.by",
+      "mine": "My skins",
+      "empty": "Your skins will be here. Upload a PNG, drop it here or find a skin by nickname.",
+      "drop": "Drop it — we will add the skin",
+      "whoFor": "For profile {nick}",
+      "noAccount": "No profile selected",
+      "noteNone": "Add a profile and you will be able to wear a skin.",
+      "noteMicrosoft": "The skin is uploaded to your Minecraft account, so every player sees it.",
+      "noteElyby": "You will see the skin in your game. For players on Ely.by servers to see it, set it on the Ely.by site too.",
+      "noteLocal": "You will see the skin in your game; with an RxLauncher account other RxLauncher players will see it too.",
+      "worn": "Skin is on",
+      "wornAll": "Every player will see it.",
+      "wornShared": "You and other RxLauncher players will see it.",
+      "wornSelf": "You will see it in your game.",
+      "afterRestart": "Restart Minecraft for it to appear.",
+      "takenOff": "Skin is off — the usual one will be used in the game.",
+      "unnamed": "Skin",
+      "remove": "Delete",
+      "removeTitle": "Delete the skin?",
+      "removeText": "“{name}” will disappear from the collection on this PC.",
+      "errors": {
+        "notPng": "This does not look like a skin: a PNG file is needed.",
+        "badSize": "A skin must be 64×64 or 64×32 pixels.",
+        "full": "The collection is full — delete skins you do not need.",
+        "badNick": "A nickname is 1 to 16 Latin letters, digits and _.",
+        "noSkin": "This nickname has no skin.",
+        "offline": "No connection. Check your internet and try again.",
+        "relogin": "Sign in to your Microsoft account again.",
+        "tooMany": "Too often. Try again in a minute.",
+        "mojang": "Mojang rejected the skin. Try another file.",
+        "unknown": "It did not work. Try again."
+      }
+    },
+    "servers": {
+      "title": "Servers",
+      "refresh": "Refresh",
+      "add": "Add a server",
+      "addText": "The server address, as in Minecraft. It will also appear in the game's server list.",
+      "play": "Play",
+      "copy": "Copy address",
+      "copied": "Address copied",
+      "save": "Save in the launcher",
+      "remove": "Delete",
+      "removeTitle": "Delete the server?",
+      "removeText": "It will disappear from the launcher list.",
+      "removeInGame": "It will disappear from the launcher list but stay in the game's own list — delete it there.",
+      "already": "This server is already saved.",
+      "badAddress": "This does not look like a server address.",
+      "online": "online",
+      "offline": "not responding",
+      "ms": "{n} ms",
+      "privacy": "Private server mode is on: online and ping are not checked. You can turn it off in the security settings.",
+      "emptyTitle": "No servers yet",
+      "emptyText": "Add a server here or in the game to see its players and ping."
+    },
+    "fps": {
+      "menu": "FPS by session",
+      "title": "FPS: {name}",
+      "setting": "Measure FPS in the game",
+      "settingText": "After the game it shows the average FPS and freezes and compares them with the last time: which mod added or took frames. Menus and the inventory are not counted.",
+      "toast": "{n} FPS on average, {freezes}",
+      "details": "Details",
+      "low": "{n} in dips",
+      "noFreezes": "no freezes",
+      "same": "Same as the last time.",
+      "more": "{n} more than the last time.",
+      "less": "{n} less than the last time.",
+      "changed": "Changed: {what}.",
+      "andMore": "and {n} more",
+      "addedMore": "With the “{name}” mod it is {n} more.",
+      "addedLess": "With the “{name}” mod it is {n} less.",
+      "updatedMore": "After updating “{name}” it is {n} more.",
+      "updatedLess": "After updating “{name}” it is {n} less.",
+      "removedMore": "Without the “{name}” mod it is {n} more.",
+      "removedLess": "Without the “{name}” mod it is {n} less.",
+      "shaderOn": "shaders “{name}”",
+      "shaderOff": "shaders off",
+      "distance": "render distance {a} → {b}",
+      "simulation": "simulation distance {a} → {b}",
+      "graphics": "graphics quality",
+      "limitChanged": "FPS limit",
+      "capped": "Hit the FPS limit",
+      "hint": "FPS also depends on the world and the place you play in: comparing similar sessions is the most accurate.",
+      "empty": "Play for at least a couple of minutes and the average FPS, freezes and a comparison with the last time will appear here.",
+      "off": "Measuring is off. You can turn it on in the game settings: “Measure FPS in the game”.",
+      "clear": "Clear",
+      "freezeForms": [
+        "freeze",
+        "freezes",
+        "freezes"
+      ]
+    },
+    "notify": {
+      "friends": "Windows notifications about friends",
+      "friendsText": "When a friend starts playing, writes or invites you to a server — if the launcher is minimized or hidden.",
+      "downloads": "Windows notifications about downloads",
+      "downloadsText": "When a build has finished downloading or the installation failed while the launcher is minimized.",
+      "friendPlaying": "{0} is playing",
+      "friendsPlaying": "Friends in the game: {0}"
+    },
+    "favorites": {
+      "title": "Favourites",
+      "add": "Add to favourites",
+      "remove": "Remove from favourites",
+      "empty": "No favourites yet",
+      "emptyText": "Click the bookmark on a mod, a modpack or shaders and they will appear here, even if it is too early to install them.",
+      "misfit": "Not for {0}",
+      "failed": "Could not save favourites"
+    },
+    "translate": {
+      "translate": "Translate",
+      "more": "Translate more",
+      "original": "Show original",
+      "show": "Show translation",
+      "busy": "Translating…",
+      "by": "Machine translation by MyMemory",
+      "hint": "The description will be sent to MyMemory, a free translation service",
+      "quota": "The free translation is used up for today. It will work again tomorrow.",
+      "failed": "Could not translate. Check the internet connection and try again.",
+      "browser": "Open the translation in the browser"
+    },
+    "packFolders": {
+      "search": "Find a build by name or version",
+      "all": "All",
+      "create": "New folder",
+      "createShort": "Create",
+      "save": "Save",
+      "placeholder": "For example, “With friends”",
+      "menu": "Move to folder…",
+      "moveTitle": "Which folder?",
+      "takeOut": "Take out of the folder",
+      "takeOutText": "The build will stay in the full list.",
+      "edit": "Edit folder",
+      "editText": "If you delete the folder, its builds will stay in the full list.",
+      "remove": "Delete folder",
+      "empty": "The folder is empty",
+      "emptyText": "Drag a build onto the folder name or choose “Move to folder…” in its menu.",
+      "notFound": "No such build",
+      "notFoundText": "Try another name or game version."
     }
   }
 }

@@ -1,6 +1,58 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.4.0-skins-servers-friends",
+            version: "5.4.0",
+            date: "2026-12-30T22:00:00+03:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ОБНОВЛЕНИЕ", en: "UPDATE", pl: "AKTUALIZACJA"},
+            title: {
+                ru: "Скины, онлайн серверов, замер FPS и скриншоты друзьям",
+                en: "Skins, server status, FPS reports and screenshots for friends",
+                pl: "Skórki, status serwerów, pomiar FPS i zrzuty dla znajomych"
+            },
+            summary: {
+                ru: "Скин теперь ставится прямо в лаунчере, у серверов видно онлайн и пинг, а после игры — сколько было FPS. Плюс уведомления Windows, избранное, папки для сборок и перевод описаний модов.",
+                en: "Set your skin right in the launcher, see players and ping for your servers, and check your FPS after playing. Plus Windows notifications, favourites, folders for instances and translated mod descriptions.",
+                pl: "Skórkę ustawisz teraz w launcherze, przy serwerach widać graczy i ping, a po grze — ile było FPS. Do tego powiadomienia Windows, ulubione, foldery paczek i tłumaczenie opisów modów."
+            },
+            changes: {
+                ru: [
+                    "Скины (раздел «Ещё»): загрузи файл или найди скин по нику, посмотри в 3D и надень. С аккаунтом RxLauncher его видят и другие игроки с лаунчером.",
+                    "Серверы (раздел «Ещё»): сколько игроков онлайн, пинг и вход одной кнопкой. Серверы с обычным адресом снова сохраняются и открываются.",
+                    "После игры лаунчер показывает средний FPS и фризы и сравнивает с прошлым разом: видно, какой мод прибавил или забрал кадры.",
+                    "Общие настройки игры: управление, громкость и язык настраиваются один раз и сразу стоят в каждой новой сборке.",
+                    "Скриншот можно отправить другу прямо в чат. Через 6 часов он исчезает.",
+                    "Уведомления Windows, если лаунчер свёрнут: друг зашёл в игру или написал, сборка докачалась. Отключаются в настройках.",
+                    "Избранное в каталоге, поиск и папки для сборок, «Что нового» у мода до обновления и перевод описаний на твой язык.",
+                    "Если случайно открыта пустая копия лаунчера, он предложит открыть ту, где лежат твои сборки.",
+                    "Иконки есть почти у всех модов, текст в окнах выбора снова читается, а сообщения в чате не сжимаются."
+                ],
+                en: [
+                    "Skins (in the More menu): upload a file or find a skin by nickname, preview it in 3D and put it on. With an RxLauncher account, other launcher players see it too.",
+                    "Servers (in the More menu): players online, ping and one-click join. Servers with a regular domain address can be saved and opened again.",
+                    "After you play, the launcher shows average FPS and stutters and compares them with last time, so you can see which mod helped or cost you frames.",
+                    "Shared game settings: set controls, volume and language once and every new instance starts with them.",
+                    "Send a screenshot to a friend right in the chat. It disappears after 6 hours.",
+                    "Windows notifications while the launcher is minimized: a friend joined a game or wrote to you, or an instance finished downloading. You can turn them off in settings.",
+                    "Favourites in the catalog, search and folders for instances, a list of changes before you update a mod, and descriptions translated into your language.",
+                    "If you open an empty copy of the launcher by accident, it offers to open the one with your instances.",
+                    "Almost every mod now has its icon, text in choice dialogs is readable again, and chat messages no longer shrink."
+                ],
+                pl: [
+                    "Skórki (menu „Więcej”): wczytaj plik albo znajdź skórkę po nicku, obejrzyj ją w 3D i załóż. Z kontem RxLauncher widzą ją też inni gracze z launcherem.",
+                    "Serwery (menu „Więcej”): liczba graczy, ping i wejście jednym przyciskiem. Serwery ze zwykłym adresem znów się zapisują i otwierają.",
+                    "Po grze launcher pokazuje średni FPS i przycięcia oraz porównuje je z poprzednim razem, więc widać, który mod dodał lub zabrał klatki.",
+                    "Wspólne ustawienia gry: sterowanie, głośność i język ustawiasz raz, a każda nowa paczka już je ma.",
+                    "Zrzut ekranu wyślesz znajomemu prosto na czacie. Zniknie po 6 godzinach.",
+                    "Powiadomienia Windows, gdy launcher jest zminimalizowany: znajomy wszedł do gry lub napisał, paczka się pobrała. Można je wyłączyć w ustawieniach.",
+                    "Ulubione w katalogu, wyszukiwanie i foldery paczek, lista zmian przed aktualizacją moda oraz tłumaczenie opisów na twój język.",
+                    "Jeśli przypadkiem otworzysz pustą kopię launchera, zaproponuje otwarcie tej z twoimi paczkami.",
+                    "Prawie każdy mod ma teraz ikonę, tekst w oknach wyboru znów jest czytelny, a wiadomości na czacie się nie ściskają."
+                ]
+            }
+        },
+        {
             id: "5.3.4-portable-update-fix",
             version: "5.3.4",
             date: "2026-12-25T11:30:00+03:00",

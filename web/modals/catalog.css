@@ -76,6 +76,8 @@
 }
 
 .cat-badge .material-symbols-outlined { font-size: 13px; }
+.cat-badge.misfit { color: #f5c451 !important; background: rgba(245, 196, 81, .13); }
+.cat-details-actions .mc-fav { width: 38px; padding: 0 !important; justify-content: center; }
 
 /* ===== Подробности ===== */
 .cat-details-backdrop {

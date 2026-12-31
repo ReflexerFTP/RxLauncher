@@ -23,7 +23,9 @@ pub async fn dispatch(app: &AppHandle, input: Value) -> BridgeResult {
         "get-portable-info" => ok(json!({
             "portable": crate::paths::is_portable(),
             "gameDir": crate::paths::portable_game_dir(),
+            "otherCopies": crate::copies::others(),
         })),
+        "open-other-copy" => crate::copies::open(app, &arg(&args, 0)),
         "isAppInDev" | "isAppInTest" => ok(false),
         "accounts-read" => ok(match crate::secure::read_accounts(&user_data) {
             Ok(accounts) => json!({"ok": true, "accounts": accounts}),
@@ -141,6 +143,8 @@ pub async fn dispatch(app: &AppHandle, input: Value) -> BridgeResult {
         "tunnel-close" => crate::tunnel::close(app),
         "tunnel-status" => ok(crate::tunnel::status()),
         "lan-port" => ok(state.get_lan_port()),
+        "notify" => crate::notify::show(app, arg(&args, 0)).await,
+        "server-status" => crate::status::check(arg(&args, 0).as_str().unwrap_or("")).await,
         "pending-deep-link" => ok(state.take_deep_link()),
         "create-desktop-shortcut" => {
             let payload = arg(&args, 0);

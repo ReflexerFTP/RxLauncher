@@ -129,7 +129,13 @@ __rxDefine("url", (module, exports, require) => {
         if (url.protocol !== "file:") throw Object.assign(new TypeError("The URL must be of scheme file"), {code: "ERR_INVALID_URL_SCHEME"});
         return decodeURIComponent(url.pathname.replace(/^\/([A-Za-z]:)/, "$1")).replace(/\//g, "\\");
     };
-    module.exports = {URL, URLSearchParams, pathToFileURL, fileURLToPath, fileSrc};
+    // Домен латиницей (пьюникод), как в Node; неверный — пустая строка
+    const domainToASCII = domain => {
+        const host = String(domain);
+        if (!host || /[\s/\\?#@:%]/.test(host)) return "";
+        try { return new URL(`http://${host}/`).hostname; } catch (_) { return ""; }
+    };
+    module.exports = {URL, URLSearchParams, pathToFileURL, fileURLToPath, fileSrc, domainToASCII};
 });
 
 __rxDefine("zlib", (module, exports, require) => {

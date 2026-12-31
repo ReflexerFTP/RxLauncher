@@ -1,6 +1,6 @@
 [package]
 name = "rxlauncher"
-version = "5.3.4"
+version = "5.4.0"
 description = "RxLauncher — Minecraft launcher"
 authors = ["RxLauncher"]
 license = "GPL-3.0-only"
@@ -53,13 +53,15 @@ windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Cryptography",
+    "Win32_NetworkManagement",
+    "Win32_NetworkManagement_Dns",
     "Win32_System_Memory",
     "Win32_System_SystemInformation",
     "Win32_Storage_FileSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
-# Что играет в Spotify, SoundCloud, YouTube Music и Яндекс Музыке (системные элементы управления мультимедиа, WinRT)
-windows = { version = "0.58", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT"] }
+# WinRT: что играет в Spotify, SoundCloud, YouTube Music и Яндекс Музыке; уведомления Windows
+windows = { version = "0.58", features = ["Media_Control", "Foundation", "Foundation_Collections", "Win32_System_WinRT", "UI_Notifications", "Data_Xml_Dom"] }
 
 [profile.release]
 codegen-units = 1

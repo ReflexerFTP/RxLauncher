@@ -82,6 +82,8 @@
     <script type="application/x-rx-script" src="./js/RxWorldsManager.js"></script>
     <script type="application/x-rx-script" src="./js/RxDialog.js"></script>
     <script type="application/x-rx-script" src="./js/RxEula.js"></script>
+    <script type="application/x-rx-script" src="./js/RxCopies.js"></script>
+    <script type="application/x-rx-script" src="./js/RxGameOptions.js"></script>
     <script type="application/x-rx-script" src="./js/RxHotkeys.js"></script>
     <script type="application/x-rx-script" src="./js/RxImport.js"></script>
     <script type="application/x-rx-script" src="./js/RxImportUI.js"></script>
@@ -106,10 +108,20 @@
     <script type="application/x-rx-script" src="./js/RxAchievements.js"></script>
     <script type="application/x-rx-script" src="./js/RxMediaIsland.js"></script>
     <script type="application/x-rx-script" src="./js/RxProfiles.js"></script>
+    <script type="application/x-rx-script" src="./js/RxChatPictures.js"></script>
     <script type="application/x-rx-script" src="./js/RxChat.js"></script>
     <script type="application/x-rx-script" src="./js/RxBackups.js"></script>
     <script type="application/x-rx-script" src="./js/RxFeed.js"></script>
     <script type="application/x-rx-script" src="./js/RxCapes.js"></script>
+    <script type="application/x-rx-script" src="./js/RxSkinView.js"></script>
+    <script type="application/x-rx-script" src="./js/RxSkins.js"></script>
+    <script type="application/x-rx-script" src="./js/RxServerStatus.js"></script>
+    <script type="application/x-rx-script" src="./js/RxFps.js"></script>
+    <script type="application/x-rx-script" src="./js/RxNotify.js"></script>
+    <script type="application/x-rx-script" src="./js/RxFavorites.js"></script>
+    <script type="application/x-rx-script" src="./js/RxTextTranslate.js"></script>
+    <script type="application/x-rx-script" src="./js/RxChangelog.js"></script>
+    <script type="application/x-rx-script" src="./js/RxPackFolders.js"></script>
     <script type="application/x-rx-script" src="./js/RxMp4.js"></script>
     <script type="application/x-rx-script" src="./js/RxBackdrop.js"></script>
     <script type="application/x-rx-script" src="./js/RxBlockIcons.js"></script>
@@ -153,6 +165,8 @@
         <%- include('modals/friends'); %>
         <%- include('modals/console'); %>
         <%- include('modals/content'); %>
+        <%- include('modals/skins'); %>
+        <%- include('modals/servers'); %>
         <!-- Модальные окна КОНЕЦ-->
     </div>
 </div>
@@ -304,11 +318,15 @@
         Rx5.Tour.bind();
         RxTray.init();
         RxHotkeys.init();
+        RxGameOptions.init();
         RxMicrosoft.init();
 
         // Список языков для настроек и очистка старого кэша — после первого кадра, не тормозим запуск
         setTimeout(() => RxTranslator.loadLanguagesList(), 300);
         setTimeout(() => RxAssetsParsers.clearAssetsCache(), 4000);
+
+        // Пустая копия рядом с настоящей: предлагаем открыть настоящую вместо знакомства с нуля
+        if (!IS_APP_IN_TEST && await RxCopies.offer()) return;
 
         // Первый запуск 5.0: знакомство (hello → аккаунт → фон → ник → оптимизация → тур), соглашение — в конце.
         // Кто уже прошёл знакомство: соглашение, затем предложение перенести всё из TLauncher / TL Legacy

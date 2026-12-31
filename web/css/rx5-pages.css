@@ -107,9 +107,11 @@ html body #modal-settings .p5-rows .settings-item button:not(.rx5-accents button
     padding: 0 16px !important;
     border-radius: 12px !important;
     background: rgba(255, 255, 255, .08) !important;
+    color: #fff !important;
     font-weight: 650 !important;
     font-size: 14px !important;
 }
+html body #modal-settings #commonOptionsTake { flex: none; width: auto !important; white-space: nowrap; }
 
 html body #modal-settings .p5-rows .settings-item button:not(.rx5-accents button):not(.rx5-minis button) * { color: #fff !important; }
 html body #modal-settings .p5-rows .settings-item button:not(.rx5-accents button):not(.rx5-minis button):hover { background: rgba(255, 255, 255, .15) !important; }
@@ -144,6 +146,7 @@ html body #modal-settings .rx5-set-wide { flex-direction: column; align-items: s
 .p5-ic.inst-delete.confirm, .p5-ic.mods-row-delete:hover { background: rgba(255, 107, 107, .25) !important; }
 .p5-ic.active { background: var(--acc) !important; }
 .p5-ic.active .material-symbols-outlined { color: var(--acc-ink) !important; }
+.p5-ic.mc-fav.on .material-symbols-outlined { color: #f5c451 !important; font-variation-settings: 'FILL' 1; }
 
 .p5-tag { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .08); color: var(--fg2); white-space: nowrap; }
 .p5-tag.ok, .p5-tag.success, .p5-tag.compatible { background: rgba(91, 224, 138, .15); color: var(--ok); }
@@ -309,7 +312,8 @@ html body #modal-mods [data-mods-list] { display: flex; flex-direction: column; 
 .p5-mod.disabled > :not(.p5-tog):not(.p5-macts) { opacity: .5; }
 .p5-mod.invalid { box-shadow: inset 0 0 0 1px rgba(255, 107, 107, .4) !important; }
 .p5-mi { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: #fff; background: rgba(255, 255, 255, .1); overflow: hidden; flex: none; }
-.p5-mi img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.p5-mi img { width: 100%; height: 100%; object-fit: cover; }
+.p5-mi img.pixel { image-rendering: pixelated; }
 .p5-mt { flex: 1; min-width: 0; }
 .p5-mt b { display: flex; align-items: center; gap: 6px; font-size: 15px; color: #fff; }
 .p5-mt small { display: block; color: var(--fg3); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -379,6 +383,7 @@ html body #modal-catalog [data-catalog-list] { display: grid !important; grid-te
 .p5-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
 .p5-tags em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, .08); color: var(--fg2); }
 .p5-tags em.ok { background: rgba(91, 224, 138, .15); color: var(--ok); }
+.p5-tags em.misfit { background: rgba(245, 196, 81, .14); color: #f5c451; }
 .p5-cf { display: flex !important; align-items: center; gap: 10px !important; margin-top: auto; }
 .p5-cf small { display: flex; align-items: center; gap: 4px; margin-left: auto; color: var(--fg3); font-size: 12.5px; font-weight: 600; }
 .p5-cf small .material-symbols-outlined { font-size: 16px; }
@@ -393,7 +398,7 @@ html body #modal-catalog .mc-categories > .active { background: var(--acc) !impo
 html body #modal-catalog .mc-categories > .active, html body #modal-catalog .mc-categories > .active * { color: var(--acc-ink) !important; }
 
 /* Страница проекта — во весь экран, как в прототипе */
-html body #modal-catalog .cat-details-backdrop { position: fixed !important; inset: var(--top) 0 0 0 !important; background: rgba(6, 6, 8, .82) !important; backdrop-filter: blur(30px); z-index: 25; display: flex; }
+html body #modal-catalog .cat-details-backdrop { position: fixed !important; inset: var(--top) 0 0 0 !important; background: rgba(8, 8, 11, .98) !important; z-index: 25; display: flex; }
 html body #modal-catalog .cat-details-backdrop[hidden] { display: none !important; }
 html body #modal-catalog .cat-details { position: relative !important; inset: auto !important; width: 100% !important; max-width: none !important; height: 100% !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; border: 0 !important; padding: 20px var(--side) 30px !important; overflow: auto; animation: p5-rise .45s var(--ease); }
 html body #modal-catalog .cat-details-close { top: 20px !important; right: var(--side) !important; }

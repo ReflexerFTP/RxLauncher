@@ -66,7 +66,7 @@
       "nickIdeas": "Pomysły:"
     },
     "changelog": {
-      "title": "Historia aktualizacji",
+      "title": "Co nowego",
       "latest": "Najnowsze łatki",
       "offline": "Dostępne offline",
       "subtitle": "Wszystkie zmiany RxLaunchera w jednym miejscu",
@@ -79,7 +79,12 @@
       "current": "Bieżąca",
       "whatsNew": "Co się zmieniło",
       "newer": "Nowsze",
-      "older": "Starsze"
+      "older": "Starsze",
+      "modsText": "Kliknij mod, aby przeczytać zmiany. Wyłącz te, których nie chcesz jeszcze aktualizować.",
+      "updateChosen": "Zaktualizuj wybrane",
+      "include": "Aktualizuj ten mod",
+      "silent": "Autor nie opisał zmian.",
+      "rest": "Wcześniejszych wersji: {0}"
     },
     "statistics": {
       "title": "Statystyki gracza",
@@ -817,7 +822,7 @@
         },
         "gameStartParams": {
           "title": "Argumenty uruchomienia Minecrafta",
-          "description": "Na przykład -Xms512M"
+          "description": "Opcje samej gry, nie Javy. Na przykład --width 1280 --height 720"
         },
         "javaStartParams": {
           "title": "Argumenty Javy",
@@ -878,6 +883,18 @@
           "nothing": "Nie znaleziono duplikatów modów",
           "unsupported": "Ten dysk nie obsługuje twardych linków",
           "failed": "Nie udało się zoptymalizować plików"
+        },
+        "commonOptions": {
+          "title": "Wspólne ustawienia gry",
+          "description": "Sterowanie, głośność, czułość myszy, język i czat: ustaw raz, a będą w każdej nowej paczce",
+          "take": "Weź z wybranej",
+          "everywhere": "Zmieniaj też w starych paczkach",
+          "everywhereText": "Przed startem wspólne ustawienia zastąpią te z paczki. Poprzedni options.txt zostanie obok",
+          "empty": "Na razie nic nie zapamiętano — pojawi się po pierwszej grze",
+          "status": "Zapamiętane ustawienia: {0}, w tym klawisze: {1} · {2}",
+          "statusFrom": "Zapamiętane ustawienia: {0}, w tym klawisze: {1} · „{3}”, {2}",
+          "taken": "Ustawienia wzięte z wybranej paczki",
+          "nothing": "Wybrana paczka nie ma jeszcze ustawień gry — najpierw ją uruchom"
         }
       },
       "about": {
@@ -1939,7 +1956,27 @@
       "openChat": "Otwórz",
       "play": "Graj",
       "copyIp": "Kopiuj adres",
-      "ipBlocked": "Za dużo wiadomości — wysyłanie zablokowane na 30 minut"
+      "ipBlocked": "Za dużo wiadomości — wysyłanie zablokowane na 30 minut",
+      "pictures": {
+        "attach": "Dołącz zrzut ekranu",
+        "attached": "Zrzut dołączony",
+        "remove": "Usuń zrzut",
+        "clipboard": "Ze schowka",
+        "file": "Wybierz obraz na komputerze",
+        "fileShort": "Plik",
+        "noShots": "Nie ma jeszcze zrzutów. W grze robi je klawisz F2",
+        "badPicture": "Nie udało się otworzyć obrazu. Użyj PNG lub JPG",
+        "tooBig": "Obraz jest za duży",
+        "unsupported": "Serwer jeszcze nie przyjmuje zrzutów",
+        "send": "Do znajomego",
+        "sendTitle": "Komu wysłać zrzut?",
+        "sendText": "Otworzy się czat — możesz dodać podpis. Zrzut zniknie po 6 godzinach",
+        "open": "Otwórz zrzut",
+        "alt": "Zrzut ekranu",
+        "save": "Zapisz",
+        "saved": "Zapisano w zrzutach",
+        "saveFailed": "Nie udało się zapisać zrzutu"
+      }
     },
     "backups": {
       "short": "Kopie",
@@ -2069,7 +2106,7 @@
         "shots": "Wszystkie zrzuty z gry",
         "together": "Paczka po kodzie",
         "skins": "Skiny i peleryny",
-        "skinsSub": "Na stronie RxLauncher",
+        "skinsSub": "Model 3D i własne pliki",
         "people": "Profile graczy",
         "console": "Log gry na żywo",
         "import": "Import",
@@ -2079,7 +2116,8 @@
         "folder": "Otwórz w Eksploratorze",
         "settings": "Cała reszta",
         "diag": "Diagnostyka",
-        "diagSub": "Java, sieć, pliki i logi"
+        "diagSub": "Java, sieć, pliki i logi",
+        "serversSub": "Online, gracze i ping"
       },
       "downloads": {
         "empty": "Nic się teraz nie pobiera",
@@ -2342,7 +2380,9 @@
         "h": {
           "mods": "Mody i światy",
           "discord": "Discord",
-          "ingame": "W grze"
+          "ingame": "W grze",
+          "options": "Ustawienia w grze",
+          "notify": "Powiadomienia Windows"
         },
         "music": "Muzyka",
         "musicSub": "Tekst piosenki na ekranie głównym: czcionka, rozmiar i animacja"
@@ -2485,6 +2525,171 @@
       "launch": "Uruchom",
       "crashed": "Wyrzuciło",
       "worked": "Działa"
+    },
+    "copies": {
+      "title": "Znaleziono Twoją kopię launchera",
+      "text": "Ta kopia jest pusta: nie ma w niej kont ani paczek. Wszystko jest w innym folderze. Otworzyć go?",
+      "where": "Tu są Twoje konta, paczki i ustawienia",
+      "shortcuts": "Skróty też kieruj tam",
+      "shortcutsText": "Na pulpicie i w menu Start",
+      "stay": "Zostań tutaj",
+      "open": "Otwórz ją",
+      "failed": "Nie udało się otworzyć drugiej kopii"
+    },
+    "skins": {
+      "title": "Skiny",
+      "capes": "Peleryny na stronie",
+      "upload": "Wgraj plik",
+      "model3d": "Model 3D skina",
+      "classic": "Zwykłe ręce",
+      "slim": "Cienkie ręce",
+      "walk": "Idź w miejscu",
+      "download": "Pobierz PNG",
+      "wear": "Załóż",
+      "isWorn": "Założony",
+      "takeOff": "Zdejmij",
+      "byNick": "Skin po nicku",
+      "nickHint": "Nick gracza",
+      "take": "Znajdź",
+      "openElyby": "Skiny na Ely.by",
+      "mine": "Moje skiny",
+      "empty": "Tu będą Twoje skiny. Wgraj PNG, upuść go tutaj albo znajdź skin po nicku.",
+      "drop": "Upuść — dodamy skin",
+      "whoFor": "Dla profilu {nick}",
+      "noAccount": "Nie wybrano profilu",
+      "noteNone": "Dodaj profil, aby móc założyć skin.",
+      "noteMicrosoft": "Skin trafi na Twoje konto Minecraft — zobaczą go wszyscy gracze.",
+      "noteElyby": "Skin zobaczysz w swojej grze. Aby widzieli go gracze na serwerach z Ely.by, ustaw go też na stronie Ely.by.",
+      "noteLocal": "Skin zobaczysz w swojej grze, a z kontem RxLauncher — także inni gracze z RxLauncher.",
+      "worn": "Skin założony",
+      "wornAll": "Zobaczą go wszyscy gracze.",
+      "wornShared": "Zobaczysz go Ty i inni gracze z RxLauncher.",
+      "wornSelf": "Zobaczysz go w swojej grze.",
+      "afterRestart": "Uruchom ponownie Minecrafta, aby się pojawił.",
+      "takenOff": "Skin zdjęty — w grze będzie zwykły.",
+      "unnamed": "Skin",
+      "remove": "Usuń",
+      "removeTitle": "Usunąć skin?",
+      "removeText": "„{name}” zniknie z kolekcji na tym komputerze.",
+      "errors": {
+        "notPng": "To nie wygląda na skin: potrzebny jest plik PNG.",
+        "badSize": "Skin musi mieć 64×64 lub 64×32 piksele.",
+        "full": "Kolekcja jest pełna — usuń niepotrzebne skiny.",
+        "badNick": "Nick to od 1 do 16 liter łacińskich, cyfr i _.",
+        "noSkin": "Ten nick nie ma skina.",
+        "offline": "Brak połączenia. Sprawdź internet i spróbuj ponownie.",
+        "relogin": "Zaloguj się ponownie na konto Microsoft.",
+        "tooMany": "Zbyt często. Spróbuj za minutę.",
+        "mojang": "Mojang nie przyjął skina. Spróbuj innego pliku.",
+        "unknown": "Nie udało się. Spróbuj ponownie."
+      }
+    },
+    "servers": {
+      "title": "Serwery",
+      "refresh": "Odśwież",
+      "add": "Dodaj serwer",
+      "addText": "Adres serwera, jak w Minecraft. Pojawi się też na liście serwerów w grze.",
+      "play": "Graj",
+      "copy": "Kopiuj adres",
+      "copied": "Adres skopiowany",
+      "save": "Zapisz w launcherze",
+      "remove": "Usuń",
+      "removeTitle": "Usunąć serwer?",
+      "removeText": "Zniknie z listy launchera.",
+      "removeInGame": "Zniknie z listy launchera, ale zostanie na liście samej gry — tam możesz go usunąć.",
+      "already": "Ten serwer jest już zapisany.",
+      "badAddress": "To nie wygląda na adres serwera.",
+      "online": "online",
+      "offline": "nie odpowiada",
+      "ms": "{n} ms",
+      "privacy": "Włączony jest tryb prywatny serwerów: online i ping nie są sprawdzane. Możesz go wyłączyć w ustawieniach bezpieczeństwa.",
+      "emptyTitle": "Nie ma jeszcze serwerów",
+      "emptyText": "Dodaj serwer tutaj lub w grze, a zobaczysz liczbę graczy i ping."
+    },
+    "fps": {
+      "menu": "FPS według gier",
+      "title": "FPS: {name}",
+      "setting": "Mierz FPS w grze",
+      "settingText": "Po grze pokaże średni FPS i przycięcia oraz porówna z poprzednim razem: który mod dodał lub zabrał klatki. Menu i ekwipunek nie są liczone.",
+      "toast": "Średnio {n} FPS, {freezes}",
+      "details": "Szczegóły",
+      "low": "w spadkach {n}",
+      "noFreezes": "bez przycięć",
+      "same": "Tak jak poprzednio.",
+      "more": "O {n} więcej niż poprzednio.",
+      "less": "O {n} mniej niż poprzednio.",
+      "changed": "Zmieniono: {what}.",
+      "andMore": "i jeszcze {n}",
+      "addedMore": "Z modem „{name}” jest o {n} więcej.",
+      "addedLess": "Z modem „{name}” jest o {n} mniej.",
+      "updatedMore": "Po aktualizacji „{name}” jest o {n} więcej.",
+      "updatedLess": "Po aktualizacji „{name}” jest o {n} mniej.",
+      "removedMore": "Bez moda „{name}” jest o {n} więcej.",
+      "removedLess": "Bez moda „{name}” jest o {n} mniej.",
+      "shaderOn": "shadery „{name}”",
+      "shaderOff": "shadery wyłączone",
+      "distance": "zasięg renderowania {a} → {b}",
+      "simulation": "zasięg symulacji {a} → {b}",
+      "graphics": "jakość grafiki",
+      "limitChanged": "limit FPS",
+      "capped": "Osiągnięto limit FPS",
+      "hint": "FPS zależy też od świata i miejsca gry: najdokładniej jest porównywać podobne sesje.",
+      "empty": "Zagraj choć kilka minut — pojawi się tu średni FPS, przycięcia i porównanie z poprzednim razem.",
+      "off": "Pomiar jest wyłączony. Możesz go włączyć w ustawieniach gry: „Mierz FPS w grze”.",
+      "clear": "Wyczyść",
+      "freezeForms": [
+        "przycięcie",
+        "przycięcia",
+        "przycięć"
+      ]
+    },
+    "notify": {
+      "friends": "Powiadomienia Windows o znajomych",
+      "friendsText": "Gdy znajomy zacznie grać, napisze lub zaprosi na serwer — jeśli launcher jest zminimalizowany lub ukryty.",
+      "downloads": "Powiadomienia Windows o pobieraniu",
+      "downloadsText": "Gdy paczka się pobrała albo instalacja się nie powiodła, a launcher jest zminimalizowany.",
+      "friendPlaying": "{0} gra",
+      "friendsPlaying": "Znajomych w grze: {0}"
+    },
+    "favorites": {
+      "title": "Ulubione",
+      "add": "Dodaj do ulubionych",
+      "remove": "Usuń z ulubionych",
+      "empty": "Brak ulubionych",
+      "emptyText": "Kliknij zakładkę przy modzie, paczce lub shaderach, a pojawią się tutaj, nawet jeśli na instalację jeszcze za wcześnie.",
+      "misfit": "Brak dla {0}",
+      "failed": "Nie udało się zapisać ulubionych"
+    },
+    "translate": {
+      "translate": "Przetłumacz",
+      "more": "Tłumacz dalej",
+      "original": "Pokaż oryginał",
+      "show": "Pokaż tłumaczenie",
+      "busy": "Tłumaczymy…",
+      "by": "Tłumaczenie maszynowe MyMemory",
+      "hint": "Opis zostanie wysłany do bezpłatnego tłumacza MyMemory",
+      "quota": "Darmowe tłumaczenie na dziś się skończyło. Jutro znów zadziała.",
+      "failed": "Nie udało się przetłumaczyć. Sprawdź internet i spróbuj ponownie.",
+      "browser": "Otwórz tłumaczenie w przeglądarce"
+    },
+    "packFolders": {
+      "search": "Znajdź paczkę po nazwie lub wersji",
+      "all": "Wszystkie",
+      "create": "Nowy folder",
+      "createShort": "Utwórz",
+      "save": "Zapisz",
+      "placeholder": "Na przykład „Ze znajomymi”",
+      "menu": "Do folderu…",
+      "moveTitle": "Do którego folderu?",
+      "takeOut": "Wyjmij z folderu",
+      "takeOutText": "Paczka zostanie na ogólnej liście.",
+      "edit": "Edytuj folder",
+      "editText": "Po usunięciu folderu jego paczki zostaną na ogólnej liście.",
+      "remove": "Usuń folder",
+      "empty": "Folder jest pusty",
+      "emptyText": "Przeciągnij paczkę na nazwę folderu albo wybierz „Do folderu…” w jej menu.",
+      "notFound": "Nie ma takiej paczki",
+      "notFoundText": "Spróbuj innej nazwy lub wersji gry."
     }
   }
 }

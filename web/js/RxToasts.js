@@ -24,6 +24,9 @@ class RxToasts {
         const opts = RxToasts.normalizeOptions(options);
         const type = opts.type || RxToasts.detectType(icon);
         const duration = Number.isFinite(opts.duration) ? opts.duration : RxToasts.DEFAULT_DURATION;
+        // system: "friends" | "downloads" — если лаунчер не на экране, то же самое скажет Windows
+        // Нажатие на уведомление о загрузке только открывает лаунчер: её кнопка может запускать игру
+        if (opts.system) RxNotify.send(opts.system, text, description, opts.onClick || (opts.system === "friends" ? opts.action?.onClick : null));
         const $pool = $("#toasts-pool");
 
         // Одинаковое уведомление подряд — не плодим копии, а показываем счётчик

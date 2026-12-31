@@ -412,6 +412,7 @@ class RxFriendsUI {
     // Друг позвал на свой сервер: в игре — только уведомление, иначе окно «Играть»
     static showInvite = async (invite) => {
         if (RxFriends.game) return RxToasts.create(RxFriendsUI.t("inviteToast").replace("{0}", invite.nick), "send", invite.server, "info");
+        RxNotify.send("friends", RxFriendsUI.t("inviteToast").replace("{0}", invite.nick), invite.server);
         const active = RxVersionsManager.getActiveVersion();
         const mine = (RxVersionsUI.allVersions || []).find(version => version.id === active)?.displayName || active || "—";
         const theirs = [RxFriendsUI.LOADERS[invite.loader] || "", invite.version].filter(Boolean).join(" ") || "—";

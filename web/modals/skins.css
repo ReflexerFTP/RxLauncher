@@ -1,0 +1,69 @@
+/* Скины: слева живая модель, справа — скин по нику и коллекция */
+html body #modal-skins { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 0 22px 22px; }
+html body #modal-skins .inst-header button { height: 44px !important; padding: 0 18px !important; border-radius: 99px !important; display: flex; align-items: center; gap: 8px; }
+.skins-body { flex: 1 1 auto; margin-bottom: 22px; min-height: 0; display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 7fr); gap: 16px; }
+
+.skins-stage, .skins-card {
+    border-radius: 26px;
+    background: var(--glass);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.skins-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 18px; min-height: 0; overflow: hidden; }
+.skins-stage canvas { flex: 1 1 auto; width: 100%; min-height: 0; height: 0; cursor: grab; touch-action: none; }
+.skins-stage canvas:active { cursor: grabbing; }
+.skins-name { flex: 0 0 auto; width: 100%; text-align: center; font-size: 18px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.3em; }
+.skins-tools, .skins-main { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 0 0 auto; width: 100%; }
+
+.skins-seg { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: rgba(255, 255, 255, .07); }
+html body #modal-skins .skins-seg button { height: 36px !important; padding: 0 16px !important; border-radius: 99px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; font-size: 13.5px !important; font-weight: 600; }
+html body #modal-skins .skins-seg button, html body #modal-skins .skins-seg button * { color: var(--fg2) !important; }
+html body #modal-skins .skins-seg button.on { background: rgba(255, 255, 255, .16) !important; }
+html body #modal-skins .skins-seg button.on, html body #modal-skins .skins-seg button.on * { color: #fff !important; }
+html body #modal-skins .skins-round { width: 44px !important; height: 44px !important; min-width: 44px; padding: 0 !important; border-radius: 50% !important; display: grid; place-items: center; background: rgba(255, 255, 255, .07) !important; border: 0 !important; box-shadow: none !important; }
+html body #modal-skins .skins-round * { color: var(--fg2) !important; font-size: 20px; }
+html body #modal-skins .skins-round.on, html body #modal-skins .skins-round:hover { background: rgba(255, 255, 255, .16) !important; }
+html body #modal-skins .skins-round.on * { color: #fff !important; }
+html body #modal-skins .skins-main button { height: 50px !important; padding: 0 24px !important; border-radius: 99px !important; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px !important; font-weight: 700; }
+html body #modal-skins .skins-main .skins-wear { flex: 1 1 auto; max-width: 280px; }
+
+html body #modal-skins .skins-main .skins-wear:disabled { opacity: .55; }
+
+.skins-side { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.skins-card { flex: 0 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.skins-card > *, .skins-item > * { flex: 0 0 auto; }
+.skins-card.grow { flex: 1 1 auto; min-height: 0; }
+.skins-card h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: #fff; }
+.skins-card h2 small { margin-left: 6px; font-size: 15px; font-weight: 650; color: var(--fg3); }
+.skins-card p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--fg2); }
+.skins-nick { display: flex; gap: 10px; }
+html body #modal-skins .skins-nick input { flex: 1 1 auto; min-width: 0; height: 46px !important; padding: 0 16px !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--line) !important; color: #fff !important; font-size: 15px; }
+html body #modal-skins .skins-nick button, html body #modal-skins .skins-elyby { font-size: 14px !important; font-weight: 600; height: 46px !important; padding: 0 20px !important; border-radius: 99px !important; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+html body #modal-skins .skins-elyby { height: 40px !important; align-self: flex-start; font-size: 13.5px !important; }
+
+.skins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; overflow-y: auto; flex: 0 1 auto; min-height: 0; padding: 2px; align-content: start; grid-auto-rows: max-content; }
+.skins-grid:empty { display: none; }
+.skins-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px 10px; border-radius: 18px; background: rgba(255, 255, 255, .05); cursor: pointer; transition: background .2s; }
+.skins-item:hover { background: rgba(255, 255, 255, .1); }
+.skins-item.on { box-shadow: inset 0 0 0 2px var(--acc); }
+.skins-item:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.skins-item canvas { width: 51px; height: 99px; image-rendering: pixelated; }
+.skins-item b { width: 100%; text-align: center; font-size: 13px; font-weight: 600; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skins-worn { display: none; position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--ok); color: #050505; font-size: 16px; }
+.skins-item.worn .skins-worn { display: grid; }
+html body #modal-skins .skins-del { position: absolute; top: 6px; right: 6px; width: 30px !important; height: 30px !important; min-width: 0; padding: 0 !important; display: grid; place-items: center; border-radius: 50% !important; background: transparent !important; border: 0 !important; box-shadow: none !important; opacity: 0; }
+html body #modal-skins .skins-del * { font-size: 17px; color: var(--fg2) !important; }
+html body #modal-skins .skins-del:hover * { color: var(--bad) !important; }
+.skins-item:hover .skins-del, .skins-item:focus-within .skins-del { opacity: 1 !important; }
+.skins-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--fg3); }
+.skins-empty[hidden] { display: none; }
+.skins-empty .material-symbols-outlined { font-size: 40px; }
+.skins-empty p { max-width: 320px; }
+
+.skins-drop { display: none; position: absolute; inset: 0; z-index: 5; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 26px; background: rgba(0, 0, 0, .78); color: #fff; font-size: 18px; pointer-events: none; }
+.skins-drop .material-symbols-outlined { font-size: 48px; }
+#modal-skins.dropping .skins-drop { display: flex; }
+
+@media (max-width: 1100px) {
+    .skins-body { grid-template-columns: minmax(270px, 1fr) minmax(0, 1.3fr); }
+    html body #modal-skins .skins-seg button { padding: 0 11px !important; }
+}

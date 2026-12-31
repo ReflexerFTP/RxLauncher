@@ -39,7 +39,7 @@ class RxDialog {
         </button>`).join("");
 
         const $root = $(`<div class="rx-dialog-backdrop">
-            <div class="rx-dialog" role="dialog" aria-modal="true">
+            <div class="rx-dialog${options.wide ? " wide" : ""}" role="dialog" aria-modal="true">
                 <div class="rx-dialog-head">
                     ${options.icon ? `<span class="rx-dialog-icon material-symbols-outlined">${esc(options.icon)}</span>` : ""}
                     <div class="rx-dialog-copy">
@@ -51,10 +51,14 @@ class RxDialog {
                 ${choices ? `<div class="rx-dialog-choices">${choices}</div>` : ""}
                 ${checks ? `<div class="rx-dialog-checks">${checks}</div>` : ""}
                 ${pinnedChecks ? `<div class="rx-dialog-checks pinned">${pinnedChecks}</div>` : ""}
+                ${options.content ? `<div class="rx-dialog-content"></div>` : ""}
                 ${input}
                 <div class="rx-dialog-actions">${buttons}</div>
             </div>
         </div>`);
+
+        // content — готовый элемент страницы; галочки [data-check] внутри него попадают в ответ вместе с остальными
+        if (options.content) $root.find(".rx-dialog-content").append(options.content);
 
         const finish = (button, value = null) => {
             if (RxDialog.current?.root !== $root) return;
@@ -75,6 +79,7 @@ class RxDialog {
                 const button = $(event.target).closest("[data-dialog-button], [data-choice]")[0];
                 // Зажатый Enter, которым открыли диалог, не должен сразу же его подтвердить
                 if (event.repeat) return event.preventDefault();
+                if (event.target?.closest?.(".rx-dialog-content button")) return;
                 // Выбрана конкретная кнопка (например, «Отмена») — Enter нажимает её, а не главную
                 if (button && $root[0].contains(button)) return;
                 const primary = (options.buttons || []).find(item => item.primary);

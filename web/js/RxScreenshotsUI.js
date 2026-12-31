@@ -78,8 +78,8 @@ class RxScreenshotsUI {
         return sources;
     };
 
-    static refresh = () => {
-        const sources = RxScreenshotsUI.getSources();
+    // Все скриншоты из всех папок, новые сверху
+    static collect = (sources = RxScreenshotsUI.getSources()) => {
         const items = [];
         sources.forEach(source => {
             // Ядро отдаёт имена, размер и время всех файлов одним обращением (сотни скриншотов — без stat на каждый)
@@ -101,7 +101,12 @@ class RxScreenshotsUI {
                 } catch (_) {}
             });
         });
-        RxScreenshotsUI.items = items.sort((a, b) => b.time - a.time);
+        return items.sort((a, b) => b.time - a.time);
+    };
+
+    static refresh = () => {
+        const sources = RxScreenshotsUI.getSources();
+        const items = RxScreenshotsUI.items = RxScreenshotsUI.collect(sources);
 
         // Источники в списке: только те, где есть скриншоты (+ «Все»)
         const $select = $("#modal-screenshots [data-shots-source]");
@@ -191,6 +196,7 @@ class RxScreenshotsUI {
         $viewer.find(".prev").prop("disabled", index <= 0);
         $viewer.find(".next").prop("disabled", index >= RxScreenshotsUI.visible.length - 1);
         $viewer.find(".shots-delete").removeClass("confirm");
+        RxChatPictures.sync();
         $viewer.prop("hidden", false);
     };
 
@@ -209,6 +215,10 @@ class RxScreenshotsUI {
     static action = async (action, $button) => {
         const item = RxScreenshotsUI.visible[RxScreenshotsUI.viewerIndex];
         if (!item) return;
+        if (action === "send") {
+            if (await RxChatPictures.sendTo(item.file)) RxScreenshotsUI.closeViewer();
+            return;
+        }
         // Удаление — по второму нажатию
         if (action === "delete" && !$button.hasClass("confirm")) {
             $button.addClass("confirm").find("span:last-child").text(MESSAGES.screenshots.deleteConfirm);

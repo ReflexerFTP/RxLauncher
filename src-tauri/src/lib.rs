@@ -2,6 +2,7 @@
 // Интерфейс обращается к ядру через протокол rxsync:// (см. bridge.rs), ядро сообщает о событиях через Tauri events «rx:*»
 mod archive;
 mod bridge;
+mod copies;
 mod curseforge;
 mod discord;
 mod fsops;
@@ -18,10 +19,12 @@ mod loopback;
 mod media;
 mod mirrors;
 mod modscan;
+mod notify;
 mod paths;
 mod scope;
 mod secure;
 mod state;
+mod status;
 mod system;
 mod tunnel;
 mod updater;
@@ -66,6 +69,8 @@ pub fn run() {
                     logs::write("info", &format!("CommandHistory: swept {hidden} folder(s) at startup"));
                 }
                 system::keep_custom_uninstaller();
+                // Раньше ссылки: в ней ещё записана копия, которую запускали до этой
+                copies::startup();
                 system::register_protocol();
             });
             logs::write("info", &format!("RxLauncher {} started (Tauri {})", app.package_info().version, tauri::VERSION));

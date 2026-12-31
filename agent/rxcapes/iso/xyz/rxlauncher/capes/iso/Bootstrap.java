@@ -10,7 +10,7 @@ public final class Bootstrap {
     }
 
     /**
-     * Аргумент агента: «адрес API;capes=on;badge=on;stats=<токен>;nick=Steve».
+     * Аргумент агента: «адрес API;capes=on;badge=on;stats=<токен>;skin=slim:<путь>;nick=Steve».
      * Без параметров (лаунчеры до 4.10) — только плащи.
      * Возвращает функции для Bridge: PACKED, UNPACK, TEXTURES, TAB, STATS.
      */
@@ -26,6 +26,7 @@ public final class Bootstrap {
         String statsToken = option(parts, "stats", "");
         boolean stats = statsToken.matches("[0-9a-fA-F]{12,64}");
         String nick = option(parts, "nick", "");
+        LocalSkin skin = LocalSkin.open(option(parts, "skin", ""), nick);
 
         BiFunction<Object, Object, Object> keep = (result, argument) -> result;
         BiConsumer<String, Object> noop = (event, payload) -> {};
@@ -39,8 +40,8 @@ public final class Bootstrap {
         StatsService statsService = null;
         StatsTransformer statsTransformer = null;
 
-        if (capes) {
-            CapeService service = new CapeService(base);
+        if (capes || skin != null) {
+            CapeService service = new CapeService(base, capes, skin);
             authlibTransformer = new AuthlibTransformer();
             hooks[0] = (BiFunction<Object, Object, Object>) service::packed;
             hooks[1] = (BiFunction<Object, Object, Object>) service::unpack;
@@ -56,7 +57,7 @@ public final class Bootstrap {
             // Сохраняем исходный stdout процесса до того, как Minecraft заменит System.out на LoggedPrintStream
             PrintStream rawOut = System.out;
             statsService = new StatsService(statsToken, nick, rawOut);
-            statsTransformer = new StatsTransformer(statsService);
+            statsTransformer = new StatsTransformer(statsService, !option(parts, "fps", "on").equals("off"));
             StatsFinder.find("", new byte[0]);
             hooks[4] = (BiConsumer<String, Object>) statsService::onEvent;
         }
@@ -68,8 +69,9 @@ public final class Bootstrap {
 
         // 3. Фоновые потоки и вывод запускаем в самом конце
         if (badges != null) badges.start();
+        if (skin != null) skin.start();
         if (statsService != null) statsService.emitReady();
-        System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : ""));
+        System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : "") + (skin != null ? " skin" : ""));
         return hooks;
     }
 

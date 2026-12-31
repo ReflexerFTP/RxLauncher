@@ -855,6 +855,8 @@ class RxPlayStats {
             }
             return true;
         }
+        // Кадры разбирает RxFps, для статистики боёв они не нужны
+        if (payload.startsWith("FPS ")) return true;
         if (payload.startsWith("DEATH")) {
             const src = (payload.match(/\bsource=([A-Za-z0-9_-]+)/) || [])[1] || "agent";
             if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) {

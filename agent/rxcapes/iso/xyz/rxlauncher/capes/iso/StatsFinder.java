@@ -29,7 +29,8 @@ final class StatsFinder {
         ENTRY_ARG1,
         ENTRY_ARG1_ARG2,
         ENTRY_THIS_BYTE1,
-        ENTRY_ARG2_INT3
+        ENTRY_ARG2_INT3,
+        FRAME
     }
 
     static final class Hook {
@@ -69,8 +70,24 @@ final class StatsFinder {
     private StatsFinder() {
     }
 
+    /**
+     * Метод, которым игра показывает готовый кадр. Имена LWJGL не обфусцированы: GLFW (1.13+), Display (до 1.12.2),
+     * SDL и Vulkan (новые версии и моды). Описание null — любое: метод с таким именем в классе один.
+     */
+    private static Hook frameHook(String className) {
+        switch (className) {
+            case "org/lwjgl/glfw/GLFW": return new Hook("glfwSwapBuffers", null, Kind.FRAME, "frame");
+            case "org/lwjgl/opengl/Display": return new Hook("update", "()V", Kind.FRAME, "frame");
+            case "org/lwjgl/sdl/SDLVideo": return new Hook("SDL_GL_SwapWindow", null, Kind.FRAME, "frame");
+            case "org/lwjgl/vulkan/KHRSwapchain": return new Hook("vkQueuePresentKHR", null, Kind.FRAME, "frame");
+            default: return null;
+        }
+    }
+
     static List<Hook> find(String className, byte[] bytes) {
         if (bytes == null || bytes.length < 64) return Collections.emptyList();
+        Hook frame = className == null ? null : frameHook(className);
+        if (frame != null) return Collections.singletonList(frame);
         if (className != null) {
             for (String prefix : SKIP_PREFIXES) {
                 if (className.startsWith(prefix)) return Collections.emptyList();

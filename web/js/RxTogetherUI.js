@@ -26,7 +26,7 @@ class RxTogetherUI {
         $select.val(options.some(option => option.id === current) ? current : options[0]?.id || "");
         const servers = RxMinecraftServers.getSavedServers().slice(0, 6);
         RxTogetherUI.$modal().find("[data-share-servers]").html(servers.map(server =>
-            `<button type="button" data-server-chip="${RxTogetherUI.escape(server.ip)}">${RxTogetherUI.escape(server.name)}</button>`).join(""));
+            `<button type="button" data-server-chip="${RxTogetherUI.escape(server.ip)}"><span>${RxTogetherUI.escape(server.name)}</span><span data-server-status="${RxTogetherUI.escape(server.ip)}"></span></button>`).join(""));
     };
 
     static shareSource = () => {

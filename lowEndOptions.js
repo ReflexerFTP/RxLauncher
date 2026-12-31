@@ -53,7 +53,12 @@ exports.applyToGameDirectory = gameDirectory => {
         fs.writeFileSync(file, DEFAULTS.join('\n') + '\n');
         return ['new'];
     }
-    const {text, changed} = exports.capOptions(fs.readFileSync(file, 'utf8'));
+    let source = fs.readFileSync(file, 'utf8');
+    // Файл только что создан из общих настроек (gameOptions.js): графики в нём ещё нет
+    const fresh = !/^renderDistance:/m.test(source);
+    if (fresh) source = `${source.replace(/\s*$/, '\n')}${DEFAULTS.filter(line => !new RegExp(`^${line.split(':')[0]}:`, 'm').test(source)).join('\n')}\n`;
+    const {text, changed} = exports.capOptions(source);
+    if (fresh) changed.push('new');
     if (!changed.length) return [];
     fs.writeFileSync(`${file}.tmp`, text);
     fs.renameSync(`${file}.tmp`, file);

@@ -8,7 +8,9 @@ Rx5Pages.Settings = class {
     static CATS = [
         {key: "game", icon: "sports_esports", rows: [
             "#autoMemorySwitch", "gameInFullscreen", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode", "preferDiscreteGpu", "zgcMode",
+            "h:options", "commonGameOptions", "commonGameOptionsEverywhere", "fpsMeter",
             "h:mods", "autoInstallDeps", "checkModsBeforeLaunch", "autoBackupWorlds", "consoleOnStart", "consoleOnCrash", "separatedStorage", "fullySeparatedStorage",
+            "h:notify", "notifyFriends", "notifyDownloads",
             "h:discord", "discordRpcEnabled", "discordRpcShowNickname", "discordRpcShowServer", "discordRpcShowTime",
             "h:ingame", "rxCapesInGame", "rxBadgeInGame", "horizonEnabled"]},
         {key: "java", icon: "coffee", rows: ["autoSelectJava", "#javaDirectoryInput", "#javaStartParams", "#gameStartParams"]},
@@ -128,13 +130,13 @@ Rx5Pages.Settings = class {
 // ---------- Сборки: крупная обложка, «Играть» и одно меню «⋯» вместо россыпи значков ----------
 Rx5Pages.Packs = class {
     static menuId = "";
-    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["migrate", "upgrade"], ["share", "ios_share"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
+    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["migrate", "upgrade"], ["share", "ios_share"], ["group", "create_new_folder"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
 
     static mount = () => {
         RxInstancesUI.render = Rx5Pages.Packs.render;
         RxWorldsUI.render = Rx5Pages.Worlds.render;
         const titles = {mods: MESSAGES.instances.openMods, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings,
-            migrate: MESSAGES.instances.migrate || "Обновить версию MC", share: MESSAGES.instances.share, shortcut: MESSAGES.instances.shortcut || "Ярлык на рабочий стол", duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
+            migrate: MESSAGES.instances.migrate || "Обновить версию MC", share: MESSAGES.instances.share, group: MESSAGES.packFolders.menu, shortcut: MESSAGES.instances.shortcut || "Ярлык на рабочий стол", duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
         $("body").append(`<div class="rx5-pop menu" id="rx5-pop-inst">${Rx5Pages.Packs.MENU.map(([action, icon]) =>
             `${action === "delete" ? `<div class="rx5-pp-sep"></div>` : ""}<button type="button" class="rx5-pp-row${action === "delete" ? " danger" : ""}" data-p5-inst="${action}">
                 <span class="material-symbols-outlined">${icon}</span><span>${Rx5.esc(titles[action])}</span></button>`).join("")}</div>`);
@@ -169,13 +171,15 @@ Rx5Pages.Packs = class {
     // Зажать сборку и тянуть вверх-вниз: строка поднимается, остальные расступаются; порядок сохраняется
     static bindDrag = ($modal) => {
         let drag = null, dropped = 0;
-        const rows = () => [...$modal[0].querySelectorAll(".p5-prow[data-instance]")];
+        const rows = () => [...$modal[0].querySelectorAll(".p5-prow[data-instance]")].filter(row => !row.hidden);
+        // Папки над списком: на них сборку можно бросить
+        const chipAt = (event) => drag.chips.find(({box}) => event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top - 6 && event.clientY <= box.bottom + 6)?.chip || null;
         $modal[0].addEventListener("click", (event) => {
             if (Date.now() - dropped < 350) { event.stopPropagation(); event.preventDefault(); }
         }, true);
         $modal.on("pointerdown", ".p5-prow[data-instance]", function (event) {
             if (event.button !== 0 || $(event.target).closest("button, a, input").length) return;
-            drag = {row: this, id: event.pointerId, y: event.clientY, started: false};
+            drag = {row: this, id: event.pointerId, y: event.clientY, started: false, chip: null, chips: []};
         });
         document.addEventListener("pointermove", (event) => {
             if (!drag || event.pointerId !== drag.id) return;
@@ -188,17 +192,24 @@ Rx5Pages.Packs = class {
                 drag.from = list.indexOf(drag.row);
                 drag.to = drag.from;
                 drag.boxes = list.map(row => row.getBoundingClientRect());
+                drag.chips = [...$modal[0].querySelectorAll('[data-packs-folder]:not([data-packs-folder=""])')].map(chip => ({chip, box: chip.getBoundingClientRect()}));
                 drag.step = list.length > 1 ? drag.boxes[1].top - drag.boxes[0].top : drag.boxes[0].height + 8;
                 drag.row.classList.add("p5-dragging");
                 $modal[0].classList.add("p5-sorting");
                 try { drag.row.setPointerCapture(drag.id); } catch (_) {}
             }
             drag.row.style.transform = `translateY(${dy}px) scale(1.015)`;
+            const chip = chipAt(event);
+            if (chip !== drag.chip) {
+                drag.chip?.classList.remove("drop");
+                chip?.classList.add("drop");
+                drag.chip = chip;
+            }
             const center = drag.boxes[drag.from].top + drag.boxes[drag.from].height / 2 + dy;
             let to = drag.boxes.findIndex(box => center < box.top + box.height / 2);
             if (to < 0) to = drag.list.length - 1;
             if (to > drag.from && center < drag.boxes[to].top + drag.boxes[to].height / 2) to--;
-            drag.to = Math.max(0, Math.min(drag.list.length - 1, to));
+            drag.to = chip ? drag.from : Math.max(0, Math.min(drag.list.length - 1, to));
             drag.list.forEach((row, index) => {
                 if (row === drag.row) return;
                 const shift = drag.from < drag.to && index > drag.from && index <= drag.to ? -drag.step
@@ -213,10 +224,22 @@ Rx5Pages.Packs = class {
             if (!state.started) return;
             // Клик, который закончил перетаскивание, не должен открыть сборку
             dropped = Date.now();
+            state.chip?.classList.remove("drop");
+            if (state.chip && event.type === "pointerup") {
+                RxPackFolders.move(state.row.dataset.instance, state.chip.dataset.packsFolder);
+                state.row.classList.add("p5-dropped");
+                setTimeout(() => {
+                    $modal[0].classList.remove("p5-sorting");
+                    state.row.classList.remove("p5-dropped", "p5-dragging");
+                    state.row.style.transform = "";
+                    RxPackFolders.refresh();
+                }, 180);
+                return;
+            }
             const order = state.list.map(row => row.dataset.instance);
             const [moved] = order.splice(state.from, 1);
             order.splice(state.to, 0, moved);
-            RxConfig.write("packsOrder", order);
+            RxConfig.write("packsOrder", RxPackFolders.mergeOrder(RxInstancesUI.list().map(item => item.id), order));
             // Строка доезжает до своего места, потом список перерисовывается уже в новом порядке
             const settle = state.boxes[state.to].top - state.boxes[state.from].top;
             state.row.style.transition = "transform .22s cubic-bezier(.2, .9, .25, 1)";
@@ -235,6 +258,7 @@ Rx5Pages.Packs = class {
     static render = () => {
         const $modal = $("#modal-instances");
         const instances = RxInstancesUI.list();
+        RxPackFolders.adopt(instances.map(instance => instance.id));
         const active = RxVersionsManager.getActiveVersion();
         const esc = Rx5.esc;
         $modal.find("[data-instances-count]").text(MESSAGES.instances.count.replace("{0}", instances.length));
@@ -247,7 +271,8 @@ Rx5Pages.Packs = class {
             let versionLabel = instance.baseVersion?.full || "—";
             try { versionLabel = RxVersionsManager.versionToDisplayName(instance.baseVersion.full); } catch (_) {}
             const own = (instance.icon === "pack" && !instance.blockIcon) || /^https:\/\//.test(instance.icon || "");
-            return `<article class="inst-card p5-prow${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" style="animation-delay:${Math.min(index + 1, 12) * 35}ms">
+            const find = `${instance.displayName} ${versionLabel} ${instance.baseVersion?.type || ""}`.toLowerCase();
+            return `<article class="inst-card p5-prow${isActive ? " active" : ""}" data-instance="${esc(instance.id)}" data-find="${esc(find)}" style="animation-delay:${Math.min(index + 1, 12) * 35}ms">
                 <div class="p5-pcover p5-pthumb${own ? " own" : ""}" title="${esc(Rx5.t("packs.pick"))}" style="background-image:url('${esc(RxInstancesUI.iconFor(instance))}')"></div>
                 <div class="p5-wcopy">
                     <b title="${esc(instance.displayName)}">${esc(instance.displayName)}${isActive ? `<span class="p5-ptag">${esc(MESSAGES.instances.active)}</span>` : ""}</b>
@@ -260,7 +285,8 @@ Rx5Pages.Packs = class {
                 <button type="button" class="p5-ic" data-instance-action="edit" title="${esc(MESSAGES.instances.settings)}"><span class="material-symbols-outlined">tune</span></button>
                 <button type="button" class="p5-ic" data-p5-instmenu title="${esc(Rx5.t("pack.menu"))}"><span class="material-symbols-outlined">more_horiz</span></button>
             </article>`;
-        }).join(""));
+        }).join("") + `<div class="packs-none" data-packs-none hidden><span class="material-symbols-outlined">folder_open</span><b></b><small></small></div>`);
+        RxPackFolders.render(instances.map(instance => instance.id));
         // Число модов приходит в фоне в формате «Модов: N» — в карточке оставляем только «N модов»
         instances.forEach(async (instance) => {
             let count = 0;
@@ -354,8 +380,10 @@ Rx5Pages.Mods = class {
             .addClass(`mods-row p5-mod${file.enabled ? "" : " disabled"}${file.valid ? "" : " invalid"}${expanded ? " expanded" : ""}${locked ? " locked" : ""}`)
             .attr("data-mod-file", file.fileName);
         const $icon = $("<div>").addClass("p5-mi");
-        if (meta?.iconData) $icon.append($("<img>").attr({src: meta.iconData, alt: ""}));
-        else $icon.text(String(meta?.name || file.title || "?").trim().charAt(0).toUpperCase());
+        const letter = () => $icon.text(String(meta?.name || file.title || "?").trim().charAt(0).toUpperCase());
+        const $image = RxModsManager.iconImage(file, letter);
+        if ($image) $icon.append($image);
+        else letter();
         const $title = $("<b>").text(meta?.name || file.title);
         if (file.modrinth) $title.append($("<span>").addClass("material-symbols-outlined p5-verified").text("verified")
             .attr("title", RxModsManager.message("verified", "Проверено Modrinth: файл совпадает с опубликованным")));
@@ -431,7 +459,7 @@ Rx5Pages.Catalog = class {
 
     // Три самых популярных из выдачи (или рекомендованные сборки) — крупно сверху
     static featured = () => {
-        if (RxCatalog.state.query || RxCatalog.state.category) return [];
+        if (RxCatalog.state.query || RxCatalog.state.category || RxCatalog.state.favorites) return [];
         const recommended = RxCatalog.state.type === "modpack" ? RxCatalog.recommendedCache.hits : [];
         const items = new Map();
         for (const list of [recommended, RxCatalog.hits.values()]) {
@@ -478,7 +506,8 @@ Rx5Pages.Catalog = class {
         const game = type === "modpack" ? RxCatalog.latestGameVersion(hit) : "";
         const skip = ["fabric", "forge", "neoforge", "quilt", "minecraft", "iris", "optifine", "vanilla", "canvas", "datapack"];
         const tags = (hit.display_categories || hit.categories || []).filter(tag => !skip.includes(tag)).slice(0, 3);
-        const installed = type === "modpack" && RxCatalog.installed.has(hit.project_id) ? `<em class="ok">${esc(RxCatalog.t("inInstances"))}</em>` : "";
+        const installed = type === "modpack" && RxCatalog.installed.has(hit.project_id) ? `<em class="ok">${esc(RxCatalog.t("inInstances"))}</em>`
+            : hit.misfit ? `<em class="misfit">${esc(MESSAGES.favorites.misfit.replace("{0}", RxCatalog.target()?.game || ""))}</em>` : "";
         return `<article class="mc-card cat-card p5-ci" data-project="${esc(hit.project_id)}" title="${esc(RxCatalog.t("details"))}">
             <div class="p5-ci-top">
                 <div class="mc-icon p5-cicon">${icon}</div>
@@ -488,6 +517,7 @@ Rx5Pages.Catalog = class {
             <div class="mc-actions p5-cf">
                 ${RxCatalog.buttonHtml(hit.project_id)}
                 <small><span class="material-symbols-outlined">download</span>${RxCatalog.compact(hit.downloads)}</small>
+                ${RxFavorites.buttonHtml(hit.project_id)}
                 <button class="transparent mc-open p5-ic" data-catalog-open="${esc(hit.project_id)}" title="Modrinth"><span class="material-symbols-outlined">open_in_new</span></button>
             </div>
         </article>`;

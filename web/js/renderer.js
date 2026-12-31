@@ -80,6 +80,8 @@ global.CONFIG_PATH = path.join(global.USERDATA_PATH, "config.json");
 let portableInfo = null;
 try { portableInfo = ipcRenderer.sendSync("get-portable-info"); } catch (_) {}
 global.IS_PORTABLE = Boolean(portableInfo?.portable);
+// Портативные копии лаунчера в других папках (см. RxCopies.js)
+global.OTHER_COPIES = portableInfo?.otherCopies || [];
 if (portableInfo?.portable && portableInfo?.gameDir) {
     global.DOT_MC_PATH = path.normalize(portableInfo.gameDir);
 } else if (process.platform === "win32") {

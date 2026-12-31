@@ -20,13 +20,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Плащ по нику игрока: спрашивает API лаунчера и подставляет текстуру в ответ authlib.
+ * Плащ и скин по нику игрока: спрашивает API лаунчера и подставляет текстуры в ответ authlib. Скин самого игрока —
+ * из файла лаунчера (LocalSkin). Чужой настоящий скин (подписанный Mojang или Ely.by) не заменяется никогда.
  * Ошибки никогда не выходят наружу — в худшем случае игрок остаётся без плаща.
  */
 final class CapeService {
     private static final Pattern NICK = Pattern.compile("[A-Za-z0-9_]{1,16}");
     private static final Pattern PROFILE_NAME = Pattern.compile("\"profileName\"\\s*:\\s*\"([^\"]{1,32})\"");
     private static final Pattern URL_FIELD = Pattern.compile("\"url\"\\s*:\\s*\"([^\"]{1,300})\"");
+    private static final Pattern SKIN_FIELD = Pattern.compile("\"skin\"\\s*:\\s*\"([^\"]{1,300})\"");
+    private static final Pattern SLIM_FIELD = Pattern.compile("\"model\"\\s*:\\s*\"slim\"");
     private static final long FOUND_MS = 10 * 60_000L;
     private static final long MISSING_MS = 5 * 60_000L;
     private static final long ERROR_MS = 60_000L;
@@ -34,7 +37,9 @@ final class CapeService {
 
     private final String base;
     private final Map<String, Cached> cache = new ConcurrentHashMap<>();
-    private final Map<String, CompletableFuture<String>> pending = new ConcurrentHashMap<>();
+    private final Map<String, CompletableFuture<Cached>> pending = new ConcurrentHashMap<>();
+    private final boolean online;
+    private final LocalSkin own;
     private final ExecutorService executor = Executors.newFixedThreadPool(3, runnable -> {
         Thread thread = new Thread(runnable, "RxCapes lookup");
         thread.setDaemon(true);
@@ -42,8 +47,10 @@ final class CapeService {
     });
     private volatile long lastError;
 
-    CapeService(String base) {
+    CapeService(String base, boolean online, LocalSkin own) {
         this.base = base;
+        this.online = online;
+        this.own = own;
     }
 
     // ---------- хуки ----------
@@ -72,10 +79,10 @@ final class CapeService {
         try {
             Object value = call(property, "value", "getValue");
             String name = value instanceof String ? nameFromPayload((String) value) : null;
-            String url = name == null ? null : capeFor(name);
-            if (url == null) return result;
+            boolean self = own != null && own.belongsTo(name);
+            Cached look = name == null ? null : lookFor(name);
+            if (!self && (look == null || look.url == null && look.skin == null)) return result;
             ClassLoader loader = result.getClass().getClassLoader();
-            Object cape = texture(loader, url);
             Object skin = call(result, "skin");
             Object elytra = call(result, "elytra");
             Class<?> stateType = Class.forName("com.mojang.authlib.SignatureState", true, loader);
@@ -84,7 +91,10 @@ final class CapeService {
             Object signed = Enum.valueOf((Class) stateType, "SIGNED");
             // Неподписанный скин чужого игрока игра всё равно не показывает — убираем его, а плащ помечаем
             // подписанным, иначе игра заменит весь набор текстур стандартным
+            Object cape = look != null && look.url != null ? texture(loader, look.url, false) : state == signed ? call(result, "cape") : null;
             if (state != signed) skin = null;
+            if (self) skin = texture(loader, own.url(), own.slim);
+            else if (skin == null && look.skin != null) skin = texture(loader, look.skin, look.slim);
             for (Constructor<?> constructor : result.getClass().getConstructors()) {
                 if (constructor.getParameterCount() == 4) return constructor.newInstance(skin, cape, elytra, signed);
             }
@@ -99,15 +109,20 @@ final class CapeService {
         if (!(result instanceof Map) || profile == null) return result;
         try {
             String name = profileName(profile);
-            String url = name == null ? null : capeFor(name);
-            if (url == null) return result;
+            boolean self = own != null && own.belongsTo(name);
+            Cached look = name == null ? null : lookFor(name);
+            if (!self && (look == null || look.url == null && look.skin == null)) return result;
             ClassLoader loader = profile.getClass().getClassLoader();
             Class<?> type = Class.forName("com.mojang.authlib.minecraft.MinecraftProfileTexture$Type", true, loader);
             @SuppressWarnings({"unchecked", "rawtypes"})
             Object capeType = Enum.valueOf((Class) type, "CAPE");
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            Object skinType = Enum.valueOf((Class) type, "SKIN");
             @SuppressWarnings("unchecked")
             Map<Object, Object> copy = new HashMap<>((Map<Object, Object>) result);
-            copy.put(capeType, texture(loader, url));
+            if (look != null && look.url != null) copy.put(capeType, texture(loader, look.url, false));
+            if (self) copy.put(skinType, texture(loader, own.url(), own.slim));
+            else if (look.skin != null && !copy.containsKey(skinType)) copy.put(skinType, texture(loader, look.skin, look.slim));
             return copy;
         } catch (Throwable error) {
             report(error);
@@ -115,15 +130,15 @@ final class CapeService {
         }
     }
 
-    // ---------- поиск плаща ----------
+    // ---------- поиск плаща и скина ----------
 
-    /** URL текстуры или null. В потоке отрисовки не ждём сеть: там только кэш, запрос уходит в фон. */
-    String capeFor(String name) {
+    /** Плащ и скин или null. В потоке отрисовки не ждём сеть: там только кэш, запрос уходит в фон. */
+    Cached lookFor(String name) {
         String key = name.toLowerCase();
         Cached cached = cache.get(key);
-        if (cached != null && cached.expires > System.currentTimeMillis()) return cached.url;
-        CompletableFuture<String> future = prefetch(name);
-        if (future == null || isFrameThread()) return cached == null ? null : cached.url;
+        if (cached != null && cached.expires > System.currentTimeMillis()) return cached;
+        CompletableFuture<Cached> future = prefetch(name);
+        if (future == null || isFrameThread()) return cached;
         try {
             return future.get(WAIT_MS, TimeUnit.MILLISECONDS);
         } catch (Throwable error) {
@@ -131,17 +146,17 @@ final class CapeService {
         }
     }
 
-    CompletableFuture<String> prefetch(String name) {
-        if (!NICK.matcher(name).matches()) return null;
+    CompletableFuture<Cached> prefetch(String name) {
+        if (!online || !NICK.matcher(name).matches()) return null;
         String key = name.toLowerCase();
         Cached cached = cache.get(key);
-        if (cached != null && cached.expires > System.currentTimeMillis()) return CompletableFuture.completedFuture(cached.url);
-        CompletableFuture<String> future = pending.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> {
+        if (cached != null && cached.expires > System.currentTimeMillis()) return CompletableFuture.completedFuture(cached);
+        CompletableFuture<Cached> future = pending.computeIfAbsent(key, k -> CompletableFuture.supplyAsync(() -> {
             Cached result = fetch(k);
             cache.put(k, result);
-            return result.url;
+            return result;
         }, executor));
-        future.whenComplete((url, error) -> pending.remove(key, future));
+        future.whenComplete((look, error) -> pending.remove(key, future));
         return future;
     }
 
@@ -155,22 +170,27 @@ final class CapeService {
             connection.setRequestProperty("User-Agent", "RxCapes/1.0");
             connection.setRequestProperty("Accept", "application/json");
             int status = connection.getResponseCode();
-            if (status == 404) return new Cached(null, now + MISSING_MS);
-            if (status != 200) return new Cached(null, now + ERROR_MS);
+            if (status == 404) return new Cached(null, null, false, now + MISSING_MS);
+            if (status != 200) return new Cached(null, null, false, now + ERROR_MS);
             String body;
             try (InputStream input = connection.getInputStream()) {
                 body = readLimited(input, 4096);
             }
-            Matcher matcher = URL_FIELD.matcher(body);
-            if (!matcher.find()) return new Cached(null, now + ERROR_MS);
-            String url = matcher.group(1);
-            // Текстуры — только с нашего сервера (адрес base уже проверен при запуске)
-            if (!url.startsWith(base + "/capes/t/") || !url.matches("https?://[^\\s\"\\\\]+\\.png")) return new Cached(null, now + ERROR_MS);
-            return new Cached(url, now + FOUND_MS);
+            String url = ownTexture(URL_FIELD.matcher(body));
+            String skin = ownTexture(SKIN_FIELD.matcher(body));
+            if (url == null && skin == null) return new Cached(null, null, false, now + ERROR_MS);
+            return new Cached(url, skin, SLIM_FIELD.matcher(body).find(), now + FOUND_MS);
         } catch (Throwable error) {
             report(error);
-            return new Cached(null, now + ERROR_MS);
+            return new Cached(null, null, false, now + ERROR_MS);
         }
+    }
+
+    /** Текстуры — только с нашего сервера (адрес base уже проверен при запуске). */
+    private String ownTexture(Matcher matcher) {
+        if (!matcher.find()) return null;
+        String url = matcher.group(1);
+        return url.startsWith(base + "/capes/t/") && url.matches("https?://[^\\s\"\\\\]+\\.png") ? url : null;
     }
 
     // ---------- вспомогательное ----------
@@ -197,9 +217,11 @@ final class CapeService {
         }
     }
 
-    private static Object texture(ClassLoader loader, String url) throws Exception {
+    private static Object texture(ClassLoader loader, String url, boolean slim) throws Exception {
         Class<?> type = Class.forName("com.mojang.authlib.minecraft.MinecraftProfileTexture", true, loader);
-        return type.getConstructor(String.class, Map.class).newInstance(url, new HashMap<String, String>());
+        Map<String, String> metadata = new HashMap<>();
+        if (slim) metadata.put("model", "slim");
+        return type.getConstructor(String.class, Map.class).newInstance(url, metadata);
     }
 
     /** Первый существующий метод без аргументов: у authlib 4 — getName(), у record-ов authlib 7 — name(). */
@@ -234,12 +256,16 @@ final class CapeService {
         System.err.println("[RxCapes] " + error);
     }
 
-    private static final class Cached {
+    static final class Cached {
         final String url;
+        final String skin;
+        final boolean slim;
         final long expires;
 
-        Cached(String url, long expires) {
+        Cached(String url, String skin, boolean slim, long expires) {
             this.url = url;
+            this.skin = skin;
+            this.slim = slim;
             this.expires = expires;
         }
     }
