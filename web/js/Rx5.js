@@ -867,7 +867,7 @@ class Rx5 {
     static TOGGLES = {
         optimize: {get: () => RxMemoryAdvisor.isEnabled(), set: (on) => { RxConfig.write("autoMemory", on); Rx5.renderRam(); Rx5.renderCards(); }},
         discord: {get: () => RxConfig.read("discordRpcEnabled", true) !== false, set: (on) => { RxConfig.write("discordRpcEnabled", on); $('#modal-settings [data-setting="discordRpcEnabled"] input').prop("checked", on); RxDiscordRpc.syncSettings(); }},
-        hide: {get: () => RxConfig.read("hideLauncherOnStart", false) === true, set: (on) => { RxConfig.write("hideLauncherOnStart", on); $('#modal-settings [data-setting="hideLauncherOnStart"] input').prop("checked", on); }},
+        hide: {get: () => RxConfig.read("hideLauncherOnStart", true) === true, set: (on) => { RxConfig.write("hideLauncherOnStart", on); $('#modal-settings [data-setting="hideLauncherOnStart"] input').prop("checked", on); }},
         lowEnd: {get: () => RxConfig.read("lowEndMode", false) === true, set: (on) => { RxConfig.write("lowEndMode", on); $('#modal-settings [data-setting="lowEndMode"] input').prop("checked", on); RxOptimizer.setLowEndMode(on); RxBackdrop.kick(); }},
         sfx: {get: () => RxConfig.read("sfx5", true) !== false, set: (on) => { RxConfig.write("sfx5", on); $('#modal-settings [data-setting="sfx5"] input').prop("checked", on); }},
         island: {get: () => RxMediaIsland.enabled(), set: (on) => { RxConfig.write(RxMediaIsland.CONFIG_KEY, on); $(`#modal-settings [data-setting="${RxMediaIsland.CONFIG_KEY}"] input`).prop("checked", on); RxMediaIsland.syncActivity(); }}

@@ -563,7 +563,7 @@ class RxStarter {
             $("#cancelLaunchButton").hide();
             gameStarting = true;
             // Показываем консоль с логом этого клиента
-            if (RxConfig.read("consoleOnStart") === true) {
+            if (RxConfig.read("consoleOnStart", false) === true) {
                 RxConsoleUI.showSession(this.logSession?.id);
             }
             RxFlyout.changeMode("spinner");

@@ -19,20 +19,26 @@ class RxPatchNotes {
             changes: {
                 ru: [
                     "Окно Minecraft появляется, когда игра загрузилась. До этого лаунчер остаётся на экране и показывает, сколько прошло времени.",
+                    "Игра открывается в окне на части экрана и у тех, кто не менял настройки: раньше у них она запускалась на весь экран.",
                     "Кнопка «Показать сейчас» открывает окно игры, не дожидаясь конца загрузки.",
                     "Отключается в настройках: «Открывать Minecraft после загрузки». В полноэкранном режиме и на версиях до 1.13 окно открывается сразу.",
+                    "Настройки, которые никто не трогал, работают так, как показаны: консоль больше не открывается сама при запуске, а нужные моду с Modrinth библиотеки скачиваются вместе с ним.",
                     "Новый значок загрузки при запуске и скачивании игры."
                 ],
                 en: [
                     "The Minecraft window appears once the game has loaded. Until then the launcher stays on screen and shows how much time has passed.",
+                    "The game opens in a window on part of the screen even if you never changed the settings: before, it started in full screen.",
                     "The Show now button opens the game window without waiting for loading to finish.",
                     "You can turn it off in the settings: Open Minecraft once it has loaded. In full screen and on versions before 1.13 the window opens right away.",
+                    "Settings nobody has touched now work the way they are shown: the console no longer opens by itself at launch, and the libraries a Modrinth mod needs are downloaded with it.",
                     "A new loading icon when launching and downloading the game."
                 ],
                 pl: [
                     "Okno Minecrafta pojawia się, gdy gra się załaduje. Do tego czasu launcher zostaje na ekranie i pokazuje, ile czasu minęło.",
+                    "Gra otwiera się w oknie na części ekranu także u osób, które nie zmieniały ustawień: wcześniej uruchamiała się na pełnym ekranie.",
                     "Przycisk „Pokaż teraz” otwiera okno gry bez czekania na koniec ładowania.",
                     "Można to wyłączyć w ustawieniach: „Otwieraj Minecrafta po załadowaniu”. W trybie pełnoekranowym i w wersjach przed 1.13 okno otwiera się od razu.",
+                    "Nietknięte ustawienia działają tak, jak są pokazane: konsola nie otwiera się już sama przy starcie, a biblioteki potrzebne modowi z Modrinth pobierają się razem z nim.",
                     "Nowa ikona ładowania przy uruchamianiu i pobieraniu gry."
                 ]
             }

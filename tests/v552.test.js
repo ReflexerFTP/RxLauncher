@@ -82,6 +82,21 @@ const checks = {
         sandbox.Class.showGameNow();
         assert.deepEqual(removed, ['b.lock']);
     },
+    'a setting nobody has touched works the way its switch shows it'() {
+        const files = dir => fs.readdirSync(path.join(root, dir), {withFileTypes: true}).flatMap(item => item.isDirectory() ? files(`${dir}/${item.name}`) : [`${dir}/${item.name}`]);
+        const all = files('web').filter(file => /\.(ejs|js)$/.test(file)).map(file => [file, read(file)]);
+        const switches = new Map(all.filter(([file]) => file.startsWith('web/sections/settings/'))
+            .flatMap(([, text]) => [...text.matchAll(/data-setting="(\w+)"( data-checked)?/g)].map(match => [match[1], Boolean(match[2])])));
+        assert.ok(switches.size > 35);
+        for (const [file, text] of all) for (const [line, key, fallback] of text.matchAll(/RxConfig\.read\("(\w+)"(?:, (true|false))?\)/g)) {
+            // Без второго аргумента read() возвращает true
+            if (switches.has(key)) assert.equal(fallback !== 'false', switches.get(key), `${file}: ${line}`);
+        }
+        const {Class} = load('RxLaunchConfigurator', {GAME_DATA: root, RxConfig: {read: (key, fallback = true) => fallback}, window: {}});
+        const game = Class.gameWindow('', {availWidth: 1920, availHeight: 1040}, 1);
+        assert.equal(game.fullscreen, false);
+        assert.ok(Class.windowGate({window: game}), 'the window is held back out of the box');
+    },
     'the stopwatch and the icon'() {
         const {Class} = load('RxFlyout', {$: () => ({})});
         assert.equal(Class.watchText(3940), '3.9 с');

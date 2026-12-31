@@ -366,7 +366,7 @@ class RxMinecraftServers {
         if (parsed.type === "pack") {
             return path.join(GAME_DATA, "modpacks", parsed.name);
         }
-        if (RxConfig.read("separatedStorage", false) === true || RxConfig.read("fullySeparatedStorage", false) === true) {
+        if (RxConfig.read("separatedStorage") === true || RxConfig.read("fullySeparatedStorage") === true) {
             return path.join(GAME_DATA, "home", activeVersion);
         }
         return GAME_DATA;

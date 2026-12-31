@@ -823,7 +823,7 @@ class RxPacks {
                     throw new Error("Failed to import Modrinth modpack");
                 }
                 RxVersionsUI.loadVersions();
-            } else if (!installPath && RxConfig.read("autoInstallDeps", false) === true) {
+            } else if (!installPath && RxConfig.read("autoInstallDeps", true) === true) {
                 await RxPacks.installDependenciesList(
                     response.dependencies,
                     response.game_versions,

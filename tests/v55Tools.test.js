@@ -22,7 +22,7 @@ const write = (file, text = '') => { fs.mkdirSync(path.dirname(file), {recursive
 const checks = {
     'the game opens in a window on a part of the screen'() {
         const config = {};
-        const Config = load('RxLaunchConfigurator', {RxConfig: {read: (key, fallback) => config[key] ?? fallback}, window: {}});
+        const Config = load('RxLaunchConfigurator', {RxConfig: {read: (key, fallback = true) => config[key] ?? fallback}, window: {}});
         const size = (width, height, ratio = 1, args = '') => plain(Config.gameWindow(args, {availWidth: width, availHeight: height}, ratio));
         assert.deepEqual(size(1920, 1040), {fullscreen: false, width: 1386, height: 780});
         for (const [width, height, ratio] of [[1920, 1040, 1], [1536, 816, 1.25], [1366, 728, 1], [3440, 1400, 1], [2560, 1400, 1], [1080, 1880, 1]]) {
