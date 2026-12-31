@@ -136,4 +136,50 @@ exports.apply = (text, common, {mcVersion = '', keys = true} = {}) => {
     return changed.length ? {text: lines.join(eol) + eol, changed} : {text, changed};
 };
 
+// Игра запоминает F11 в options.txt и в следующий раз снова открывается на весь экран, что бы ни стояло в лаунчере.
+// Меняем только готовую строку: нового файла и лишних настроек не создаём
+exports.setFullscreen = (text, enabled) => String(text).replace(/^fullscreen:(?:true|false)(\r?)$/m, `fullscreen:${enabled ? 'true' : 'false'}$1`);
+
+// ---------- все клавиши, вместе с клавишами модов ----------
+exports.NO_KEY = 'key.keyboard.unknown';
+// «key_key.modid:zoom:key.keyboard.z:CONTROL»: в имени действия бывает двоеточие, поэтому клавишу ищем с конца строки
+const KEY_LINE = /^key_(.+?):(key\.(?:keyboard|mouse)\.[a-z0-9.]+|scancode\.\d+|-?\d+)(?::([A-Z_]+))?$/;
+
+exports.keys = text => String(text || '').split(/\r?\n/).map(line => {
+    const match = KEY_LINE.exec(line);
+    if (!match) return null;
+    const key = /^-?\d+$/.test(match[2]) ? exports.keyName(match[2]) || exports.NO_KEY : match[2];
+    return {name: match[1], key, modifier: match[3] && match[3] !== 'NONE' ? match[3] : ''};
+}).filter(Boolean);
+
+exports.usesNumbers = text => /^key_[^:]+:-?\d+\r?$/m.test(String(text || ''));
+
+// Не мешают другим: сочетания с F3 (1.21.9+) записаны простыми буквами, а C и X для панелей работают только в инвентаре творчества
+exports.isRealAction = name => !/^key\.(?:debug\..+|saveToolbarActivator|loadToolbarActivator)$/.test(name);
+
+// Одна клавиша на два и больше действий
+exports.keyConflicts = keys => {
+    const groups = new Map();
+    for (const {name, key, modifier} of keys) {
+        if (key === exports.NO_KEY || !exports.isRealAction(name)) continue;
+        const id = `${key}+${modifier}`;
+        if (!groups.has(id)) groups.set(id, {key, modifier, names: []});
+        groups.get(id).names.push(name);
+    }
+    return [...groups.values()].filter(group => group.names.length > 1);
+};
+
+// Новая клавиша одного действия. Остальные строки остаются как есть
+exports.setKey = (text, name, key) => {
+    if (!/^key\.(?:keyboard|mouse)\.[a-z0-9.]+$/.test(key)) return text;
+    return String(text).split('\n').map(line => {
+        const clean = line.replace(/\r$/, '');
+        const match = KEY_LINE.exec(clean);
+        if (!match || match[1] !== name) return line;
+        const number = /^-?\d+$/.test(match[2]);
+        const value = number ? (key === exports.NO_KEY ? 0 : exports.keyNumber(key)) : key;
+        return value === null ? line : `key_${name}:${value}${line.endsWith('\r') ? '\r' : ''}`;
+    }).join('\n');
+};
+
 exports.isLegacy = isLegacy;

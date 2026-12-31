@@ -18,11 +18,13 @@
     <div class="crash-findings" data-crash-findings></div>
 
     <footer class="crash-footer">
+        <button class="transparent" data-crash-action="safe"><span class="material-symbols-outlined">extension_off</span><span>{{safeStart.short}}</span></button>
         <button class="transparent" data-crash-action="bisect"><span class="material-symbols-outlined">troubleshoot</span><span>{{bisect.fromCrash}}</span></button>
         <button class="transparent" data-crash-action="report"><span class="material-symbols-outlined">description</span><span>{{crash.openReport}}</span></button>
         <button class="transparent" data-crash-action="console"><span class="material-symbols-outlined">terminal</span><span>{{crash.openConsole}}</span></button>
         <button class="transparent" data-crash-action="mclogs"><span class="material-symbols-outlined">cloud_upload</span><span>mclo.gs</span></button>
         <button class="transparent" data-crash-action="copy"><span class="material-symbols-outlined">content_copy</span><span>{{crash.copy}}</span></button>
+        <button class="transparent" data-crash-action="send"><span class="material-symbols-outlined">support_agent</span><span>{{report.short}}</span></button>
         <button class="crash-ok" data-crash-action="close"><span>{{crash.gotIt}}</span></button>
     </footer>
 </div>

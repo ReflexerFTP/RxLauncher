@@ -61,7 +61,15 @@ class RxJavaManager {
     static init = () => {
         javaInstallationDirectory = path.join(GAME_DATA, "javaDownloads");
         RxUtils.createMissingDirectories(javaInstallationDirectory);
-        // Java от старых версий лаунчера без квитанции — не скачиваем заново, а принимаем после проверки
+        // Не при открытии окна: на каждую Java уходит по три обращения к диску
+        setTimeout(RxJavaManager.adoptLegacy, 3000);
+    };
+
+    // Java от старых версий лаунчера без квитанции — не скачиваем заново, а принимаем после проверки (один раз за сеанс)
+    static adopted = false;
+    static adoptLegacy = () => {
+        if (RxJavaManager.adopted) return;
+        RxJavaManager.adopted = true;
         try {
             fs.readdirSync(javaInstallationDirectory).filter(entry => /^\d+$/.test(entry)).forEach(major => {
                 if (require('../runtimeSecurity').adoptLegacyRuntime(path.join(javaInstallationDirectory, major), major)) {
@@ -74,6 +82,7 @@ class RxJavaManager {
     // Скачанные версии Java — для диагностики и отчётов. Каждый файл здесь не сверяем (это сотни мегабайт на версию,
     // окно замирало на секунды): полная проверка идёт перед запуском игры
     static getLocal = () => {
+        RxJavaManager.adoptLegacy();
         const list = fs.existsSync(javaInstallationDirectory) ? fs.readdirSync(javaInstallationDirectory) : [];
         const {readReceipt} = require('../runtimeSecurity');
         return list.filter(entry => {
@@ -177,18 +186,26 @@ class RxJavaManager {
         if (!dir) return false;
         const exe = RxJavaManager.fresh(dir);
         if (exe) return exe;
+        RxJavaManager.adoptLegacy();
         if (!require('../runtimeSecurity').validateRuntime(dir, javaVersion)) return false;
         return RxJavaManager.remember(dir);
     }
 
-    // Полная проверка в фоне; после неё getPath отвечает сразу
+    // Полная проверка в фоне; после неё getPath отвечает сразу. Одну и ту же Java два раза одновременно не сверяем
+    static checking = new Map();
     static check = async (javaVersion) => {
         const dir = RxJavaManager.dirOf(javaVersion);
         if (!dir) return false;
         const exe = RxJavaManager.fresh(dir);
         if (exe) return exe;
-        if (!await require('../runtimeSecurity').validateRuntimeAsync(dir, javaVersion)) return false;
-        return RxJavaManager.remember(dir);
+        if (!RxJavaManager.checking.has(dir)) {
+            RxJavaManager.adoptLegacy();
+            const work = require('../runtimeSecurity').validateRuntimeAsync(dir, javaVersion)
+                .then(valid => valid ? RxJavaManager.remember(dir) : false)
+                .finally(() => RxJavaManager.checking.delete(dir));
+            RxJavaManager.checking.set(dir, work);
+        }
+        return RxJavaManager.checking.get(dir);
     };
 
     static findJava = (javaDirPath) => {

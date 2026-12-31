@@ -317,6 +317,10 @@ class RxCrashAnalyzer {
         if (!Number.isFinite(code) || code === 0) return null;
         RxCollector.writeLog(`Crash: Exit code ${code} (${RxCrashAnalyzer.exitCodeHex(code)}), analyzing`);
         const report = await RxCrashAnalyzer.analyze(code, session);
+        report.sourceId = session?.sourceId || "";
+        report.safe = session?.safe === true;
+        // Вылетела и чистая версия — моды ни при чём, искать среди них не нужно
+        if (report.safe) report.findings.unshift({rule: "safeStart", severity: "error", title: MESSAGES.safeStart.crashTitle, fix: MESSAGES.safeStart.crashText});
         RxCollector.writeLog(`Crash: ${report.findings.length} finding(s) [${report.findings.map((item) => item.rule).join(", ")}]`);
         if (typeof RxCrashUI !== "undefined") RxCrashUI.show(report);
         return report;

@@ -3,7 +3,8 @@
 // 2) скрипты x-rx-script → обычные <script defer> в том же порядке, встроенные — в отдельные файлы (CSP без unsafe-inline);
 // 3) обработчики data-rx-on* → функции в rx-handlers.js (без eval);
 // 4) rx-runtime.js: загрузчик CommonJS + замены модулей Node/Electron + нужные корневые модули и пакеты;
-// 5) копия web/ без шаблонов.
+// 5) копия web/ без шаблонов;
+// 6) все стили и скрипты страницы собираются в rx-head.css, rx-body.css и rx-app.js: окно открывается за 4 запроса вместо двухсот.
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
@@ -138,8 +139,68 @@ fs.writeFileSync(path.join(OUT, "rx-handlers.js"), `// Обработчики da
 const runtime = parts.join("\n");
 fs.writeFileSync(path.join(OUT, "rx-runtime.js"), runtime);
 
-// Файлы, которые код интерфейса читает через fs (__dirname): ресурсы Tauri рядом с exe
-const RESOURCES = path.join(ROOT, "src-tauri", "resources", "web");
+// ---------- 6. один файл вместо двухсот ----------
+// Порядок стилей и скриптов прежний. На месте убранных тегов остаются пустые: от соседей зависят селекторы вроде :first-child
+const bundled = new Set();
+const take = file => {
+    const full = path.resolve(OUT, file);
+    if (!full.startsWith(OUT + path.sep) || !fs.existsSync(full)) throw new Error(`Bundled file not found: ${file}`);
+    bundled.add(full);
+    return fs.readFileSync(full, "utf8").replace(/^\uFEFF/, "");
+};
+const inlineCss = (file, seen = []) => {
+    if (seen.includes(file)) throw new Error(`Circular @import: ${file}`);
+    const dir = path.posix.dirname(file);
+    return `\n/* ==== ${file} ==== */\n${take(file).replace(/^\s*@charset[^;]+;/i, "")
+        // Файл переезжает в корень — пути картинок и шрифтов считаем от него
+        .replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')]*))\s*\)/g, (match, double, single, bare) => {
+            const target = double ?? single ?? bare;
+            return /^(?:data:|https?:|#|\/)/.test(target) ? match : `url("./${path.posix.join(dir, target)}")`;
+        })
+        .replace(/@import\s+["']([^"']+)["']\s*;/g, (match, target) => inlineCss(path.posix.join(dir, target), [...seen, file]))}\n`;
+};
+const bodyStart = html.indexOf("<body");
+if (bodyStart === -1) throw new Error("No <body> in template");
+const css = {head: "", body: ""};
+html = html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*>|<style>([\s\S]*?)<\/style>/g, (tag, inlineStyle, offset) => {
+    const zone = offset < bodyStart ? "head" : "body";
+    const first = !css[zone];
+    if (inlineStyle !== undefined) css[zone] += `\n/* ==== index.html ==== */\n${inlineStyle}\n`;
+    else {
+        const href = /\bhref="([^"]+)"/.exec(tag)?.[1];
+        if (!href || /\bmedia=/.test(tag)) throw new Error(`Unsupported stylesheet tag: ${tag}`);
+        css[zone] += inlineCss(path.posix.normalize(href));
+    }
+    return `${first ? `<link rel="stylesheet" href="./rx-${zone}.css">` : ""}${inlineStyle !== undefined ? "<style></style>" : first ? "" : "<link>"}`;
+});
+for (const zone of ["head", "body"]) {
+    const code = css[zone].replace(/\/\*[\s\S]*?\*\//g, "");
+    if (/@import|@charset/.test(code)) throw new Error(`Unsupported at-rule left in rx-${zone}.css`);
+    for (const [, target] of code.matchAll(/url\("\.\/([^"]+)"\)/g)) if (!fs.existsSync(path.join(OUT, target))) throw new Error(`Missing file in CSS: ${target}`);
+    fs.writeFileSync(path.join(OUT, `rx-${zone}.css`), css[zone]);
+}
+
+let app = "";
+html = html.replace(/<script defer src="([^"]+)"><\/script>/g, (tag, src) => {
+    if (src === "./rx-runtime.js") return tag;
+    const first = !app;
+    // Точка с запятой на случай файла без неё в конце; имя файла — чтобы по строке из лога найти место
+    app += `// ==== ${path.posix.normalize(src)} ====\n${take(src)}\n;\n`;
+    return first ? `<script defer src="./rx-app.js"></script>` : `<script type="text/plain"></script>`;
+});
+if (/<script(?![^>]*(?:rx-runtime|rx-app)\.js|[^>]*type="text\/plain")/.test(html)) throw new Error("Unbundled script left");
+if (/^\s*["']use strict["']/m.test(app.split("\n").filter(line => !line.startsWith("//")).slice(0, 5).join("\n"))) throw new Error("\"use strict\" would apply to the whole bundle");
+fs.writeFileSync(path.join(OUT, "rx-app.js"), app);
+for (const file of bundled) fs.rmSync(file);
+const dropEmpty = dir => {
+    for (const entry of fs.readdirSync(dir, {withFileTypes: true})) if (entry.isDirectory()) dropEmpty(path.join(dir, entry.name));
+    if (dir !== OUT && !fs.readdirSync(dir).length) fs.rmdirSync(dir);
+};
+dropEmpty(OUT);
+fs.writeFileSync(path.join(OUT, "index.html"), html);
+
+// Файлы, которые код интерфейса читает через fs (__dirname): ресурсы Tauri рядом с exe. Пробная сборка в другую папку их не трогает
+const RESOURCES = process.argv[2] ? path.join(OUT, "resources", "web") : path.join(ROOT, "src-tauri", "resources", "web");
 fs.rmSync(RESOURCES, {recursive: true, force: true});
 for (const dir of ["languages", "assets/data", "assets/agents"]) {
     if (fs.existsSync(path.join(WEB, dir))) copyWeb(path.join(WEB, dir), path.join(RESOURCES, dir));
@@ -147,7 +208,7 @@ for (const dir of ["languages", "assets/data", "assets/agents"]) {
 
 // Проверка синтаксиса всего сгенерированного JS
 const vm = require("node:vm");
-for (const file of ["rx-runtime.js", "rx-handlers.js", ...inline.map(item => item.name)]) new vm.Script(fs.readFileSync(path.join(OUT, file), "utf8"), {filename: file});
+for (const file of ["rx-runtime.js", "rx-app.js"]) new vm.Script(fs.readFileSync(path.join(OUT, file), "utf8"), {filename: file});
 
 const size = dir => fs.readdirSync(dir, {withFileTypes: true}).reduce((sum, entry) => sum + (entry.isDirectory() ? size(path.join(dir, entry.name)) : fs.statSync(path.join(dir, entry.name)).size), 0);
 console.log(`UI built: ${rel(OUT) || OUT} — ${handlers.size} handlers, ${inline.length} inline scripts, runtime ${(runtime.length / 1024).toFixed(0)} KB, total ${(size(OUT) / 1024 / 1024).toFixed(1)} MB, sha256 ${crypto.createHash("sha256").update(runtime).digest("hex").slice(0, 12)}`);

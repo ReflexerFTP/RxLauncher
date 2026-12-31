@@ -1,6 +1,55 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.5.0-window-report-safe-start",
+            version: "5.5.0",
+            date: "2026-12-31T10:00:00+01:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ОБНОВЛЕНИЕ", en: "UPDATE", pl: "AKTUALIZACJA"},
+            title: {
+                ru: "Игра в окне, запуск без модов и связь с разработчиком",
+                en: "Windowed game, launch without mods and a line to the developer",
+                pl: "Gra w oknie, start bez modów i kontakt z twórcą"
+            },
+            summary: {
+                ru: "Minecraft открывается в окне, а не на весь экран. Можно запустить сборку без модов, найти одинаковые клавиши, освободить место на диске и сообщить о проблеме прямо из лаунчера. Сам лаунчер стал быстрее.",
+                en: "Minecraft opens in a window instead of full screen. You can launch an instance without mods, find mods that share keys, free up disk space and report a problem right from the launcher. The launcher itself is faster too.",
+                pl: "Minecraft otwiera się w oknie, a nie na pełnym ekranie. Możesz uruchomić paczkę bez modów, znaleźć mody na tych samych klawiszach, zwolnić miejsce na dysku i zgłosić problem prosto z launchera. Sam launcher też działa szybciej."
+            },
+            changes: {
+                ru: [
+                    "Minecraft открывается в окне на части экрана, даже если в прошлый раз был включён полный экран. Полный экран включается в настройках лаунчера.",
+                    "«Сообщить о проблеме»: напиши пару слов, а версия, данные о компьютере и лог приложатся сами. Перед отправкой их можно посмотреть или отключить. Ответ придёт в лаунчер.",
+                    "Запуск без модов: та же версия в отдельной чистой папке, чтобы понять, виноваты ли моды. Сборка и миры не меняются.",
+                    "Одинаковые клавиши: видно, какие моды делят одну кнопку, и её можно сменить прямо в лаунчере.",
+                    "«Освободить место»: временные файлы, старые логи, лишняя Java и версии, которые не нужны ни одной сборке. Миры, моды и скриншоты не удаляются.",
+                    "Окно лаунчера открывается быстрее, а страницы переключаются с меньшими задержками.",
+                    "Java проверяется заранее, поэтому первый запуск игры после открытия лаунчера начинается быстрее.",
+                    "Меню «Ещё» больше не уходит за край маленького окна."
+                ],
+                en: [
+                    "Minecraft opens in a window on part of the screen, even if you pressed F11 last time. Full screen can be turned on in the launcher settings.",
+                    "Report a problem: write a few words, and the version, computer details and log are attached for you. You can look at them or leave them out before sending. The answer arrives in the launcher.",
+                    "Launch without mods: the same version in a separate clean folder, to see whether mods are to blame. Your instance and worlds stay unchanged.",
+                    "Shared keys: see which mods share one key and change it right in the launcher.",
+                    "Free up space: temporary files, old logs, unused Java and versions that no instance needs. Worlds, mods and screenshots are never deleted.",
+                    "The launcher window opens faster, and switching pages has shorter delays.",
+                    "Java is checked ahead of time, so the first game launch after opening the launcher begins sooner.",
+                    "The More menu no longer runs off the edge of a small window."
+                ],
+                pl: [
+                    "Minecraft otwiera się w oknie na części ekranu, nawet jeśli ostatnio użyto F11. Pełny ekran włączysz w ustawieniach launchera.",
+                    "„Zgłoś problem”: napisz kilka słów, a wersja, dane komputera i log dołączą się same. Przed wysłaniem możesz je obejrzeć lub wyłączyć. Odpowiedź przyjdzie w launcherze.",
+                    "Uruchom bez modów: ta sama wersja w osobnym czystym folderze, żeby sprawdzić, czy winne są mody. Paczka i światy się nie zmieniają.",
+                    "Te same klawisze: widać, które mody dzielą jeden klawisz, i można go zmienić od razu w launcherze.",
+                    "„Zwolnij miejsce”: pliki tymczasowe, stare logi, zbędna Java i wersje, których nie potrzebuje żadna paczka. Światy, mody i zrzuty ekranu nie są usuwane.",
+                    "Okno launchera otwiera się szybciej, a strony przełączają się z mniejszymi opóźnieniami.",
+                    "Java jest sprawdzana wcześniej, więc pierwsze uruchomienie gry po otwarciu launchera zaczyna się szybciej.",
+                    "Menu „Więcej” nie wychodzi już poza krawędź małego okna."
+                ]
+            }
+        },
+        {
             id: "5.4.0-skins-servers-friends",
             version: "5.4.0",
             date: "2026-12-30T22:00:00+03:00",

@@ -478,6 +478,9 @@ class RxInstancesUI {
                 return RxInstancesUI.openDialog(id);
             case "migrate":
                 return RxInstancesUI.openMigrate(id, instance);
+            case "safe":
+                RxVersionsManager.setActiveVersion(`pack-${id}`);
+                return RxSafeStart.launch(`pack-${id}`);
             case "share":
                 return RxTogetherUI.openFor(`pack-${id}`);
             case "shortcut":

@@ -127,6 +127,38 @@ class RxStarter {
         }
     }
 
+    // Долгая часть подготовки — заранее, пока игрок тянется к кнопке «Играть»: сверяем файлы Java (сотни мегабайт),
+    // проверяем сеть и выбираем, откуда качать. Запуск потом берёт готовый ответ
+    static warmedAt = 0;
+    static warmUp = async () => {
+        if (launchInProgress || Date.now() - RxStarter.warmedAt < 60e3) return false;
+        const active = RxVersionsManager.getActiveVersion();
+        if (!active) return false;
+        RxStarter.warmedAt = Date.now();
+        try {
+            let {type, name} = RxVersionsManager.parseVersionID(active);
+            const instance = type === "pack" ? RxInstanceSettings.get(name) : null;
+            if (type === "pack") ({type, number: name} = RxPacks.getModpackManifest(name)?.baseVersion || {});
+            const jobs = [RxNetwork.check(), RxGameFiles.refreshOrder()];
+            const automatic = instance?.javaMode === "path" ? false : instance?.javaMode === "version" || RxConfig.read("autoSelectJava", true) === true;
+            // Не установленную версию не ищем в сети — это сделает сам запуск
+            const manifest = type && !["horizon", "custom"].includes(type) && RxVersionsManager.findLocalGameManifest(name);
+            const java = instance?.javaMode === "version" ? instance.javaVersion : manifest && (manifest.javaVersion?.majorVersion || 8);
+            if (automatic && java) jobs.push(RxJavaManager.check(String(java)));
+            await Promise.all(jobs);
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Starter: warm-up skipped [error=${error?.message || error}]`);
+            return false;
+        }
+    }
+
+    static bindWarmUp = () => {
+        $(document).on("pointerenter focusin", "#playButton", RxStarter.warmUp);
+        // Чаще всего лаунчер открывают, чтобы сразу играть. На слабом ПК диск при старте не занимаем
+        setTimeout(() => { if (!document.hidden && !RxOptimizer.isLowEnd()) RxStarter.warmUp(); }, 4000);
+    }
+
     prepare = async () => {
         this.gameRoot = RxUtils.getGameRoot(this.versionId);
         this.sourceId = this.sourceId || this.versionId;
@@ -184,6 +216,9 @@ class RxStarter {
         RxFlyout.setUIStartMode(true);
         this.displayName = RxVersionsManager.versionToDisplayName(this.sourceId);
         RxFlyout.setText(MESSAGES.starter.configuring, this.displayName);
+        // Ответы понадобятся ниже: спрашиваем сразу, а не по очереди
+        RxNetwork.check();
+        RxGameFiles.refreshOrder();
         await RxFlyout.changeMode("spinner");
 
         // Получаем версию Java
@@ -221,6 +256,11 @@ class RxStarter {
             RxCollector.writeLog(`Starter: Error happend with launch config!`);
             return false;
         }
+        // Запуск без модов: та же версия и загрузчик, но в своей чистой папке
+        if (this.request.safe) {
+            configuration.overrides.gameDirectory = RxSafeStart.prepare(this.versionId, configuration.overrides.gameDirectory || configuration.root || this.gameRoot);
+            this.displayName += ` · ${MESSAGES.safeStart.badge}`;
+        }
         RxStarter.fitMemory(configuration);
         this.config = configuration;
         RxCollector.writeLog(`Starter: Configuration ready`);
@@ -230,7 +270,7 @@ class RxStarter {
         if (RxStarter.cancelRequested) return false;
 
         // Если версия ForgeOptiFine - скачиваем/переносим файл в моды
-        if(this.versionType === "forgeOptiFine"){
+        if(this.versionType === "forgeOptiFine" && !this.request.safe){
             RxCollector.writeLog(`Starter: Preparing OptiFine`);
             const optiFineReady = await RxAssets.setupOptiFine(this.versionNumber, this.gameRoot);
             if (!optiFineReady) {
@@ -318,8 +358,10 @@ class RxStarter {
         }
         RxFlyout.setText(MESSAGES.starter.preparingGame, versionDisplayName);
         // Управление, громкость и другие личные настройки — из общих, чтобы не настраивать каждую сборку заново
+        const safe = this.request?.safe === true;
         try {
-            this.optionsBefore = RxGameOptions.beforeLaunch(gameDirectory, this.versionNumber);
+            if (!safe) this.optionsBefore = RxGameOptions.beforeLaunch(gameDirectory, this.versionNumber);
+            RxGameOptions.applyWindow(gameDirectory, this.config?.window?.fullscreen === true);
         } catch (error) {
             RxCollector.writeLog(`GameOptions: not applied [error=${error?.message || error}]`);
         }
@@ -332,7 +374,8 @@ class RxStarter {
                 RxCollector.writeLog(`LowEnd: options.txt failed [error=${error?.message || error}]`);
             }
         }
-        RxFps.begin(this.config?.rxStatsToken, gameDirectory);
+        // Замер без модов не сравнить с обычной игрой — в историю FPS он не идёт
+        if (!safe) RxFps.begin(this.config?.rxStatsToken, gameDirectory);
         // История команд (command_history.txt) возвращается в папку игры только на время игры
         try {
             await ipcRenderer.invoke("command-history-prepare", {gameDirectory});
@@ -341,7 +384,7 @@ class RxStarter {
         }
 
         // Команда сборки перед запуском: ошибка останавливает запуск
-        if (this.packId) {
+        if (this.packId && !safe) {
             RxFlyout.setText(MESSAGES.instances?.hookRunning || "Выполняется команда сборки…", versionDisplayName);
             if (!(await RxInstanceSettings.runHook(this, "pre")) || RxStarter.cancelRequested) {
                 RxCollector.writeLog("Starter: Launch stopped by pre-launch command");
@@ -356,6 +399,7 @@ class RxStarter {
         }
 
         this.crashSession = RxCrashAnalyzer.beginSession({gameRoot: this.gameRoot, gameDirectory, versionId: this.versionId});
+        Object.assign(this.crashSession, {sourceId: this.sourceId, safe});
         this.logSession = RxGameLogs.begin({
             title: versionDisplayName, version: this.versionNumber, loader: RxStarter.loaderTypeToDisplay(this.versionType),
             nickname: this.launchNickname, gameDirectory
@@ -425,6 +469,7 @@ class RxStarter {
             }
             // Игра загрузилась — панель снова в обычном виде, можно запускать следующий клиент
             if (visible.match(/Sound engine started/gim) !== null || visible.match(/OpenAL initialized/gim) !== null || visible.match(/Created\: 512x512 textures-atlas/gim) !== null) {
+                this.loaded = true;
                 if (!launchInProgress) RxStarter.showIdle();
             }
             if (visible.match(/Stopping!/gim) !== null && RxStarter.running.size <= 1) {
@@ -454,6 +499,11 @@ class RxStarter {
                 RxAssets.removeOptiFine(this.versionNumber, this.gameRoot);
             }
             try {
+                if (!safe && Number(exitCode) === 0) RxKeybinds.afterGame(this.sourceId, gameDirectory);
+            } catch (error) {
+                RxCollector.writeLog(`Keybinds: not checked [error=${error?.message || error}]`);
+            }
+            try {
                 RxGameOptions.afterGame(gameDirectory, this.optionsBefore);
             } catch (error) {
                 RxCollector.writeLog(`GameOptions: not saved [error=${error?.message || error}]`);
@@ -464,12 +514,12 @@ class RxStarter {
                 RxCollector.writeLog(`FPS: not saved [error=${error?.message || error}]`);
             }
             // Команда сборки после выхода — в фоне
-            if (this.packId) {
+            if (this.packId && !safe) {
                 this.exitCode = exitCode;
                 RxInstanceSettings.runHook(this, "post").catch(() => {});
             }
             // Копии миров, в которых играли, — в фоне, игра уже закрыта и файлы не заняты
-            RxWorldBackups.afterGame(gameDirectory, this.crashSession?.startedAt || Date.now()).catch(error => {
+            if (!safe) RxWorldBackups.afterGame(gameDirectory, this.crashSession?.startedAt || Date.now()).catch(error => {
                 RxCollector.writeLog(`WorldBackups: After-game backup failed [error=${error}]`);
             });
 
@@ -491,6 +541,10 @@ class RxStarter {
                 }
                 RxCrashAnalyzer.onGameExit(exitCode, this.crashSession).catch(error => {
                     RxCollector.writeLog(`Crash: Analysis failed [error=${error?.stack || error}]`);
+                });
+            } else if (safe) {
+                RxSafeStart.finished(this.sourceId, {loaded: this.loaded}).catch(error => {
+                    RxCollector.writeLog(`SafeStart: ${error?.stack || error}`);
                 });
             }
             if (IS_APP_IN_DEV) {
@@ -618,7 +672,7 @@ class RxStarter {
                 return RxStarter.recoverFromLaunchFailure("Launch configuration was not created");
             }
 
-            if (parsedVersion.type === "pack") {
+            if (parsedVersion.type === "pack" && !starter.request.safe) {
                 const packReady = await RxPacks.verifyAndInstall(parsedVersion.name);
                 if (packReady === false) {
                     return RxStarter.recoverFromLaunchFailure("Modpack verification failed");

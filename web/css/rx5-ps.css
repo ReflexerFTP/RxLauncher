@@ -239,7 +239,7 @@ html body .rx5-accents { overflow: visible !important; padding: 8px !important; 
 html body .rx5-onb-skipall { top: 16px !important; right: 16px !important; }
 
 /* ---------- выпадающие списки с иконкой: подсветка — вся пилюля, а не только текст ---------- */
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) {
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box {
     height: 44px !important;
     padding: 0 14px !important;
     border-radius: 12px !important;
@@ -252,12 +252,12 @@ html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class
     box-shadow: none !important;
     transition: background .2s !important;
 }
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select):hover, html body label:has(> .rx-select.open) { background: rgba(255, 255, 255, .16) !important; }
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) > .material-symbols-outlined { pointer-events: none; color: var(--fg2) !important; font-size: 20px !important; }
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select,
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select-trigger,
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select-trigger:hover { background: transparent !important; box-shadow: none !important; border: 0 !important; height: 100% !important; padding: 0 !important; }
-html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]):has(> .rx-select) .rx-select-label { font-weight: 600 !important; color: #fff !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box:hover, html body label.rx-select-box.rx-select-active { background: rgba(255, 255, 255, .16) !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box > .material-symbols-outlined { pointer-events: none; color: var(--fg2) !important; font-size: 20px !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box .rx-select,
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box .rx-select-trigger,
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box .rx-select-trigger:hover { background: transparent !important; box-shadow: none !important; border: 0 !important; height: 100% !important; padding: 0 !important; }
+html body label:is([class*="sort"], [class*="source"], [class*="filter"], [class*="location"]).rx-select-box .rx-select-label { font-weight: 600 !important; color: #fff !important; }
 
 /* ---------- центр управления: анимации помещаются ---------- */
 html body .rx5-cc .rx5-minis button { flex: 1; min-width: 0; padding: 8px 4px !important; font-size: 12.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -453,9 +453,9 @@ html body #modal-versions .rx5-vbtns { display: grid !important; grid-template-c
 html body #modal-versions .rx5-vbtns .rx5-pill.sm { min-width: 0 !important; width: 112px; }
 
 /* ---------- Создание / настройка сборки: большое окно на весь экран ---------- */
-html body:has(#modal-instances [data-instance-dialog]:not([hidden])) .rx5-top > :not(.windowButtons) { visibility: hidden; }
-html body:has(#modal-instances [data-instance-dialog]:not([hidden])) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
-html body:has(#modal-instances [data-instance-dialog]:not([hidden])) .rx5-top .windowButtons { pointer-events: auto; }
+html body.rx-editor.rx-editor:not(#_) .rx5-top > :not(.windowButtons) { visibility: hidden; }
+html body.rx-editor.rx-editor:not(#_) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
+html body.rx-editor.rx-editor:not(#_) .rx5-top .windowButtons { pointer-events: auto; }
 html body #modal-instances .inst-dialog-backdrop {
     position: absolute !important;
     inset: calc(var(--top) * -1) 0 0 0 !important;
@@ -586,7 +586,7 @@ html body #modal-versions .versions-list .item .vp-ico .icon { width: 46px !impo
 html body #modal-versions .vp-ico .vp-loader { position: absolute; right: -5px; bottom: -3px; width: 19px !important; height: 19px !important; padding: 2px; border-radius: 6px; background: #17171b; object-fit: contain; }
 .rx5-tile .rx5-tload { position: absolute; right: 8%; bottom: 8%; width: 25%; height: 25%; padding: 3px; border-radius: 8px; background: rgba(14, 14, 18, .82); object-fit: contain; pointer-events: none; }
 /* Окно создания выходит за рамку раздела (вверх, на место шапки) */
-html body #modal-instances:has([data-instance-dialog]:not([hidden])) { overflow: visible !important; }
+html body.rx-editor.rx-editor #modal-instances { overflow: visible !important; }
 
 /* ---------- Консоль как в прототипе ---------- */
 /* Шапка: «Консоль» слева, источник лога — переключатель справа; живой индикатор — маленькой меткой у заголовка */
@@ -672,8 +672,8 @@ html body #modal-friends .fx-actions button .material-symbols-outlined { font-si
 html body #modal-friends .fx-actions button:hover { background: rgba(255, 255, 255, .1) !important; }
 html body #modal-friends .fx-actions button:hover .material-symbols-outlined { color: #fff !important; }
 /* Кнопки с подписью («Сборка», «Присоединиться») — пилюли; «Присоединиться» — белая, как на консоли */
-html body #modal-friends .fx-actions button:has(> span:not(.material-symbols-outlined)) { display: inline-flex !important; gap: 8px; padding: 0 16px !important; background: rgba(255, 255, 255, .08) !important; font-size: 13.5px !important; font-weight: 600 !important; }
-html body #modal-friends .fx-actions button:has(> span:not(.material-symbols-outlined)), html body #modal-friends .fx-actions button:has(> span:not(.material-symbols-outlined)) * { color: #fff !important; }
+html body #modal-friends .fx-actions button.with-label { display: inline-flex !important; gap: 8px; padding: 0 16px !important; background: rgba(255, 255, 255, .08) !important; font-size: 13.5px !important; font-weight: 600 !important; }
+html body #modal-friends .fx-actions button.with-label, html body #modal-friends .fx-actions button.with-label * { color: #fff !important; }
 html body #modal-friends .fx-actions button[data-friend-action="join"], html body #modal-friends .fx-actions button[data-friend-action="accept"] { background: var(--acc) !important; }
 html body #modal-friends .fx-actions button[data-friend-action="join"] *, html body #modal-friends .fx-actions button[data-friend-action="accept"] * { color: var(--acc-ink) !important; }
 
@@ -967,9 +967,9 @@ html body .rx5-ob[data-ob="2"], html body .rx5-ob[data-ob="2"] .rx5-obx { overfl
 .rx5-langs img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 
 /* ---------- «Кто играет?»: профили игроков на весь экран, крупные лица сеткой ---------- */
-html body:has(#modal-accounts.p5-who:not([style*="display: none"])) .rx5-top > :not(.windowButtons) { visibility: hidden; }
-html body:has(#modal-accounts.p5-who:not([style*="display: none"])) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
-html body:has(#modal-accounts.p5-who:not([style*="display: none"])) .rx5-top .windowButtons { pointer-events: auto; }
+html body.rx-who.rx-who:not(#_) .rx5-top > :not(.windowButtons) { visibility: hidden; }
+html body.rx-who.rx-who:not(#_) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
+html body.rx-who.rx-who:not(#_) .rx5-top .windowButtons { pointer-events: auto; }
 html body #modal-accounts.p5-who.modal {
     position: fixed !important;
     inset: 0 !important;
@@ -1507,3 +1507,52 @@ html body #modal-instances .packs-folders button.drop { background: rgba(91, 224
 #modal-instances .packs-none b { font-size: 16px; }
 #modal-instances .packs-none small { color: var(--fg2); font-size: 13px; }
 @media (max-width: 1100px) { #modal-instances .packs-toolbar { flex-wrap: wrap; } html body #modal-instances .packs-toolbar .worlds-search { flex: 1 1 100%; } #modal-instances .packs-folders { flex: 1 1 100%; } }
+
+/* Клавиши, очистка места и сообщение о проблеме — содержимое больших окон (RxKeybinds.js, RxCleanup.js, RxReport.js) */
+.rx-dialog-content { min-height: 0; }
+.rx-keys, .rx-clean { display: flex; flex-direction: column; gap: 8px; max-height: min(52vh, 520px); overflow-y: auto; padding-right: 4px; }
+.rx-keys-wait { padding: 34px 0; color: var(--fg2); text-align: center; }
+.rx-keys-ok { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 30px 20px; text-align: center; }
+.rx-keys-ok .material-symbols-outlined { font-size: 38px; color: var(--ok); }
+.rx-keys-ok small { color: var(--fg2); font-size: 13px; }
+.rx-keys-group { flex: none; display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .05); }
+.rx-keys-group kbd { flex: none; min-width: 64px; margin-top: 3px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3); color: #fff; font: 700 14px/1.2 inherit; font-family: inherit; text-align: center; }
+.rx-keys-list { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rx-keys-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.rx-keys-row > div { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.rx-keys-row b { font-size: 14px; overflow-wrap: anywhere; }
+.rx-keys-row small { color: var(--fg2); font-size: 12px; }
+html body .rx-dialog .rx-keys-row button, html body .rx-dialog [data-report-show] { flex: none; height: 34px !important; padding: 0 14px !important; border: 0 !important; border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; color: #fff !important; font-size: 13px !important; font-weight: 600; }
+html body .rx-dialog .rx-keys-row button:hover, html body .rx-dialog [data-report-show]:hover { background: rgba(255, 255, 255, .16) !important; }
+html body .rx-dialog .rx-keys-row button.waiting { background: var(--acc) !important; color: var(--acc-ink) !important; }
+.rx-clean .rx-dialog-check, .rx-report .rx-dialog-check { flex: none; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 0; }
+.rx-clean em { flex: none; margin-left: auto; padding: 0 4px; font-style: normal; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.rx-clean h3 { flex: none; margin: 10px 2px 2px; color: var(--fg2); font-size: 13px; font-weight: 600; }
+.rx-clean-pack { flex: none; display: flex; flex-direction: column; gap: 5px; padding: 4px 2px; }
+.rx-clean-pack > div { display: flex; align-items: baseline; gap: 10px; }
+.rx-clean-pack b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-clean-pack i { height: 5px; border-radius: 9px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.rx-clean-pack s { display: block; height: 100%; border-radius: 9px; background: var(--acc); }
+.rx-clean-pack small { color: var(--fg2); font-size: 12px; }
+.rx-report { display: flex; flex-direction: column; gap: 10px; max-height: min(58vh, 560px); overflow-y: auto; }
+html body .rx-report textarea, html body .rx-report input[type=text] { width: 100%; box-sizing: border-box; padding: 13px 15px !important; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; color: #fff !important; font: 500 14px/1.45 inherit; font-family: inherit; outline: none; }
+html body .rx-report textarea { min-height: 116px; resize: none; }
+html body .rx-report input[type=text] { height: 44px !important; margin: 0; }
+html body .rx-report textarea:focus, html body .rx-report input[type=text]:focus { box-shadow: inset 0 0 0 2px var(--acc) !important; }
+.rx-report pre { flex: none; max-height: 260px; margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(0, 0, 0, .35); color: var(--fg2); font: 11.5px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; user-select: text; }
+.rx-report pre[hidden] { display: none; }
+.rx-report-text, .rx-report-reply { flex: none; margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.rx-report-reply { background: rgba(91, 224, 138, .14); }
+
+/* Админка: сообщения о проблемах */
+html body #modal-mods .mods-toolbar > button.mods-icon { width: 40px !important; min-width: 0 !important; padding: 0 !important; justify-content: center; }
+.rxad-reports { overflow-y: auto; }
+html body #modal-rxAdmin .rxad-report { flex: none; display: flex; align-items: flex-start; gap: 12px; width: 100%; height: auto !important; padding: 12px 14px !important; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .05) !important; text-align: left; box-shadow: none !important; }
+html body #modal-rxAdmin .rxad-report:hover { background: rgba(255, 255, 255, .1) !important; }
+.rxad-report .rxad-dot { margin-top: 6px; }
+.rxad-report div { flex: 1 1 auto; min-width: 0; }
+html body #modal-rxAdmin .rxad-report b { display: block; color: var(--fg) !important; font-size: 14px; line-height: 1.4; }
+.rxad-report p { margin: 3px 0 0; color: var(--fg2); font-size: 13px; font-weight: 500; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.rxad-report small { flex: none; color: var(--fg2); font-size: 12px; font-weight: 500; line-height: 1.5; text-align: right; }
+.rxad-tabs em { min-width: 18px; padding: 1px 5px; border-radius: 9px; background: var(--acc); color: var(--acc-ink); font-size: 11px; font-style: normal; font-weight: 700; text-align: center; }
+.rxad-tabs em[hidden] { display: none; }

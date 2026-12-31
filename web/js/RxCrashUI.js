@@ -20,6 +20,8 @@ class RxCrashUI {
         const time = new Intl.DateTimeFormat(RxPatchNotes.locale(), {hour: "2-digit", minute: "2-digit", day: "numeric", month: "short"}).format(new Date(report.time));
         $modal.find("[data-crash-meta]").text(`${RxCrashUI.message("exitCode", "Код выхода")} ${report.exitCode}${report.exitHex ? ` (${report.exitHex})` : ""} · ${time}`);
         const exception = report.description || report.exceptionLine;
+        // Без модов уже пробовали — предлагать это ещё раз и искать виновный мод бессмысленно
+        $modal.find('[data-crash-action="safe"], [data-crash-action="bisect"]').prop("hidden", report.safe === true || !RxSafeStart.modCount(report.sourceId || RxVersionsManager.getActiveVersion()));
         $modal.find("[data-crash-exception]").prop("hidden", !exception).text(exception || "");
         $modal.find('[data-crash-action="report"]').prop("disabled", !(report.crashReportPath || report.hsErrPath));
 
@@ -222,6 +224,11 @@ class RxCrashUI {
             const action = $(this).data("crash-action");
             const report = RxCrashUI.report;
             if (action === "close") return RxCrashUI.hide();
+            if (action === "safe") {
+                await RxCrashUI.hide();
+                return RxSafeStart.launch(report?.sourceId || undefined);
+            }
+            if (action === "send") return RxReport.open({crash: report});
             if (action === "bisect" && typeof RxModBisect !== "undefined") {
                 await RxCrashUI.hide();
                 await RxModals.switchModal("mods");

@@ -50,9 +50,7 @@ class RxModsManager {
     // иначе на каждый мод уходило по четыре (stat, open, read, close), и окно замирало на больших сборках
     static listJars = (root) => {
         if (typeof fs.rxListSync === "function") {
-            return fs.rxListSync(root, {head: 4})
-                .filter(entry => entry.kind === "file" && RxModsManager.isJarFileName(entry.name))
-                .map(entry => ({name: entry.name, bytes: entry.size, modified: entry.mtimeMs, valid: RxModsManager.isJarSignature(entry.head)}));
+            return RxModsManager.fromListing(fs.rxListSync(root, {head: 4}));
         }
         return fs.readdirSync(root, {withFileTypes: true})
             .filter(entry => entry.isFile() && RxModsManager.isJarFileName(entry.name))
@@ -78,12 +76,16 @@ class RxModsManager {
         .replace(/\b\w/g, character => character.toUpperCase())
         .trim() || fileName;
 
-    static scan = () => {
+    static fromListing = entries => entries
+        .filter(entry => entry.kind === "file" && RxModsManager.isJarFileName(entry.name))
+        .map(entry => ({name: entry.name, bytes: entry.size, modified: entry.mtimeMs, valid: RxModsManager.isJarSignature(entry.head)}));
+
+    static scan = (listed = null) => {
         const context = RxModsManager.getContext();
         if (!context) return [];
-        RxModsManager.ensureDirectory(context.modsPath);
+        if (!listed) RxModsManager.ensureDirectory(context.modsPath);
         const resolvedRoot = path.resolve(context.modsPath);
-        return RxModsManager.listJars(resolvedRoot)
+        return (listed ? RxModsManager.fromListing(listed) : RxModsManager.listJars(resolvedRoot))
             .map(entry => {
                 const fullPath = path.resolve(resolvedRoot, entry.name);
                 if (path.dirname(fullPath) !== resolvedRoot) return false;
@@ -130,7 +132,20 @@ class RxModsManager {
         return [...files].sort(comparators[mode] || comparators.enabled);
     };
 
-    static refresh = () => {
+    // Открытие страницы: папку читаем в фоне, чтобы анимация не замирала (58 модов — до 160 мс, когда их проверяет антивирус)
+    static opening = 0;
+    static open = async () => {
+        const context = RxModsManager.getContext();
+        if (!context || typeof fsPromises.rxList !== "function") return RxModsManager.refresh();
+        const ticket = ++RxModsManager.opening;
+        const listed = await fsPromises.rxList(context.modsPath, {head: 4}).catch(() => null);
+        // Пока читали, список уже обновили или выбрали другую версию
+        if (ticket !== RxModsManager.opening) return false;
+        return RxModsManager.refresh(RxModsManager.getContext()?.modsPath === context.modsPath ? listed : null);
+    };
+
+    static refresh = (listed = null) => {
+        RxModsManager.opening++;
         RxModsManager.rows.clear();
         const context = RxModsManager.getContext();
         // Замки обновлений этой папки — один раз на обновление списка
@@ -146,7 +161,7 @@ class RxModsManager {
             return false;
         }
 
-        RxModsManager.files = RxModsManager.scan();
+        RxModsManager.files = RxModsManager.scan(listed);
         $modal.find("[data-mods-version]").text(context.displayName);
         $modal.find("[data-mods-path]").text(context.modsPath).attr("title", context.modsPath);
         $modal.find("[data-mods-count]").text(RxModsManager.files.length);
@@ -724,7 +739,7 @@ class RxModsManager {
 
     static bind = () => {
         $(document).on("showModalEvent", event => {
-            if (event.originalEvent.detail.modal === "mods") RxModsManager.refresh();
+            if (event.originalEvent.detail.modal === "mods") RxModsManager.open();
         });
         $("#modal-mods").on("input", "[data-mods-search]", RxModsManager.render);
         $("#modal-mods").on("change", "[data-mods-sort]", function () {
@@ -735,6 +750,8 @@ class RxModsManager {
             const action = $(this).data("mods-action");
             if (action === "add") RxModsManager.add();
             if (action === "bisect" && typeof RxModBisect !== "undefined") RxModBisect.start();
+            if (action === "safe-start") RxSafeStart.launch();
+            if (action === "keys") RxKeybinds.open();
             if (action === "backup") RxModsManager.backup();
             if (action === "rollback") RxModsManager.rollback();
             if (action === "folder") RxModsManager.openFolder();

@@ -69,7 +69,16 @@ class RxGameFiles {
     };
 
     // Спросить ядро, какие источники работают (кэш в ядре — 20 минут; force — проверить заново)
-    static refreshOrder = async (force = false) => {
+    static refreshing = null;
+    static refreshOrder = (force = false) => {
+        if (force || !RxGameFiles.refreshing) {
+            const work = RxGameFiles.askOrder(force).finally(() => { if (RxGameFiles.refreshing === work) RxGameFiles.refreshing = null; });
+            RxGameFiles.refreshing = work;
+        }
+        return RxGameFiles.refreshing;
+    };
+
+    static askOrder = async (force) => {
         try {
             const status = await RxHttp.bridge().value("http.mirrors", {source: RxGameFiles.source(), force});
             if (Array.isArray(status?.order) && status.order.length) RxGameFiles.order = status.order.filter(id => RxGameFiles.MIRROR_IDS.includes(id));

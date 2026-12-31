@@ -117,6 +117,10 @@
     <script type="application/x-rx-script" src="./js/RxSkins.js"></script>
     <script type="application/x-rx-script" src="./js/RxServerStatus.js"></script>
     <script type="application/x-rx-script" src="./js/RxFps.js"></script>
+    <script type="application/x-rx-script" src="./js/RxSafeStart.js"></script>
+    <script type="application/x-rx-script" src="./js/RxKeybinds.js"></script>
+    <script type="application/x-rx-script" src="./js/RxCleanup.js"></script>
+    <script type="application/x-rx-script" src="./js/RxReport.js"></script>
     <script type="application/x-rx-script" src="./js/RxNotify.js"></script>
     <script type="application/x-rx-script" src="./js/RxFavorites.js"></script>
     <script type="application/x-rx-script" src="./js/RxTextTranslate.js"></script>
@@ -304,6 +308,7 @@
 
         // Загружаем список версий (кэш + установленные показываются сразу, онлайн-список подтягивается в фоне)
         RxVersionsUI.loadVersions();
+        RxStarter.bindWarmUp();
 
         // Отправляем ipc о готовности лаунчера
         ipcRenderer.send("launcher-ready", RxDiscordRpc.getSettings());

@@ -24,7 +24,7 @@
 }
 
 /* Поповер не затемняет весь лаунчер, как обычные окна */
-body:has(#modal-accounts:not([style*="display: none"])) > .modal-overlay {
+body.rx-accounts:not(#_) > .modal-overlay {
     backdrop-filter: none !important;
     background: transparent !important;
 }

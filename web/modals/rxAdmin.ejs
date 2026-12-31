@@ -17,6 +17,7 @@
     <div class="rxad-tabs">
         <button type="button" class="active" data-admin-tab="players"><span class="material-symbols-outlined">group</span><span>{{friends.admin.tabPlayers}}</span></button>
         <button type="button" data-admin-tab="stats"><span class="material-symbols-outlined">monitoring</span><span>{{friends.admin.tabStats}}</span></button>
+        <button type="button" data-admin-tab="reports"><span class="material-symbols-outlined">support_agent</span><span>{{friends.admin.tabReports}}</span><em data-admin-reports-count hidden></em></button>
     </div>
 
     <!-- Игроки -->
@@ -35,6 +36,9 @@
 
     <!-- Всё об игроке -->
     <div class="rxad-pane rxad-player" data-admin-pane="player" hidden></div>
+
+    <!-- Сообщения о проблемах -->
+    <div class="rxad-pane rxad-reports" data-admin-pane="reports" hidden></div>
 
     <!-- Статистика -->
     <div class="rxad-pane rxad-statpane" data-admin-pane="stats" hidden></div>

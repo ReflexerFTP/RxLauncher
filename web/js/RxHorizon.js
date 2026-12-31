@@ -110,7 +110,7 @@ class RxHorizon {
             accountType: RxAccountsManager.getAccount(activeAccount)?.type || "local",
             gameDirectory: path.join(RxHorizon.dir(), "game"),
             overrides: {gameDirectory: path.join(RxHorizon.dir(), "game")},
-            window: {fullscreen: RxConfig.read("gameInFullscreen") === true},
+            window: RxLaunchConfigurator.gameWindow(RxConfig.read("gameStartParams", "")),
             server: starter.request?.server || "",
             launcherDiscord: RxConfig.read("discordRpcEnabled", true) === true
         };

@@ -16,6 +16,18 @@
         return value;
     };
 
+    // Окно игры: часть экрана (три четверти, 16:9) или весь экран. Без размера Minecraft открывает крошечное окно 854×480
+    static gameWindow = (gameArgs = "", screen = window.screen, ratio = window.devicePixelRatio || 1) => {
+        if (RxConfig.read("gameInFullscreen") === true) return {fullscreen: true};
+        // Размер, который игрок написал в параметрах запуска сам, не перебиваем
+        if (/(?:^|\s)--(?:width|height|fullscreen)\b/.test(gameArgs)) return {fullscreen: false};
+        const available = {width: Number(screen?.availWidth) * ratio, height: Number(screen?.availHeight) * ratio};
+        if (!(available.width >= 640 && available.height >= 480)) return {fullscreen: false};
+        const width = Math.max(854, Math.min(available.width * 0.75, available.height * 0.75 * 16 / 9));
+        const even = (value) => Math.round(value / 2) * 2;
+        return {fullscreen: false, width: even(width), height: even(width * 9 / 16)};
+    };
+
     static splitServerHostPort = (server) => {
         const value = String(server || "").trim();
         if (!value) return {host: "", port: ""};
@@ -206,8 +218,7 @@
             configResult.customLaunchArgs = configResult.customLaunchArgs.concat(gameArgs.split(/\s+/).filter(Boolean));
         }
 
-        configResult.window = {};
-        configResult.window.fullscreen = RxConfig.read("gameInFullscreen");
+        configResult.window = RxLaunchConfigurator.gameWindow(gameArgs);
 
         const separatedPath = path.join(GAME_DATA, "home", "");
         if (!fs.existsSync(separatedPath)) {

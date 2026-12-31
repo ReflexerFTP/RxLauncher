@@ -1,6 +1,30 @@
 class RxModals {
     static transition = Promise.resolve();
     static closing = new Map(); // окно → закрытие, которое ещё доигрывает анимацию
+    // Что сейчас открыто — классами на <body>. Раньше это узнавали правила body:has(…), и из-за них
+    // любое изменение текста на странице заставляло браузер пересчитать стили всего окна (11 мс вместо 0,2)
+    static watchState = () => {
+        const overlays = [...document.querySelectorAll(".modal.overlay")];
+        const accounts = document.getElementById("modal-accounts");
+        const editor = document.querySelector("#modal-instances [data-instance-dialog]");
+        const shown = element => Boolean(element) && element.style.display !== "none";
+        const update = () => {
+            const state = {
+                "rx-overlay": overlays.some(shown),
+                "rx-accounts": shown(accounts),
+                "rx-who": shown(accounts) && accounts.classList.contains("p5-who"),
+                "rx-editor": Boolean(editor) && !editor.hidden
+            };
+            for (const [name, on] of Object.entries(state)) {
+                if (document.body.classList.contains(name) !== on) document.body.classList.toggle(name, on);
+            }
+        };
+        const observer = new MutationObserver(update);
+        overlays.forEach(element => observer.observe(element, {attributes: true, attributeFilter: ["style", "class"]}));
+        if (editor) observer.observe(editor, {attributes: true, attributeFilter: ["hidden"]});
+        update();
+    };
+
     // Показать модальное окно
     static showModal = async (modalName) => {
         RxCollector.writeLog(`Modal: Show "${modalName}"`);
@@ -124,3 +148,5 @@ class RxModals {
         }
     }
 }
+
+$(RxModals.watchState);

@@ -68,7 +68,8 @@ const load = (name, globals = {}) => {
         RxConfig: {read: (k, d) => (k in cfgStore ? cfgStore[k] : d)},
         RxVersionsManager: {parseVersionID: (id) => ({type: id.split("-")[0], name: id.split("-").slice(1).join("-")})},
         RxInstancesUI: {activeManifest: () => null},
-        RxGameFiles: {CONCURRENCY: 16}
+        RxGameFiles: {CONCURRENCY: 16},
+        window: {screen: {availWidth: 1920, availHeight: 1040}, devicePixelRatio: 1}
     });
 
     assert.equal(cfg.isQuickPlayVersion("1.21.4"), true);

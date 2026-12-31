@@ -17,7 +17,7 @@ Rx5Pages.Settings = class {
         {key: "look", icon: "palette", from: "personalization"},
         // Музыка: только пока включён текст песни на главной (строки помечены data-p5-cat="music")
         {key: "music", icon: "music_note", pick: "music", when: () => RxConfig.read("homeLyrics", true) !== false},
-        {key: "downloads", icon: "download", rows: ["#downloadSourceSelect", "autoDownloadUpdates", "#gameDirectoryInput", "networkCompatibilityMode"]},
+        {key: "downloads", icon: "download", rows: ["#downloadSourceSelect", "autoDownloadUpdates", "#gameDirectoryInput", "#cleanupBtn", "networkCompatibilityMode"]},
         {key: "security", icon: "shield", rows: ["scanModsForStealers", "antiTheftCommandHistory", "stripCommandPasswords", "serverPrivacyMode", "lessDataCollection", "sendTechnicalStats"]},
         {key: "import", icon: "move_to_inbox", from: "import"},
         {key: "about", icon: "info", from: "about"}
@@ -130,12 +130,12 @@ Rx5Pages.Settings = class {
 // ---------- Сборки: крупная обложка, «Играть» и одно меню «⋯» вместо россыпи значков ----------
 Rx5Pages.Packs = class {
     static menuId = "";
-    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["migrate", "upgrade"], ["share", "ios_share"], ["group", "create_new_folder"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
+    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["safe", "extension_off"], ["migrate", "upgrade"], ["share", "ios_share"], ["group", "create_new_folder"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
 
     static mount = () => {
         RxInstancesUI.render = Rx5Pages.Packs.render;
         RxWorldsUI.render = Rx5Pages.Worlds.render;
-        const titles = {mods: MESSAGES.instances.openMods, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings,
+        const titles = {mods: MESSAGES.instances.openMods, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings, safe: MESSAGES.safeStart.short,
             migrate: MESSAGES.instances.migrate || "Обновить версию MC", share: MESSAGES.instances.share, group: MESSAGES.packFolders.menu, shortcut: MESSAGES.instances.shortcut || "Ярлык на рабочий стол", duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
         $("body").append(`<div class="rx5-pop menu" id="rx5-pop-inst">${Rx5Pages.Packs.MENU.map(([action, icon]) =>
             `${action === "delete" ? `<div class="rx5-pp-sep"></div>` : ""}<button type="button" class="rx5-pp-row${action === "delete" ? " danger" : ""}" data-p5-inst="${action}">

@@ -78,6 +78,18 @@ class RxGameOptions {
         return RxGameOptions.optionsOf(directory)?.options || {};
     };
 
+    // Окно или весь экран — как выбрано в лаунчере, даже если в прошлый раз в игре нажали F11
+    static applyWindow = (directory, fullscreen) => {
+        const file = path.join(directory, "options.txt");
+        if (!fs.existsSync(file)) return false;
+        const text = fs.readFileSync(file, "utf8");
+        const next = RxGameOptions.core().setFullscreen(text, fullscreen);
+        if (next === text) return false;
+        RxGameOptions.writeText(file, next);
+        RxCollector.writeLog(`GameOptions: fullscreen set to ${fullscreen}`);
+        return true;
+    };
+
     // После игры: запоминаем только то, что поменяли в этот раз
     static afterGame = (directory, before) => {
         if (!before || !RxGameOptions.isEnabled()) return false;

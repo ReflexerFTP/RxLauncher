@@ -50,6 +50,8 @@ class RxSelect {
         }
         if (select.classList.contains("flex-grow")) wrapper.style.flexGrow = "1";
 
+        // Подпись вокруг списка — одна кнопка-пилюля с ним (стили в rx5-ps.css)
+        if (select.parentNode.tagName === "LABEL") select.parentNode.classList.add("rx-select-box");
         select.parentNode.insertBefore(wrapper, select);
         wrapper.appendChild(select);
         select.classList.add("rx-select-native");
@@ -115,6 +117,7 @@ class RxSelect {
 
         document.body.appendChild(menu);
         wrapper.classList.add("open");
+        wrapper.closest(".rx-select-box")?.classList.add("rx-select-active");
         RxSelect.current = {select, menu, focused: select.selectedIndex};
         RxSelect.position();
         RxSelect.reveal(menu, menu.querySelector(".selected"));
@@ -191,6 +194,7 @@ class RxSelect {
         if (!state) return;
         state.menu.remove();
         state.select.rxSelect.wrapper.classList.remove("open");
+        state.select.rxSelect.wrapper.closest(".rx-select-box")?.classList.remove("rx-select-active");
         RxSelect.current = null;
         document.removeEventListener("mousedown", RxSelect.onOutside, true);
         window.removeEventListener("keydown", RxSelect.onKey, true);

@@ -134,6 +134,7 @@ class RxAdminUI {
         $modal.find("[data-admin-pane]").each(function () { this.hidden = this.dataset.adminPane !== pane; });
         $modal.find("[data-admin-tab]").each(function () { $(this).toggleClass("active", this.dataset.adminTab === (pane === "player" ? "players" : pane)); });
         if (pane === "stats") RxAdminUI.loadStats();
+        if (pane === "reports") RxAdminUI.loadReports();
     };
 
     static hoursText = (seconds) => {
@@ -291,6 +292,69 @@ class RxAdminUI {
         }
     };
 
+    // ---------- сообщения о проблемах ----------
+    static reports = [];
+
+    static setReportsCount = (count) => RxAdminUI.$modal().find("[data-admin-reports-count]").prop("hidden", !count).text(count || "");
+
+    static loadReports = async () => {
+        const $pane = RxAdminUI.$modal().find('[data-admin-pane="reports"]');
+        const esc = RxAdminUI.escape;
+        try {
+            const data = await RxAccount.call("admin/reports");
+            RxAdminUI.reports = data.reports;
+            RxAdminUI.setReportsCount(data.fresh);
+            $pane.html(data.reports.length ? data.reports.map(item => `<button type="button" class="rxad-report${item.state === "new" ? " new" : ""}" data-admin-report="${esc(item.id)}">
+                <span class="rxad-dot${item.state === "new" ? " on" : ""}"></span>
+                <div><b>${esc(item.nick || RxAdminUI.t("reportGuest"))}</b><p>${esc(item.text)}</p></div>
+                <small>${esc(item.version)}<br/>${esc(RxAdminUI.dateTime(item.at))}${item.reply ? `<br/>${esc(RxAdminUI.t("reportAnswered"))}` : ""}</small>
+            </button>`).join("") : `<p class="rxad-empty">${esc(RxAdminUI.t("reportsEmpty"))}</p>`);
+        } catch (error) {
+            $pane.html(`<p class="rxad-empty">${esc(error?.code === "noRoute" ? RxAdminUI.t("reportsOldServer") : RxAccount.errorText(error))}</p>`);
+        }
+    };
+
+    static openReport = async (id) => {
+        try {
+            const {report} = await RxAccount.call("admin/reports/get", {id});
+            const $content = $("<div>").addClass("rx-report");
+            $content.append($("<p>").addClass("rx-report-text").text(report.text));
+            if (report.reply) $content.append($("<p>").addClass("rx-report-reply").text(report.reply));
+            if (report.data) $content.append($("<pre>").text(report.data));
+            const meta = [report.version, report.os, report.contact ? `${RxAdminUI.t("reportContact")}: ${report.contact}` : ""].filter(Boolean).join(" · ");
+            const result = await RxDialog.open({icon: "support_agent", wide: true, title: report.nick || RxAdminUI.t("reportGuest"), text: meta, content: $content, buttons: [
+                {id: "delete", text: RxAdminUI.t("reportDelete"), icon: "delete"},
+                ...(report.data ? [{id: "copy", text: RxAdminUI.t("reportCopy"), icon: "content_copy"}] : []),
+                {id: "reply", text: RxAdminUI.t("reportReply"), icon: "reply", primary: true}
+            ]});
+            if (result.button === "copy") {
+                require("electron").clipboard.writeText(`${report.text}\n\n${report.data}`);
+                RxToasts.create(RxAdminUI.t("reportCopied"), "content_copy", "", "success");
+            } else if (result.button === "reply") {
+                const text = await RxDialog.prompt({icon: "reply", title: RxAdminUI.t("reportReply"), text: report.text.slice(0, 300), value: report.reply || "", multiline: true, confirmText: RxAdminUI.t("reportSend")});
+                if (text) {
+                    await RxAccount.call("admin/reports/reply", {id, text});
+                    RxToasts.create(RxAdminUI.t("reportReplied"), "check_circle", RxAdminUI.t("reportRepliedText"), "success");
+                }
+            } else if (result.button === "delete" && await RxDialog.confirm({icon: "delete", title: RxAdminUI.t("reportDelete"), text: report.text.slice(0, 200), confirmText: RxAdminUI.t("delete"), danger: true})) {
+                await RxAccount.call("admin/reports/delete", {id});
+            }
+        } catch (error) {
+            RxToasts.create(RxAccount.errorText(error), "error", "", "error");
+        }
+        RxAdminUI.loadReports();
+    };
+
+    // Команда узнаёт о новых сообщениях при запуске лаунчера, а не когда случайно заглянет в админку
+    static announceReports = async () => {
+        if (!RxFriendsUI.isStaff(RxAccount.user?.group)) return;
+        const data = await RxAccount.call("admin/reports", {count: true}).catch(() => null);
+        if (!data?.fresh) return;
+        RxAdminUI.setReportsCount(data.fresh);
+        RxToasts.create(RxAdminUI.t("reportsNew").replace("{0}", data.fresh), "support_agent", "", {duration: 12000,
+            action: {label: RxAdminUI.t("reportsOpen"), onClick: async () => { await RxAdminUI.open(); RxAdminUI.showPane("reports"); }}});
+    };
+
     static open = async () => {
         if (!RxFriendsUI.isStaff(RxAccount.user?.group)) return;
         const $modal = RxAdminUI.$modal();
@@ -314,6 +378,8 @@ class RxAdminUI {
         $modal.on("click", "[data-admin-more]", () => RxAdminUI.load(false));
         $modal.on("change", "[data-admin-set-group]", function () { RxAdminUI.setGroup($(this), $(this).closest("[data-admin-id]").attr("data-admin-id")); });
         $modal.on("click", "[data-admin-tab]", function () { RxAdminUI.showPane(this.dataset.adminTab); });
+        $modal.on("click", "[data-admin-report]", function () { RxAdminUI.openReport(this.dataset.adminReport); });
+        setTimeout(RxAdminUI.announceReports, 20000);
         $modal.on("click", "[data-admin-back]", () => RxAdminUI.showPane("players"));
         $modal.on("click", "[data-admin-site]", () => openExternal(`${SITE_URL}/account/`));
         $modal.on("click", "[data-admin-action]", function () { RxAdminUI.action($(this).closest("[data-admin-id]").attr("data-admin-id"), $(this).attr("data-admin-action")); });

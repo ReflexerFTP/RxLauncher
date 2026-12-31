@@ -80,7 +80,7 @@ class RxFriendsUI {
 
     // Кнопка с подписью (главные действия) или только значок (второстепенные)
     static button = (action, icon, title, {primary = false, label = ""} = {}) =>
-        `<button class="${primary ? "" : "transparent"}${label ? "" : " icon"}" data-friend-action="${action}" title="${RxFriendsUI.escape(title)}"><span class="material-symbols-outlined">${icon}</span>${label ? `<span>${RxFriendsUI.escape(label)}</span>` : ""}</button>`;
+        `<button class="${primary ? "" : "transparent"}${label ? " with-label" : " icon"}" data-friend-action="${action}" title="${RxFriendsUI.escape(title)}"><span class="material-symbols-outlined">${icon}</span>${label ? `<span>${RxFriendsUI.escape(label)}</span>` : ""}</button>`;
 
     static row = (person, kind) => {
         const esc = RxFriendsUI.escape;
@@ -125,7 +125,7 @@ class RxFriendsUI {
                 <div class="fr-status"><span class="material-symbols-outlined">${item.kind === "pack" ? "inventory_2" : "extension"}</span> ${esc(what)} · ${esc(RxFriendsUI.ago(item.at))}</div>
             </div>
             <div class="fx-actions">
-                <button data-share-action="open" title="${esc(RxFriendsUI.t(item.kind === "pack" ? "shareOpen" : "shareInstall"))}"><span class="material-symbols-outlined">${item.kind === "pack" ? "visibility" : "download"}</span><span>${esc(RxFriendsUI.t(item.kind === "pack" ? "shareOpen" : "shareInstall"))}</span></button>
+                <button class="with-label" data-share-action="open" title="${esc(RxFriendsUI.t(item.kind === "pack" ? "shareOpen" : "shareInstall"))}"><span class="material-symbols-outlined">${item.kind === "pack" ? "visibility" : "download"}</span><span>${esc(RxFriendsUI.t(item.kind === "pack" ? "shareOpen" : "shareInstall"))}</span></button>
                 <button class="transparent icon" data-share-action="drop" title="${esc(RxFriendsUI.t("shareDrop"))}"><span class="material-symbols-outlined">close</span></button>
             </div>
         </div>`;

@@ -240,7 +240,8 @@ class Rx5 {
             element.style.bottom = `${Math.round(innerHeight - rect.top + 10)}px`;
             element.style.transformOrigin = "bottom left";
         } else if (id === "more") {
-            element.style.left = `${Math.max(12, Math.round(rect.left - 20))}px`;
+            // В узком окне меню не должно уходить за правый край
+            element.style.left = `${Math.max(12, Math.min(Math.round(rect.left - 20), innerWidth - element.offsetWidth - 12))}px`;
             element.style.right = "auto";
             element.style.bottom = "auto";
             element.style.top = `${Math.round(rect.bottom + 12)}px`;
@@ -822,6 +823,7 @@ class Rx5 {
             return RxInstancesUI.createShortcut(currentItem?.name || activeId, activeId);
         }
         if (action === "worlds") return Rx5.openWorlds();
+        if (action === "safe") return RxSafeStart.launch(activeId);
         if (!pack) {
             // Действия ниже есть только у сборок — предлагаем сделать сборку из версии
             RxToasts.create(Rx5.t("pack.onlyPacks"), "stacks", Rx5.t("pack.onlyPacksText"));
@@ -1015,6 +1017,10 @@ class Rx5 {
             {t: Rx5.t("home.newPack"), s: kind("action"), icon: "add", run: Rx5.createPack},
             {t: Rx5.t("cc.title"), s: kind("action"), icon: "tune", run: Rx5.openCC},
             {t: Rx5.t("more.worlds"), s: kind("action"), icon: "public", run: Rx5.openWorlds},
+            {t: MESSAGES.safeStart.title, s: kind("action"), icon: "extension_off", run: () => RxSafeStart.launch()},
+            {t: MESSAGES.keybinds.title, s: kind("action"), icon: "keyboard", run: () => RxKeybinds.open()},
+            {t: MESSAGES.cleanup.title, s: kind("action"), icon: "cleaning_services", run: () => RxCleanup.open()},
+            {t: MESSAGES.report.title, s: kind("action"), icon: "support_agent", run: () => RxReport.open()},
             {t: MESSAGES.flymenu.folder, s: kind("action"), icon: "folder", run: () => openExternal(GAME_DATA)},
             {t: Rx5.t("profile.nick"), s: kind("action"), icon: "badge", run: () => Rx5.Onboarding.start(4, true)},
             {t: Rx5.t("palette.tour"), s: kind("action"), icon: "explore", run: () => Rx5.Tour.start()}
@@ -1060,6 +1066,8 @@ class Rx5 {
             case "backups": Rx5.closeAll(); return RxBackups.open();
             case "folder": Rx5.closeAll(); return openExternal(GAME_DATA);
             case "diagnostics": Rx5.closeAll(); return RxDiagnostics.open();
+            case "report": Rx5.closeAll(); return RxReport.open();
+            case "cleanup": Rx5.closeAll(); return RxCleanup.open();
             case "notesClear": Rx5.notes = []; Rx5.unseen = 0; return Rx5.renderNotes(true);
             case "cancelLaunch": Rx5.closeAll(); return RxStarter.cancel();
             case "plusTry": $("[data-rx5-plus]").removeClass("on"); RxBackdrop.tryOn(Rx5.plusKey); Rx5.renderBgPickers(); return RxToasts.create(Rx5.t("plus.trying"), "timer", Rx5.t("plus.tryingText"));

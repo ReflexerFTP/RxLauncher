@@ -43,17 +43,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Скины, онлайн серверов, замер FPS и скриншоты друзьям");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Игра в окне, запуск без модов и связь с разработчиком");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Skins, server status, FPS reports and screenshots for friends");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Windowed game, launch without mods and a line to the developer");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Skórki, status serwerów, pomiar FPS i zrzuty dla znajomych");
-assert.strictEqual(context.RxPatchNotes.getAll()[16].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Gra w oknie, start bez modów i kontakt z twórcą");
+assert.strictEqual(context.RxPatchNotes.getAll()[17].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Skins, server status, FPS reports and screenshots for friends");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Windowed game, launch without mods and a line to the developer");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

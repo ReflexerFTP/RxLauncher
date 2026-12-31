@@ -16,7 +16,8 @@ const ctx = vm.createContext({fs, path, crypto, process, require, fsPromises: fs
     RxFlyout: {setUIStartMode() {}, setText() {}, changeMode: async () => {}}, MESSAGES: {starter: {configuring: 'Configuring'}},
     RxJavaManager: {gameVersionToJavaVersion: async () => '21', install: async () => { installed++; }, getPath: () => false},
     RxLaunchConfigurator: {createConfigForVersion: async () => ({javaPath: executable})},
-    RxGameFiles: {prepare: async () => true}
+    RxGameFiles: {prepare: async () => true, refreshOrder: async () => {}},
+    RxNetwork: {check: async () => true}, setTimeout: () => 0
 });
 (async () => {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../web/js/RxStarter.js'), 'utf8') + '\nthis.Starter = RxStarter;', ctx);

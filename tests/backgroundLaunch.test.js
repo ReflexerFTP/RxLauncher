@@ -20,7 +20,8 @@ const context = vm.createContext({
         getAccount: () => ({type: "local"})},
     RxCollector: {writeLog() {}, addSecrets() {}},
     RxConfig: {read: (_key, fallback) => fallback},
-    RxInstanceSettings: {parseEnv: () => ({})}, RxCapes: {setupLaunch: async config => config}, RxGameFiles: {CONCURRENCY: 16}
+    RxInstanceSettings: {parseEnv: () => ({})}, RxCapes: {setupLaunch: async config => config}, RxGameFiles: {CONCURRENCY: 16},
+    window: {screen: {availWidth: 1920, availHeight: 1040}, devicePixelRatio: 1}
 });
 function load(name) {
     return vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "web/js", name + ".js"), "utf8") + "\n" + name, context);
