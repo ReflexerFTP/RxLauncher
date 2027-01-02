@@ -184,7 +184,11 @@ class RxPacks {
             typeof name !== "string" || !/\.jar(?:\.disabled|\.dis)?$/i.test(name) || name !== path.basename(name))) return false;
         return RxPacks.withPackFiles(id, async () => {
             const root = path.resolve(GAME_DATA, "modpacks", id);
-            const stash = path.join(root, "rx-mod-backups", `removed-${crypto.randomUUID()}`);
+            // Удалённое складывается в снимок: его возвращает Ctrl+Z (RxSnapshots.restoreDeleted)
+            const snap = RxSnapshots.begin(root, {kind: "deleted", label: names.slice(0, 3).join(", ")});
+            snap.pack = id;
+            snap.entries = [];
+            const stash = path.join(snap.dir, "files", "mods");
             const moved = [];
             try {
                 RxPacks.assertSafePackTarget(root, stash);
@@ -194,29 +198,28 @@ class RxPacks {
                     RxPacks.assertSafePackTarget(root, file);
                     if (!fs.existsSync(file)) continue;
                     if (!fs.lstatSync(file).isFile()) throw new Error("Expected a mod file");
-                    if (!moved.length) fs.mkdirSync(stash, {recursive: true});
-                    await fs.promises.rename(file, path.join(stash, name));
+                    RxSnapshots.moveOut(snap, file);
                     moved.push(name);
                 }
                 const manifest = RxPacks.getModpackManifest(id);
                 if (!manifest || !Array.isArray(manifest.files)) throw new Error("Invalid modpack manifest");
                 const keys = new Set(names.map(name => RxPacks.modKey(`mods/${name}`)));
                 const files = manifest.files.filter(item => !keys.has(RxPacks.modKey(item.path || item.name)));
+                snap.entries = manifest.files.filter(item => keys.has(RxPacks.modKey(item.path || item.name)));
                 if (files.length !== manifest.files.length) RxPacks.writeModpackManifest(id, {...manifest, files});
+                if (moved.length || snap.entries.length) RxSnapshots.commit(snap);
+                else RxSnapshots.discard(snap);
             } catch (error) {
+                let complete = true;
                 for (const name of moved.reverse()) {
                     try {
                         const original = path.join(root, "mods", name);
                         if (!fs.existsSync(original)) fs.renameSync(path.join(stash, name), original);
-                    } catch (restoreError) { RxCollector.writeLog(`Mods: Could not restore ${name} from ${stash}: ${restoreError.message}`); }
+                    } catch (restoreError) { complete = false; RxCollector.writeLog(`Mods: Could not restore ${name} from ${stash}: ${restoreError.message}`); }
                 }
-                try { if (fs.existsSync(stash) && !fs.readdirSync(stash).length) fs.rmdirSync(stash); } catch (_) {}
+                if (complete) RxSnapshots.discard(snap);
                 RxCollector.writeLog(`Mods: Could not delete from ${id}: ${error.message}`);
                 return false;
-            }
-            if (moved.length) {
-                try { await require("electron").shell.trashItem(stash); }
-                catch (error) { RxCollector.writeLog(`Mods: Removed files saved in ${stash}: ${error.message}`); }
             }
             return true;
         });

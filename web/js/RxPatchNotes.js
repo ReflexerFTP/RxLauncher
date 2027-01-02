@@ -1,6 +1,64 @@
 class RxPatchNotes {
     static ITEMS = [
         {
+            id: "5.6.0-friends-configs-year",
+            version: "5.6.0",
+            date: "2027-01-02T09:46:37+01:00",
+            image: "assets/version-heroes/1.21.webp",
+            tag: {ru: "ОБНОВЛЕНИЕ", en: "UPDATE", pl: "AKTUALIZACJA"},
+            title: {
+                ru: "Игра с другом по ссылке, настройки модов и итоги года",
+                en: "Play with a friend by link, mod settings and your year",
+                pl: "Gra ze znajomym przez link, ustawienia modów i podsumowanie roku"
+            },
+            summary: {
+                ru: "Отправь другу ссылку, и лаунчер сам поставит ему версию и моды. Настройки модов теперь меняются прямо в лаунчере, а год в Minecraft собирается на карточках. Окна, профиль и серверы переделаны.",
+                en: "Send a friend a link and the launcher installs the version and mods for them. Mod settings can now be changed right in the launcher, and your year in Minecraft comes as cards. Windows, profiles and servers are redesigned.",
+                pl: "Wyślij znajomemu link, a launcher sam zainstaluje mu wersję i mody. Ustawienia modów zmienisz teraz prosto w launcherze, a twój rok w Minecrafcie zobaczysz na kartach. Okna, profile i serwery mają nowy wygląd."
+            },
+            changes: {
+                ru: [
+                    "Ссылка для друга: он открывает её, лаунчер ставит нужную версию и моды и заходит в твой мир.",
+                    "«Игрок+» за друга: позови нового игрока, и, когда он наиграет нужное время, дни «Игрок+» получите вы оба.",
+                    "Настройки модов прямо в лаунчере: поиск, простой режим и текст. Прежняя версия файла сохраняется перед каждой правкой, её можно вернуть.",
+                    "Итоги года на карточках: время, серверы, сборки, серии, любимое слово и команда. Слова и команды считаются с версии 5.6 и не уходят с компьютера. Сбор можно отключить в настройках.",
+                    "Серверы как на сайте: каталог с IP, онлайном и описанием, поиск, режимы и избранное.",
+                    "Новые окна профиля, создания сборки, выбора мира, игры с друзьями и входа через Ely.by.",
+                    "Настройки собраны в группы, которые открываются по нажатию, а в меню «Ещё» стало свободнее.",
+                    "Перед удалением всех модов лаунчер спросит, а Ctrl+Z вернёт удалённые.",
+                    "Окно лаунчера можно перетаскивать за верх на любой странице.",
+                    "Исправлено: светлое мигание при переходе между страницами и приветствие, которое мелькало при запуске.",
+                    "Фоны «Закат», «Графит», «Жидкое золото», «Голограмма», «Призма» и «Синтвейв» убраны, а своя картинка теперь в разделе «Картинки»."
+                ],
+                en: [
+                    "A link for a friend: they open it, the launcher installs the right version and mods and joins your world.",
+                    "Player+ for a friend: invite a new player and, once they have played long enough, you both get days of Player+.",
+                    "Mod settings right in the launcher: search, a simple mode and plain text. The previous version of a file is kept before every change, and you can bring it back.",
+                    "Your year on cards: time, servers, packs, streaks, favourite word and command. Words and commands are counted from version 5.6 and never leave your computer. You can turn this off in the settings.",
+                    "Servers like on the website: a catalog with IPs, players online and descriptions, search, modes and favourites.",
+                    "New windows for profiles, creating a pack, choosing a world, playing with friends and signing in with Ely.by.",
+                    "Settings are sorted into groups that open with a click, and the More menu is less crowded.",
+                    "The launcher asks before deleting all mods, and Ctrl+Z brings deleted ones back.",
+                    "You can drag the launcher window by its top on every page.",
+                    "Fixed: a light flicker when switching pages and a greeting that flashed at startup.",
+                    "The Sunset, Graphite, Liquid gold, Hologram, Prism and Synthwave backgrounds are gone, and your own picture is now under Pictures."
+                ],
+                pl: [
+                    "Link dla znajomego: otwiera go, a launcher instaluje właściwą wersję i mody i dołącza do twojego świata.",
+                    "Gracz+ za znajomego: zaproś nowego gracza, a gdy pogra wystarczająco długo, oboje dostaniecie dni Gracz+.",
+                    "Ustawienia modów prosto w launcherze: wyszukiwanie, tryb prosty i tekst. Poprzednia wersja pliku jest zapisywana przed każdą zmianą i można ją przywrócić.",
+                    "Podsumowanie roku na kartach: czas, serwery, paczki, serie, ulubione słowo i komenda. Słowa i komendy są liczone od wersji 5.6 i nie opuszczają komputera. Można to wyłączyć w ustawieniach.",
+                    "Serwery jak na stronie: katalog z IP, liczbą graczy i opisem, wyszukiwanie, tryby i ulubione.",
+                    "Nowe okna profilu, tworzenia paczki, wyboru świata, gry ze znajomymi i logowania przez Ely.by.",
+                    "Ustawienia są podzielone na grupy otwierane kliknięciem, a w menu „Więcej” jest luźniej.",
+                    "Przed usunięciem wszystkich modów launcher zapyta, a Ctrl+Z przywróci usunięte.",
+                    "Okno launchera można przeciągać za górę na każdej stronie.",
+                    "Naprawiono: jasne mignięcie przy zmianie stron i powitanie, które migało przy starcie.",
+                    "Usunięto tła Zachód słońca, Grafit, Płynne złoto, Hologram, Pryzmat i Synthwave, a własny obraz jest teraz w sekcji „Obrazy”."
+                ]
+            }
+        },
+        {
             id: "5.5.2-window-after-loading",
             version: "5.5.2",
             date: "2026-12-31T14:36:13+01:00",

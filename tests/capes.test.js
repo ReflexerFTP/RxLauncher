@@ -20,7 +20,7 @@ const names = jar.toString("latin1");
 const count = needle => names.split(needle).length - 1;
 assert.equal(count("org/objectweb/asm/"), count("rxiso/org/objectweb/asm/"), "ASM classes outside rxiso/");
 assert.ok(fs.readFileSync(path.join(root, "tauri", "build-ui.cjs"), "utf8").includes('"assets/agents"'), "agent must be copied next to the exe");
-assert.ok(fs.readFileSync(path.join(root, "web", "js", "RxLaunchConfigurator.js"), "utf8").includes("RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed)"));
+assert.ok(fs.readFileSync(path.join(root, "web", "js", "RxLaunchConfigurator.js"), "utf8").includes("RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed, server)"));
 
 // setupLaunch: копия в кэш с проверкой хеша, аргумент -javaagent с адресом сайта; выключатель отключает агент
 const files = new Map();

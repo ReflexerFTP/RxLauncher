@@ -209,7 +209,7 @@
       "deleteFailed": "Nie udało się usunąć modów",
       "duplicate": "Plik o tej nazwie już istnieje",
       "invalidFile": "Nieprawidłowy JAR",
-      "confirmDeleteAll": "Usunąć wszystkie mody wybranej wersji? Tego nie da się cofnąć.",
+      "confirmDeleteAll": "Usunąć wszystkie mody?",
       "allDeleted": "Wszystkie mody usunięte",
       "backupReady": "Kopia modów zapisana",
       "sortEnabled": "Najpierw włączone",
@@ -280,7 +280,15 @@
       "lockUpdates": "Nie aktualizuj tego moda",
       "unlockUpdates": "Zezwól na aktualizacje",
       "locked": "Ten mod nie będzie aktualizowany",
-      "unlocked": "Aktualizacje znów dozwolone"
+      "unlocked": "Aktualizacje znów dozwolone",
+      "confirmDeleteAllText": "{0}: modów {1}. Zmienisz zdanie? Naciśnij Ctrl+Z na tej stronie, a wrócą.",
+      "undo": "Cofnij",
+      "undoHint": "Ctrl+Z – cofnij",
+      "undoNone": "Nie ma czego przywrócić",
+      "undoNoneText": "W tej paczce nie usuwano modów",
+      "undone": "Mody wróciły",
+      "undoneCount": "Plików: {0}",
+      "undoFailed": "Nie udało się przywrócić modów"
     },
     "loading": {
       "progress": "Wczytywanie zawartości",
@@ -922,10 +930,16 @@
         },
         "communityTitle": "Społeczność RxLauncher",
         "communityText": "Aktualności, pomoc i rozmowy z innymi graczami",
-        "discordText": "Czat, pomoc i paczki",
+        "discordText": "Rozmowy i pomoc",
         "telegramText": "Aktualności i aktualizacje",
         "githubText": "Kod źródłowy i zgłoszenia",
-        "siteText": "Strona launchera"
+        "siteText": "Strona launchera",
+        "historyText": "Co nowego w każdej wersji",
+        "plusText": "Co daje i jak je zdobyć",
+        "yearStats": {
+          "title": "Zbieraj podsumowanie roku",
+          "description": "Licz słowa i komendy z czatu, serie i przeciwników. Same wiadomości nie są zapisywane, a wszystko zostaje na tym komputerze."
+        }
       },
       "import": {
         "title": "Import z innego launchera",
@@ -1748,7 +1762,14 @@
         "reportReply": "Odpowiedz",
         "reportSend": "Wyślij",
         "reportReplied": "Odpowiedź wysłana",
-        "reportRepliedText": "Launcher gracza pokaże ją przy następnym sprawdzeniu"
+        "reportRepliedText": "Launcher gracza pokaże ją przy następnym sprawdzeniu",
+        "logoutShort": "Wyloguj wszędzie",
+        "account": "Konto",
+        "group": "Grupa",
+        "activityTitle": "Aktywność z 30 dni",
+        "activityDays": "dni: {0}",
+        "today": "dzisiaj",
+        "noGame": "Jeszcze bez gry przez RxLauncher"
       },
       "ago": {
         "now": "przed chwilą",
@@ -1891,7 +1912,6 @@
       "search": "Szukaj po nicku",
       "more": "Pokaż więcej",
       "peopleCount": "Graczy: {0}",
-      "myProfile": "Mój profil",
       "needAccount": "Zaloguj się do konta RxLauncher",
       "hours": "{0} h",
       "online": "Online",
@@ -1932,7 +1952,8 @@
       "nowFriends": "Jesteście teraz znajomymi",
       "you": "To ty",
       "nobody": "Nikogo nie znaleziono",
-      "offline": "Offline"
+      "offline": "Offline",
+      "gotOf": "{0} z {1}"
     },
     "tray": {
       "open": "Otwórz RxLauncher",
@@ -2045,7 +2066,10 @@
       "confirmText": "Pliki wrócą do stanu sprzed aktualizacji. Obecny stan też zostanie zapisany — cofnięcie można odwrócić.",
       "done": "Cofnięto",
       "failed": "Nie udało się cofnąć",
-      "canRollback": "Można cofnąć przyciskiem „Cofnij”"
+      "canRollback": "Można cofnąć przyciskiem „Cofnij”",
+      "kindDeleted": "Usunięcie modów",
+      "kindDeps": "Instalacja zależności",
+      "kindMigrate": "Przeniesienie na inną wersję"
     },
     "diagnostics": {
       "title": "Diagnostyka",
@@ -2141,7 +2165,9 @@
         "settings": "Cała reszta",
         "diag": "Diagnostyka",
         "diagSub": "Java, sieć, pliki i logi",
-        "serversSub": "Online, gracze i ping"
+        "serversSub": "Online, gracze i ping",
+        "tools": "Narzędzia",
+        "toolsSub": "Konsola, import, kopie, diagnostyka"
       },
       "downloads": {
         "empty": "Nic się teraz nie pobiera",
@@ -2206,7 +2232,7 @@
         "badge": "Gracz+",
         "title": "„{0}” — dla Gracz+",
         "text": "Animowane tła premium odblokowuje subskrypcja na stronie RxLauncher.",
-        "perkBg": "6 teł premium",
+        "perkBg": "Tła premium",
         "perkCape": "Własna peleryna w grze",
         "perkBackups": "Kopie światów i paczek w chmurze",
         "buy": "Wykup",
@@ -2222,15 +2248,9 @@
         "aurora": "Zorza",
         "pixels": "Piksele",
         "ocean": "Głębia",
-        "sunset": "Zachód",
         "embers": "Żar",
-        "graphite": "Grafit",
         "galaxy": "Galaktyka",
-        "gold": "Płynne złoto",
-        "synth": "Synthwave",
-        "holo": "Hologram",
         "portal": "Portal Kresu",
-        "prism": "Pryzmat",
         "custom": "Własny obraz",
         "picture": "Obraz"
       },
@@ -2374,7 +2394,7 @@
         "bgTitle": "Żywe tło",
         "bgText": "Animowane sceny za interfejsem. Podczas gry zamierają i nie zużywają zasobów",
         "picturesTitle": "Obrazy",
-        "picturesText": "Tapety z poprzednich wersji launchera",
+        "picturesText": "Własny obraz z komputera albo jeden z gotowych",
         "animText": "Uproszczone — mniejsze obciążenie słabych PC, wył. — bez ruchu",
         "sfxTitle": "Dźwięki interfejsu",
         "sfxText": "Ciche kliknięcia, przejścia i powiadomienia. Suwak ustawia głośność"
@@ -2401,15 +2421,25 @@
         "importSub": "Przenieś z TLaunchera i innych launcherów — oryginałów nie ruszamy",
         "about": "O launcherze",
         "aboutSub": "Wersja, społeczność i linki",
-        "h": {
-          "mods": "Mody i światy",
-          "discord": "Discord",
-          "ingame": "W grze",
-          "options": "Ustawienia w grze",
-          "notify": "Powiadomienia Windows"
-        },
         "music": "Muzyka",
-        "musicSub": "Tekst piosenki na ekranie głównym: czcionka, rozmiar i animacja"
+        "musicSub": "Tekst piosenki na ekranie głównym: czcionka, rozmiar i animacja",
+        "g": {
+          "launch": "Uruchamianie i konsola",
+          "perf": "Wydajność",
+          "options": "Opcje w grze",
+          "mods": "Mody i światy",
+          "notify": "Powiadomienia Windows",
+          "discord": "Discord",
+          "ingame": "RxLauncher w grze",
+          "colors": "Kolor i tło",
+          "motion": "Animacje i dźwięki",
+          "song": "Muzyka na stronie głównej",
+          "text": "Czcionka i język",
+          "shield": "Ochrona modów i poleceń",
+          "private": "Prywatność"
+        },
+        "onCount": "Włączone: {0} z {1}",
+        "itemCount": "Ustawień: {0}"
       },
       "packs": {
         "newSub": "Wersja, loader, mody",
@@ -2484,11 +2514,10 @@
       "statusOff": "Wyłączony",
       "statusLive": "Aktywny",
       "portLabel": "Port świata (LAN)",
-      "openBtn": "Udostępnij znajomym",
+      "openBtn": "Tylko otwórz świat",
       "closeBtn": "Zamknij tunel",
       "steps": "W grze kliknij Esc → Udostępnij w sieci LAN — port wypełni się automatycznie.",
       "copyAddress": "Kopiuj adres",
-      "copyLink": "Link rxlauncher://",
       "inviteFriend": "Zaproś znajomego",
       "freeLimit": "Za darmo: do 3 graczy, sesja do 2 godz. Z Gracz+ — do 10 graczy i do 12 godz.",
       "upgradePlus": "Zwiększ z Gracz+",
@@ -2500,7 +2529,6 @@
       "openFailed": "Nie udało się otworzyć tunelu",
       "closed": "Tunel świata zamknięty",
       "addressCopied": "Adres skopiowany — wyślij go znajomemu",
-      "linkCopied": "Link skopiowany",
       "noOnlineFriends": "Brak znajomych online",
       "shareAddressHint": "Wyślij adres ręcznie lub dodaj znajomych w zakładce Znajomi",
       "inviteTitle": "Zaproś znajomego do świata",
@@ -2508,7 +2536,7 @@
       "inviteFailed": "Nie udało się wysłać zaproszenia",
       "lanDetected": "Wykryto świat LAN (port {0})",
       "lanDetectedHint": "Udostępnij go znajomym jednym kliknięciem bez Hamachi",
-      "openNow": "Udostępnij znajomym",
+      "openNow": "Zaproś znajomego",
       "disconnected": "Tunel został zamknięty",
       "portDetectedBadge": "Wykryty port LAN: {0}",
       "playersCount": "Gracze: {0} / {1}",
@@ -2626,9 +2654,40 @@
       "online": "online",
       "offline": "nie odpowiada",
       "ms": "{n} ms",
-      "privacy": "Włączony jest tryb prywatny serwerów: online i ping nie są sprawdzane. Możesz go wyłączyć w ustawieniach bezpieczeństwa.",
+      "privacy": "Tryb prywatny jest włączony: twoje serwery nie są sprawdzane. Katalog pochodzi ze strony RxLauncher. Wyłączysz go w ustawieniach bezpieczeństwa.",
       "emptyTitle": "Nie ma jeszcze serwerów",
-      "emptyText": "Dodaj serwer tutaj lub w grze, a zobaczysz liczbę graczy i ping."
+      "emptyText": "Dodaj serwer tutaj lub w grze, a zobaczysz liczbę graczy i ping.",
+      "search": "Nazwa lub adres serwera",
+      "sort": "Kolejność serwerów",
+      "sortMost": "Najwięcej graczy",
+      "sortLeast": "Najmniej graczy",
+      "sortName": "Według nazwy",
+      "all": "Wszystkie",
+      "mine": "Moje",
+      "cats": {
+        "anarchy": "Anarchia",
+        "grief": "Grief",
+        "boxpvp": "BoxPvP",
+        "survival": "Survival",
+        "minigames": "Minigry",
+        "other": "Inne"
+      },
+      "inCatalog": "{n} w katalogu",
+      "playersNow": "{n} online",
+      "of": "z {n}",
+      "copyIp": "Kopiuj IP",
+      "version": "Wersja {n}",
+      "featured": "Polecamy",
+      "tagMine": "Mój serwer",
+      "tagGame": "Z listy gry",
+      "noMotd": "Bez opisu",
+      "star": "Dodaj do moich",
+      "unstar": "Usuń z moich",
+      "starred": "Teraz w moich i na liście serwerów gry",
+      "notFoundTitle": "Nic nie znaleziono",
+      "notFoundText": "Spróbuj innej nazwy albo dodaj serwer po adresie.",
+      "failedTitle": "Katalog się nie wczytał",
+      "failedText": "Sprawdź internet i kliknij Odśwież. Własne serwery możesz dodać i tak."
     },
     "fps": {
       "menu": "FPS według gier",
@@ -2833,6 +2892,286 @@
       "writeMore": "Napisz ponownie",
       "sending": "Wysyłamy wiadomość…",
       "collecting": "Zbieramy dane…"
+    },
+    "join": {
+      "share": "Link dla znajomego",
+      "linkReady": "Link skopiowany — wyślij go znajomemu",
+      "linkReadyText": "Gdy go otworzy, launcher sam zainstaluje wersję i mody i dołączy do twojego świata",
+      "linkUnknown": "Mody spoza Modrinth: {0}. Znajomy musi dodać je sam, inaczej świat może go nie wpuścić",
+      "linkFailed": "Nie udało się utworzyć linku",
+      "playTitle": "{0} zaprasza do gry",
+      "files": "Mody i paczki: {0}",
+      "noFiles": "Bez modów",
+      "worldOpen": "Świat jest otwarty",
+      "worldClosed": "Świat znajomego jest teraz zamknięty",
+      "worldClosedText": "Poproś o otwarcie i kliknij link jeszcze raz",
+      "enter": "Dołącz",
+      "installEnter": "Zainstaluj i dołącz",
+      "play": "Graj",
+      "installPlay": "Zainstaluj i graj",
+      "installing": "Przygotowujemy wspólną grę",
+      "openFailed": "Nie udało się otworzyć zaproszenia",
+      "gone": "Zaproszenie usunięto. Poproś znajomego o nowy link",
+      "nickTitle": "Jaki masz nick?",
+      "nickText": "Znajomy zobaczy go w grze. 3–16 znaków: litery łacińskie, cyfry i _",
+      "next": "Dalej",
+      "cardTitle": "Gracz+ za znajomego",
+      "cardText": "Zaproś nowego gracza. Gdy zagra {0} godz. przez RxLauncher, dostaniesz {1} dni Gracz+, a on {2}.",
+      "cardCopy": "Kopiuj link",
+      "inviteCopied": "Link skopiowany",
+      "inviteCopiedText": "Wyślij go komuś, kto nie ma jeszcze RxLaunchera",
+      "waiting": "{0}: zostało {1} min gry",
+      "queued": "{0}: nagroda przyjdzie później, limit to cztery na miesiąc",
+      "mineLeft": "Zostało {0} min gry do {1} dni Gracz+",
+      "rewarded": "Znajomi: {0}, otrzymane dni: {1}",
+      "until": "Gracz+ do {0}",
+      "claimed": "{0} zaprasza cię do RxLaunchera",
+      "claimedText": "Zagraj {0} godz. i dostaniesz {1} dni Gracz+",
+      "rewardTitle": "+{0} dni Gracz+",
+      "rewardText": "Znajomy zagrał wystarczająco długo. Dzięki za zaproszenie!",
+      "rewardFriendText": "Prezent za zaproszenie od {0}",
+      "alreadyPlayer": "Już z nami grasz",
+      "alreadyPlayerText": "Nagroda jest tylko za nowych graczy",
+      "errors": {
+        "packLimit": "Za dużo paczek z linkami. Gracz+ pozwala na 25",
+        "tooMany": "Za często. Spróbuj za kilka minut",
+        "tooManyFiles": "Paczka ma za dużo plików na link"
+      },
+      "inviteText": "Zagrajmy razem! Paczka „{name}” ({version}){server}.\nOtwórz link, launcher sam wszystko zainstaluje:\n{code}"
+    },
+    "configs": {
+      "short": "Ustawienia modów",
+      "title": "Ustawienia modów",
+      "folder": "Otwórz folder",
+      "search": "Plik lub słowo w środku",
+      "loading": "Szukamy plików ustawień…",
+      "pick": "Wybierz plik po lewej",
+      "pickText": "Szukaj po nazwie moda. Poprzednia wersja zapisuje się przed każdą zmianą, zawsze można ją przywrócić",
+      "empty": "Nie ma jeszcze ustawień",
+      "emptyText": "Mody tworzą je przy pierwszym uruchomieniu. Uruchom paczkę raz i wróć",
+      "nothing": "Nic nie znaleziono",
+      "inside": "Znalezione w plikach",
+      "edited": "Ten plik był zmieniany",
+      "wasReset": "Zresetowany, można przywrócić",
+      "simple": "Prosto",
+      "text": "Tekst",
+      "history": "Historia",
+      "filter": "Znajdź ustawienie",
+      "save": "Zapisz",
+      "undo": "Cofnij",
+      "reset": "Resetuj",
+      "resetHint": "Mod utworzy plik od nowa ze swoimi ustawieniami",
+      "resetTitle": "Zresetować ustawienia moda?",
+      "resetText": "Przy następnym uruchomieniu mod utworzy plik od nowa. Obecny zostanie w historii",
+      "notSaved": "Są niezapisane zmiany",
+      "safe": "Przed zapisem poprzednia wersja trafi do historii",
+      "playing": "Gra jest uruchomiona: przy wyjściu mod może nadpisać ustawienia swoimi",
+      "problem": "W pliku chyba jest błąd",
+      "problemLine": "Wygląda na błąd w wierszu {0}",
+      "problemTitle": "Zapisać z błędem?",
+      "saveAnyway": "Zapisz mimo to",
+      "needNumber": "Tu potrzebna jest liczba",
+      "badValue": "Takiej wartości nie da się tu zapisać",
+      "saved": "Zapisano",
+      "savedText": "Zadziała przy następnym uruchomieniu gry",
+      "failed": "Nie udało się zapisać",
+      "leaveTitle": "Zapisać zmiany?",
+      "drop": "Nie zapisuj",
+      "cannotOpen": "Tego pliku nie da się tu otworzyć",
+      "notText": "To nie jest zwykły tekst, zapis by go uszkodził",
+      "readError": "Nie można odczytać pliku",
+      "noHistory": "Historia jest pusta",
+      "noHistoryText": "Pojawi się po pierwszym zapisie",
+      "historyText": "Obecny plik też trafi do historii, więc można wracać w obie strony.",
+      "first": "Pierwsza, sprzed wszystkich zmian",
+      "show": "Co się zmieni",
+      "restore": "Przywróć",
+      "restored": "Wersja przywrócona",
+      "restoredText": "Zadziała przy następnym uruchomieniu gry",
+      "same": "Brak różnic"
+    },
+    "year": {
+      "title": "Podsumowanie roku",
+      "settingsText": "Twój rok w Minecrafcie na kartach",
+      "ready": "Rok {0} na kartach",
+      "show": "Zobacz",
+      "toast": "Podsumowanie {0} roku jest gotowe",
+      "toastText": "Ulubione słowo, serwer, serie i coś jeszcze",
+      "prev": "Poprzednia karta",
+      "next": "Następna karta",
+      "since": "Słowa, komendy i przeciwnicy są liczeni od wersji 5.6 i pojawią się, gdy zagrasz.",
+      "hours": [
+        "godzina",
+        "godziny",
+        "godzin"
+      ],
+      "minutes": [
+        "minuta",
+        "minuty",
+        "minut"
+      ],
+      "days": [
+        "dzień",
+        "dni",
+        "dni"
+      ],
+      "times": [
+        "raz",
+        "razy",
+        "razy"
+      ],
+      "messages": [
+        "wiadomość",
+        "wiadomości",
+        "wiadomości"
+      ],
+      "commands": [
+        "komenda",
+        "komendy",
+        "komend"
+      ],
+      "kills": [
+        "zabójstwo",
+        "zabójstwa",
+        "zabójstw"
+      ],
+      "playersKilled": [
+        "gracz z rzędu",
+        "gracze z rzędu",
+        "graczy z rzędu"
+      ],
+      "deaths": [
+        "śmierć",
+        "śmierci",
+        "śmierci"
+      ],
+      "intro": {
+        "kicker": "Podsumowanie roku, {0}",
+        "text": "Przewijaj i zobacz, jaki był.",
+        "running": "Rok jeszcze trwa, więc wynik może się zmienić."
+      },
+      "time": {
+        "kicker": "Twój czas w grze",
+        "long": "To {0} bez snu. Gra uruchomiona {1}.",
+        "short": "Gra uruchomiona {0}."
+      },
+      "server": {
+        "kicker": "Serwer, który stał się domem",
+        "text": "{0} na jednym serwerze."
+      },
+      "version": {
+        "kicker": "Ulubiona wersja",
+        "text": "Zagrane na niej: {0}."
+      },
+      "pack": {
+        "kicker": "Ulubiona paczka",
+        "text": "Czas w niej: {0}."
+      },
+      "word": {
+        "kicker": "Ulubione słowo na czacie",
+        "text": "Napisane {0}. Łącznie na czacie: {1}."
+      },
+      "command": {
+        "kicker": "Ulubiona komenda",
+        "text": "Wpisana {0}. Łącznie w roku: {1}."
+      },
+      "prey": {
+        "kicker": "Najczęściej obrywał od ciebie",
+        "player": "Zabity przez ciebie {0}. To chyba coś osobistego.",
+        "mob": "Zabite przez ciebie {0}."
+      },
+      "killer": {
+        "kicker": "Kto zabijał cię najczęściej",
+        "player": "{0} w tym roku. Wiadomo, komu się odegrać.",
+        "mob": "{0} w tym roku. Pilnuj pleców."
+      },
+      "wins": {
+        "kicker": "Najlepsza seria bez śmierci",
+        "text": "Łącznie w roku: {0}."
+      },
+      "losses": {
+        "kicker": "Najgorsza passa: śmierci z rzędu",
+        "text": "Bez ani jednego zabójstwa pomiędzy. Łącznie w roku: {0}."
+      },
+      "part": {
+        "kicker": "Twoja pora dnia",
+        "night": "Noc",
+        "morning": "Ranek",
+        "day": "Dzień",
+        "evening": "Wieczór",
+        "text": "Na tę porę przypada {0}% gry. Najczęstsza godzina to {1}."
+      },
+      "run": {
+        "kicker": "Dni w grze z rzędu",
+        "text": "Od {0} do {1}. Najwięcej w jeden dzień, {2}: {3}."
+      },
+      "facts": {
+        "time": "w grze",
+        "days": "dni z grą",
+        "longest": "najdłuższa sesja",
+        "kills": "zabójstw",
+        "deaths": "śmierci",
+        "messages": "wiadomości na czacie"
+      },
+      "persona": {
+        "kicker": "W tym roku jesteś",
+        "newcomer": {
+          "name": "Nowy osadnik",
+          "text": "Twój świat dopiero się zaczyna: pierwsze bloki już stoją."
+        },
+        "survivor": {
+          "name": "Ocalały",
+          "text": "Wszystkiego po trochu: budowanie, walka, wędrówki. Klasyka."
+        },
+        "fighter": {
+          "name": "Wojownik",
+          "text": "Częściej trzymasz miecz niż kilof."
+        },
+        "talker": {
+          "name": "Dusza czatu",
+          "text": "Gra grą, ale pogadać trzeba."
+        },
+        "owl": {
+          "name": "Nocna sowa",
+          "text": "Gdy inni śpią, ty kopiesz."
+        },
+        "early": {
+          "name": "Ranny ptaszek",
+          "text": "Klocki zamiast porannej gimnastyki."
+        },
+        "marathon": {
+          "name": "Maratończyk",
+          "text": "Jak już wchodzisz, to na długo."
+        },
+        "explorer": {
+          "name": "Podróżnik",
+          "text": "Żaden serwer nie zatrzymał cię na długo."
+        },
+        "collector": {
+          "name": "Kolekcjoner",
+          "text": "Jedna paczka to za mało. Dwie zresztą też."
+        },
+        "loyal": {
+          "name": "Wierny gracz",
+          "text": "Jeden serwer i to mówi wszystko."
+        },
+        "builder": {
+          "name": "Gospodarz świata",
+          "text": "Twój świat, twoje zasady, żadnych sąsiadów."
+        }
+      },
+      "empty": {
+        "title": "Na razie pusto",
+        "text": "Zagraj co najmniej dziesięć minut, a pojawią się tu pierwsze karty."
+      },
+      "remove": {
+        "button": "Usuń to podsumowanie",
+        "title": "Usunąć podsumowanie {0} roku?",
+        "text": "Słowa, komendy i przeciwnicy zostaną skasowani na zawsze. Ogólne statystyki i osiągnięcia zostaną.",
+        "confirm": "Usuń",
+        "done": "Podsumowanie {0} roku usunięte",
+        "failed": "Nie udało się usunąć podsumowania"
+      }
     }
   }
 }

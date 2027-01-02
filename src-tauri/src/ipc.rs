@@ -37,7 +37,7 @@ pub async fn dispatch(app: &AppHandle, input: Value) -> BridgeResult {
         }),
         "rx-account-token" => ok(crate::secure::account_token(&user_data, &arg(&args, 0))),
 
-        "close-main-window" | "hide-main-window" | "maximize-main-window" | "reload-main-window" | "disappear-main-window" | "appear-main-window" | "focus-fix" => {
+        "close-main-window" | "hide-main-window" | "maximize-main-window" | "reload-main-window" | "disappear-main-window" | "appear-main-window" | "focus-fix" | "drag-main-window" => {
             crate::window::window_command(app, &channel)
         }
         // Интерфейс готов к первому кадру — показываем окно (оно создаётся скрытым)

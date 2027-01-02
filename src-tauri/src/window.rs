@@ -162,6 +162,10 @@ pub fn window_command(app: &AppHandle, channel: &str) -> BridgeResult {
         "focus-fix" => {
             let _ = window.set_focus();
         }
+        // Потянули за верх окна там, где нет системной области перетаскивания (RxWindowDrag.js)
+        "drag-main-window" => {
+            let _ = window.start_dragging();
+        }
         _ => {}
     }
     ok(Value::Null)

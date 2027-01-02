@@ -209,7 +209,7 @@
       "deleteFailed": "Could not delete mods",
       "duplicate": "A file with this name already exists",
       "invalidFile": "Invalid JAR",
-      "confirmDeleteAll": "Delete all mods for the selected version? This cannot be undone.",
+      "confirmDeleteAll": "Delete all mods?",
       "allDeleted": "All mods deleted",
       "backupReady": "Mods backup saved",
       "sortEnabled": "Enabled first",
@@ -280,7 +280,15 @@
       "lockUpdates": "Don't update this mod",
       "unlockUpdates": "Allow updates",
       "locked": "This mod won't be updated",
-      "unlocked": "Updates allowed again"
+      "unlocked": "Updates allowed again",
+      "confirmDeleteAllText": "{0}: {1} mods. Changed your mind? Press Ctrl+Z on this page and they come back.",
+      "undo": "Undo",
+      "undoHint": "Ctrl+Z to undo",
+      "undoNone": "Nothing to restore",
+      "undoNoneText": "No mods were deleted in this pack",
+      "undone": "Mods restored",
+      "undoneCount": "Files: {0}",
+      "undoFailed": "Could not restore the mods"
     },
     "loading": {
       "progress": "Loading content",
@@ -807,10 +815,16 @@
         },
         "communityTitle": "RxLauncher community",
         "communityText": "News, help and chatting with other players",
-        "discordText": "Chat, help and modpacks",
+        "discordText": "Chat and help",
         "telegramText": "News and updates",
         "githubText": "Source code and issues",
-        "siteText": "Launcher website"
+        "siteText": "Launcher website",
+        "historyText": "What changed in every version",
+        "plusText": "What it gives and how to get it",
+        "yearStats": {
+          "title": "Collect the year in review",
+          "description": "Count chat words and commands, streaks and opponents. Messages themselves are not stored, and everything stays on this computer."
+        }
       },
       "import": {
         "title": "Import from another launcher",
@@ -1748,7 +1762,14 @@
         "reportReply": "Reply",
         "reportSend": "Send",
         "reportReplied": "Reply sent",
-        "reportRepliedText": "The player's launcher shows it on its next check"
+        "reportRepliedText": "The player's launcher shows it on its next check",
+        "logoutShort": "Sign out everywhere",
+        "account": "Account",
+        "group": "Group",
+        "activityTitle": "Activity over 30 days",
+        "activityDays": "days: {0}",
+        "today": "today",
+        "noGame": "No games through RxLauncher yet"
       },
       "ago": {
         "now": "just now",
@@ -1891,7 +1912,6 @@
       "search": "Search by nickname",
       "more": "Show more",
       "peopleCount": "Players: {0}",
-      "myProfile": "My profile",
       "needAccount": "Sign in to your RxLauncher account",
       "hours": "{0} h",
       "online": "Online",
@@ -1932,7 +1952,8 @@
       "nowFriends": "You are now friends",
       "you": "That's you",
       "nobody": "Nobody found",
-      "offline": "Offline"
+      "offline": "Offline",
+      "gotOf": "{0} of {1}"
     },
     "tray": {
       "open": "Open RxLauncher",
@@ -2045,7 +2066,10 @@
       "confirmText": "Files return to how they were before the update. The current state is saved too, so the rollback can be undone.",
       "done": "Rolled back",
       "failed": "Could not roll back",
-      "canRollback": "Use “Roll back” to undo"
+      "canRollback": "Use “Roll back” to undo",
+      "kindDeleted": "Mods deleted",
+      "kindDeps": "Dependencies installed",
+      "kindMigrate": "Moved to another version"
     },
     "diagnostics": {
       "title": "Diagnostics",
@@ -2141,7 +2165,9 @@
         "settings": "Everything else",
         "diag": "Diagnostics",
         "diagSub": "Java, network, files and logs",
-        "serversSub": "Online, players and ping"
+        "serversSub": "Online, players and ping",
+        "tools": "Tools",
+        "toolsSub": "Console, import, backups, diagnostics"
       },
       "downloads": {
         "empty": "Nothing is downloading",
@@ -2206,7 +2232,7 @@
         "badge": "Player+",
         "title": "“{0}” is for Player+",
         "text": "Animated premium backgrounds come with the subscription on the RxLauncher site.",
-        "perkBg": "6 premium backgrounds",
+        "perkBg": "Premium backgrounds",
         "perkCape": "Your own cape in game",
         "perkBackups": "Cloud backups of worlds and instances",
         "buy": "Get it",
@@ -2222,15 +2248,9 @@
         "aurora": "Aurora",
         "pixels": "Pixels",
         "ocean": "Deep",
-        "sunset": "Sunset",
         "embers": "Embers",
-        "graphite": "Graphite",
         "galaxy": "Galaxy",
-        "gold": "Liquid gold",
-        "synth": "Synthwave",
-        "holo": "Hologram",
         "portal": "End portal",
-        "prism": "Prism",
         "custom": "Own picture",
         "picture": "Picture"
       },
@@ -2374,7 +2394,7 @@
         "bgTitle": "Live background",
         "bgText": "Animated scenes behind the interface. They freeze while you play and cost nothing",
         "picturesTitle": "Pictures",
-        "picturesText": "Wallpapers from earlier launcher versions",
+        "picturesText": "Your own picture or one of the ready ones",
         "animText": "Simple means less load on slow PCs, off means no motion",
         "sfxTitle": "Interface sounds",
         "sfxText": "Quiet clicks, transitions and notifications. The slider sets the volume"
@@ -2401,15 +2421,25 @@
         "importSub": "Move over from TLauncher and other launchers — originals stay untouched",
         "about": "About",
         "aboutSub": "Version, community and links",
-        "h": {
-          "mods": "Mods and worlds",
-          "discord": "Discord",
-          "ingame": "In game",
-          "options": "In-game settings",
-          "notify": "Windows notifications"
-        },
         "music": "Music",
-        "musicSub": "Lyrics on the home screen: font, size and animation"
+        "musicSub": "Lyrics on the home screen: font, size and animation",
+        "g": {
+          "launch": "Launch and console",
+          "perf": "Performance",
+          "options": "In-game options",
+          "mods": "Mods and worlds",
+          "notify": "Windows notifications",
+          "discord": "Discord",
+          "ingame": "RxLauncher in game",
+          "colors": "Color and background",
+          "motion": "Animations and sounds",
+          "song": "Music on the home page",
+          "text": "Font and language",
+          "shield": "Mod and command protection",
+          "private": "Privacy"
+        },
+        "onCount": "On: {0} of {1}",
+        "itemCount": "Settings: {0}"
       },
       "packs": {
         "newSub": "Version, loader, mods",
@@ -2484,11 +2514,10 @@
       "statusOff": "Offline",
       "statusLive": "Live",
       "portLabel": "LAN World Port",
-      "openBtn": "Open to Friends",
+      "openBtn": "Just open the world",
       "closeBtn": "Close Tunnel",
       "steps": "Press Esc → Open to LAN in Minecraft — the port fills in automatically.",
       "copyAddress": "Copy Address",
-      "copyLink": "Copy rxlauncher:// Link",
       "inviteFriend": "Invite Friend",
       "freeLimit": "Free: up to 3 players, 2h session. With Player+: up to 10 players and 12h sessions.",
       "upgradePlus": "Upgrade with Player+",
@@ -2500,7 +2529,6 @@
       "openFailed": "Could not open world tunnel",
       "closed": "World tunnel closed",
       "addressCopied": "Address copied — send it to your friend",
-      "linkCopied": "Link copied",
       "noOnlineFriends": "No friends online",
       "shareAddressHint": "Share the address manually or add friends in the Friends tab",
       "inviteTitle": "Invite friend to your world",
@@ -2508,7 +2536,7 @@
       "inviteFailed": "Could not send invite",
       "lanDetected": "LAN world detected (port {0})",
       "lanDetectedHint": "Share it with friends in 1 click without Hamachi",
-      "openNow": "Open to Friends",
+      "openNow": "Invite a friend",
       "disconnected": "Tunnel closed",
       "portDetectedBadge": "Detected LAN port: {0}",
       "playersCount": "Players: {0} / {1}",
@@ -2626,9 +2654,40 @@
       "online": "online",
       "offline": "not responding",
       "ms": "{n} ms",
-      "privacy": "Private server mode is on: online and ping are not checked. You can turn it off in the security settings.",
+      "privacy": "Private mode is on: your servers are not checked. The catalog comes from the RxLauncher site. You can turn it off in the security settings.",
       "emptyTitle": "No servers yet",
-      "emptyText": "Add a server here or in the game to see its players and ping."
+      "emptyText": "Add a server here or in the game to see its players and ping.",
+      "search": "Server name or address",
+      "sort": "Server order",
+      "sortMost": "Most players",
+      "sortLeast": "Fewest players",
+      "sortName": "By name",
+      "all": "All",
+      "mine": "Mine",
+      "cats": {
+        "anarchy": "Anarchy",
+        "grief": "Grief",
+        "boxpvp": "BoxPvP",
+        "survival": "Survival",
+        "minigames": "Minigames",
+        "other": "Other"
+      },
+      "inCatalog": "{n} in the catalog",
+      "playersNow": "{n} online",
+      "of": "of {n}",
+      "copyIp": "Copy IP",
+      "version": "Version {n}",
+      "featured": "Recommended",
+      "tagMine": "My server",
+      "tagGame": "From the game list",
+      "noMotd": "No description",
+      "star": "Add to Mine",
+      "unstar": "Remove from Mine",
+      "starred": "Now in Mine and in the game server list",
+      "notFoundTitle": "Nothing found",
+      "notFoundText": "Try another name or add the server by its address.",
+      "failedTitle": "The catalog did not load",
+      "failedText": "Check your connection and press Refresh. You can still add your own servers."
     },
     "fps": {
       "menu": "FPS by session",
@@ -2833,6 +2892,286 @@
       "writeMore": "Write again",
       "sending": "Sending the message…",
       "collecting": "Collecting details…"
+    },
+    "join": {
+      "share": "Link for a friend",
+      "linkReady": "Link copied — send it to your friend",
+      "linkReadyText": "When they open it, the launcher installs the right version and mods and joins your world",
+      "linkUnknown": "Mods not from Modrinth: {0}. Your friend has to add them by hand, or the world may not let them in",
+      "linkFailed": "Could not create the link",
+      "playTitle": "{0} invites you to play",
+      "files": "Mods and packs: {0}",
+      "noFiles": "No mods",
+      "worldOpen": "The world is open",
+      "worldClosed": "Your friend’s world is closed right now",
+      "worldClosedText": "Ask them to open it and press the link again",
+      "enter": "Join",
+      "installEnter": "Install and join",
+      "play": "Play",
+      "installPlay": "Install and play",
+      "installing": "Setting everything up to play together",
+      "openFailed": "Could not open the invitation",
+      "gone": "The invitation was deleted. Ask your friend for a new link",
+      "nickTitle": "What’s your nickname?",
+      "nickText": "Your friend will see it in the game. 3–16 characters: Latin letters, digits and _",
+      "next": "Next",
+      "cardTitle": "Player+ for a friend",
+      "cardText": "Invite a new player. After they play {0} h through RxLauncher, you get {1} days of Player+ and they get {2}.",
+      "cardCopy": "Copy link",
+      "inviteCopied": "Link copied",
+      "inviteCopiedText": "Send it to someone who doesn’t have RxLauncher yet",
+      "waiting": "{0}: {1} min left to play",
+      "queued": "{0}: the reward comes later, the limit is four a month",
+      "mineLeft": "{0} min left until your {1} days of Player+",
+      "rewarded": "Friends: {0}, days received: {1}",
+      "until": "Player+ until {0}",
+      "claimed": "{0} invited you to RxLauncher",
+      "claimedText": "Play for {0} h and get {1} days of Player+",
+      "rewardTitle": "+{0} days of Player+",
+      "rewardText": "Your friend has played long enough. Thanks for inviting them!",
+      "rewardFriendText": "A gift for the invitation from {0}",
+      "alreadyPlayer": "You’re already with us",
+      "alreadyPlayerText": "Rewards are only for new players",
+      "errors": {
+        "packLimit": "Too many packs with links. Player+ allows 25",
+        "tooMany": "Too often. Try again in a few minutes",
+        "tooManyFiles": "The pack has too many files for a link"
+      },
+      "inviteText": "Let’s play together! Pack “{name}” ({version}){server}.\nOpen the link and the launcher sets everything up:\n{code}"
+    },
+    "configs": {
+      "short": "Mod settings",
+      "title": "Mod settings",
+      "folder": "Open folder",
+      "search": "File or a word inside",
+      "loading": "Looking for settings files…",
+      "pick": "Pick a file on the left",
+      "pickText": "Search by mod name. The previous version is saved before every edit, so you can always go back",
+      "empty": "No settings yet",
+      "emptyText": "Mods create them on the first launch. Run the pack once and come back",
+      "nothing": "Nothing found",
+      "inside": "Found inside files",
+      "edited": "You have edited this file",
+      "wasReset": "Reset, can be restored",
+      "simple": "Simple",
+      "text": "Text",
+      "history": "History",
+      "filter": "Find a setting",
+      "save": "Save",
+      "undo": "Undo",
+      "reset": "Reset",
+      "resetHint": "The mod will create the file again with its own settings",
+      "resetTitle": "Reset the mod’s settings?",
+      "resetText": "The mod creates the file again on the next launch. The current one stays in the history",
+      "notSaved": "There are unsaved changes",
+      "safe": "The previous version goes to the history before saving",
+      "playing": "The game is running: the mod may write its own settings over yours on exit",
+      "problem": "The file seems to have an error",
+      "problemLine": "Looks like an error on line {0}",
+      "problemTitle": "Save with an error?",
+      "saveAnyway": "Save anyway",
+      "needNumber": "A number is needed here",
+      "badValue": "This value can’t be written here",
+      "saved": "Saved",
+      "savedText": "Takes effect on the next launch",
+      "failed": "Could not save",
+      "leaveTitle": "Save changes?",
+      "drop": "Don’t save",
+      "cannotOpen": "This file can’t be opened here",
+      "notText": "It isn’t plain text, and saving would damage it",
+      "readError": "The file can’t be read",
+      "noHistory": "The history is empty",
+      "noHistoryText": "It appears after the first save",
+      "historyText": "The current file goes to the history too, so you can move both ways.",
+      "first": "The very first one, before any edits",
+      "show": "What changes",
+      "restore": "Restore",
+      "restored": "Version restored",
+      "restoredText": "Takes effect on the next launch",
+      "same": "No differences"
+    },
+    "year": {
+      "title": "Year in review",
+      "settingsText": "Your Minecraft year on cards",
+      "ready": "Your {0} on cards",
+      "show": "Watch",
+      "toast": "Your {0} in review is ready",
+      "toastText": "Favourite word, server, streaks and more",
+      "prev": "Previous card",
+      "next": "Next card",
+      "since": "Words, commands and opponents are counted since version 5.6 and will appear once you play.",
+      "hours": [
+        "hour",
+        "hours",
+        "hours"
+      ],
+      "minutes": [
+        "minute",
+        "minutes",
+        "minutes"
+      ],
+      "days": [
+        "day",
+        "days",
+        "days"
+      ],
+      "times": [
+        "time",
+        "times",
+        "times"
+      ],
+      "messages": [
+        "message",
+        "messages",
+        "messages"
+      ],
+      "commands": [
+        "command",
+        "commands",
+        "commands"
+      ],
+      "kills": [
+        "kill",
+        "kills",
+        "kills"
+      ],
+      "playersKilled": [
+        "player in a row",
+        "players in a row",
+        "players in a row"
+      ],
+      "deaths": [
+        "death",
+        "deaths",
+        "deaths"
+      ],
+      "intro": {
+        "kicker": "Year in review, {0}",
+        "text": "Flip through and see what it was like.",
+        "running": "The year is not over yet, so the numbers will still change."
+      },
+      "time": {
+        "kicker": "Your time in the game",
+        "long": "That is {0} without sleep. You launched the game {1}.",
+        "short": "You launched the game {0}."
+      },
+      "server": {
+        "kicker": "The server that became home",
+        "text": "{0} on a single server."
+      },
+      "version": {
+        "kicker": "Favourite version",
+        "text": "You played it for {0}."
+      },
+      "pack": {
+        "kicker": "Favourite instance",
+        "text": "You spent {0} in it."
+      },
+      "word": {
+        "kicker": "Favourite chat word",
+        "text": "You wrote it {0}. In total you sent {1}."
+      },
+      "command": {
+        "kicker": "Favourite command",
+        "text": "Typed {0}. In total this year: {1}."
+      },
+      "prey": {
+        "kicker": "Your most frequent victim",
+        "player": "Killed by you {0}. This looks personal.",
+        "mob": "Killed by you {0}."
+      },
+      "killer": {
+        "kicker": "Who killed you most often",
+        "player": "{0} this year. You know whom to get back at.",
+        "mob": "{0} this year. Watch your back."
+      },
+      "wins": {
+        "kicker": "Best streak without dying",
+        "text": "In total this year: {0}."
+      },
+      "losses": {
+        "kicker": "The darkest streak: deaths in a row",
+        "text": "Without a single kill in between. In total this year: {0}."
+      },
+      "part": {
+        "kicker": "Your time of day",
+        "night": "Night",
+        "morning": "Morning",
+        "day": "Daytime",
+        "evening": "Evening",
+        "text": "{0}% of your playtime falls here. Your busiest hour is {1}."
+      },
+      "run": {
+        "kicker": "Days in a row in the game",
+        "text": "From {0} to {1}. Your biggest day was {2}: {3}."
+      },
+      "facts": {
+        "time": "in game",
+        "days": "days played",
+        "longest": "longest session",
+        "kills": "kills",
+        "deaths": "deaths",
+        "messages": "chat messages"
+      },
+      "persona": {
+        "kicker": "This year you are",
+        "newcomer": {
+          "name": "Newcomer",
+          "text": "Your world has only begun: the first blocks are down."
+        },
+        "survivor": {
+          "name": "Survivor",
+          "text": "A bit of everything: building, fighting, wandering. A classic."
+        },
+        "fighter": {
+          "name": "Duelist",
+          "text": "You hold a sword more often than a pickaxe."
+        },
+        "talker": {
+          "name": "Chat soul",
+          "text": "The game is fine, but the chat matters more."
+        },
+        "owl": {
+          "name": "Night owl",
+          "text": "While the others sleep, you dig."
+        },
+        "early": {
+          "name": "Early bird",
+          "text": "Blocks instead of morning exercise."
+        },
+        "marathon": {
+          "name": "Marathoner",
+          "text": "When you log in, you stay."
+        },
+        "explorer": {
+          "name": "Explorer",
+          "text": "No server could hold you for long."
+        },
+        "collector": {
+          "name": "Collector",
+          "text": "One instance is not enough. Neither are two."
+        },
+        "loyal": {
+          "name": "Loyal player",
+          "text": "One server, and that says it all."
+        },
+        "builder": {
+          "name": "World owner",
+          "text": "Your world, your rules, no neighbours."
+        }
+      },
+      "empty": {
+        "title": "Nothing yet",
+        "text": "Play for at least ten minutes and the first cards will appear here."
+      },
+      "remove": {
+        "button": "Delete this review",
+        "title": "Delete the {0} review?",
+        "text": "Words, commands and opponents will be erased for good. Overall statistics and achievements will stay.",
+        "confirm": "Delete",
+        "done": "The {0} review was deleted",
+        "failed": "Could not delete the review"
+      }
     }
   }
 }

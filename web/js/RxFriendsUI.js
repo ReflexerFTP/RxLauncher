@@ -431,7 +431,6 @@ class RxFriendsUI {
     // ---------- профиль ----------
     static profileAction = async (action) => {
         if (action === "admin") return RxAdminUI.open();
-        if (action === "profile") return RxProfiles.open({id: RxAccount.user?.id});
         if (action === "backups") return RxBackups.open();
         if (action === "rename") return RxFriendsUI.rename();
         if (action === "site") return openExternal(`${SITE_URL}/account/`);
@@ -606,7 +605,7 @@ class RxFriendsUI {
         });
         $card.on("click", '[data-friends-action]', function () {
             const action = this.dataset.friendsAction;
-            if (["admin", "rename", "password", "site", "logout", "delete"].includes(action)) RxFriendsUI.profileAction(action);
+            if (["admin", "rename", "password", "backups", "site", "logout", "delete"].includes(action)) RxFriendsUI.profileAction(action);
         });
         $card.on("submit", "[data-friends-add]", (event) => { event.preventDefault(); RxFriendsUI.addFriend(); });
         $card.on("click", "[data-friend-action]", function () {

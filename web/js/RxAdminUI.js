@@ -46,7 +46,8 @@ class RxAdminUI {
 
     static renderStats = (stats) => {
         const chips = [[RxAdminUI.t("total"), stats.users], [RxAdminUI.t("online"), stats.online],
-            ...RxFriendsUI.GROUPS.map(group => [RxFriendsUI.groupName(group), stats.groups?.[group] || 0])];
+            // Группы, в которых никого нет, только занимают место
+            ...RxFriendsUI.GROUPS.map(group => [RxFriendsUI.groupName(group), stats.groups?.[group] || 0]).filter(([, count]) => count > 0)];
         RxAdminUI.$modal().find("[data-admin-stats]").html(chips.map(([name, value]) =>
             `<span class="rxad-stat"><b>${Number(value) || 0}</b>${RxAdminUI.escape(name)}</span>`).join(""));
     };
@@ -78,20 +79,24 @@ class RxAdminUI {
     };
 
     static setGroup = async ($select, id) => {
-        const user = RxAdminUI.users.find(item => item.id === id);
+        const user = RxAdminUI.find(id);
         try {
             const data = await RxAccount.call("admin/group", {id, group: $select.val()});
             RxAdminUI.replace(data.user);
             RxToasts.create(RxAdminUI.t("groupSet").replace("{0}", RxFriendsUI.groupName(data.user.group)), "shield_person", data.user.nick, "success");
             RxAdminUI.load();
+            if (RxAdminUI.cardShown(id)) RxAdminUI.openPlayer(id);
         } catch (error) {
             $select.val(user?.group || "player");
             RxToasts.create(RxAccount.errorText(error), "error", "", "error");
         }
     };
 
+    static find = (id) => RxAdminUI.users.find(item => item.id === id) || (RxAdminUI.card?.id === id ? RxAdminUI.card : null);
+    static cardShown = (id) => RxAdminUI.card?.id === id && RxAdminUI.$modal().find('[data-admin-pane="player"]').prop("hidden") === false;
+
     static action = async (id, action) => {
-        const user = RxAdminUI.users.find(item => item.id === id);
+        const user = RxAdminUI.find(id);
         if (!user) return;
         try {
             if (action === "info") return RxAdminUI.openPlayer(id);
@@ -122,7 +127,10 @@ class RxAdminUI {
                 await RxAccount.call("admin/delete", {id});
                 RxToasts.create(RxAdminUI.t("deleted"), "delete_forever", user.nick);
                 RxAdminUI.load();
+                if (RxAdminUI.cardShown(id)) RxAdminUI.showPane("players");
+                return;
             }
+            if (RxAdminUI.cardShown(id)) RxAdminUI.openPlayer(id);
         } catch (error) {
             RxToasts.create(RxAccount.errorText(error), "error", "", "error");
         }
@@ -146,6 +154,7 @@ class RxAdminUI {
 
     // ---------- всё об игроке ----------
     static openToken = 0;
+    static card = null; // открытый игрок: его может не быть в текущем списке
     static openPlayer = async (id) => {
         const token = ++RxAdminUI.openToken;
         const $pane = RxAdminUI.$modal().find('[data-admin-pane="player"]');
@@ -156,52 +165,68 @@ class RxAdminUI {
             if (token !== RxAdminUI.openToken) return;
             const user = data.user;
             const esc = RxAdminUI.escape;
-            const fact = (label, value) => `<div class="rxad-fact"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+            RxAdminUI.card = user;
+            const self = user.id === RxAccount.user?.id;
             const now = user.presence?.online
                 ? (user.presence.status === "playing" ? RxFriendsUI.statusHtml({...user.presence, online: true}) : RxFriendsUI.statusHtml({online: true}))
-                : RxFriendsUI.statusHtml({online: false, seen: user.seen, last: user.last});
+                : RxFriendsUI.statusHtml({online: false, seen: user.seen});
             const days = Array.from({length: 30}, (_, i) => new Date(Date.now() - (29 - i) * 86400e3).toISOString().slice(0, 10));
             const active = new Set(data.activeDays);
+            const dayLabel = day => RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "long"}).format(new Date(day));
             const copyModes = MESSAGES.friends.copyModes;
-            $pane.html(`
-                <div class="rxad-player-head">
-                    <button class="transparent square small" data-admin-back title="${esc(RxAdminUI.t("back"))}"><span class="material-symbols-outlined">arrow_back</span></button>
-                    <img alt="" src="${esc(RxFriendsUI.head(user.nick, 56))}"/>
-                    <div class="rxad-player-name">
+            const fact = (label, value) => `<div class="ap-fact"><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
+            const act = (attr, icon, label, {danger = false, disabled = false} = {}) => `<button type="button" class="ap-act${danger ? " danger" : ""}" ${attr}${disabled ? " disabled" : ""}><span class="material-symbols-outlined">${icon}</span><span>${esc(label)}</span></button>`;
+            const box = (title, body, extra = "") => `<section class="ap-box"><header><b>${esc(title)}</b>${extra ? `<span>${esc(extra)}</span>` : ""}</header>${body}</section>`;
+            const line = (label, value) => `<div class="ap-line"><span>${esc(label)}</span>${value}</div>`;
+            const text = (value) => `<b>${esc(value)}</b>`;
+            const groups = RxFriendsUI.GROUPS.map(group => `<option value="${group}"${group === user.group ? " selected" : ""}>${esc(RxFriendsUI.groupName(group))}</option>`).join("");
+            $pane.html(`<div class="ap" data-admin-id="${esc(user.id)}">
+                <div class="ap-hero" data-group="${esc(user.group)}">
+                    <button type="button" class="ap-back" data-admin-back title="${esc(RxAdminUI.t("back"))}" aria-label="${esc(RxAdminUI.t("back"))}"><span class="material-symbols-outlined">arrow_back</span></button>
+                    <img alt="" src="${esc(RxFriendsUI.head(user.nick, 96))}"/>
+                    <div class="ap-who">
                         <strong>${esc(user.nick)}${RxFriendsUI.groupBadge(user.group)}${user.banned ? `<span class="rxad-ban">${esc(RxAdminUI.t("bannedBadge"))}</span>` : ""}</strong>
                         <div class="fr-status">${now}</div>
                     </div>
                 </div>
-                <div class="rxad-facts">
+                <div class="ap-acts">
+                    ${act('data-admin-action="rename"', "edit", RxAdminUI.t("rename"))}
+                    ${act('data-admin-action="password"', "key", RxAdminUI.t("resetPassword"))}
+                    ${act("data-admin-logout-all", "logout", RxAdminUI.t("logoutShort"), {disabled: !data.sessions.length})}
+                    ${act('data-admin-action="ban"', user.banned ? "lock_open" : "block", user.banned ? RxAdminUI.t("unban") : RxAdminUI.t("ban"), {danger: !user.banned, disabled: self})}
+                    ${act('data-admin-action="delete"', "delete_forever", RxAdminUI.t("delete"), {danger: true, disabled: self})}
+                </div>
+                <div class="ap-facts">
                     ${fact(RxAdminUI.t("playTime"), RxAdminUI.hoursText(user.playSeconds))}
                     ${fact(RxAdminUI.t("friendsCount"), String(data.friends.length))}
-                    ${fact(RxAdminUI.t("created"), RxAdminUI.dateTime(user.created))}
+                    ${fact(RxAdminUI.t("created"), RxAdminUI.ago(user.created))}
                     ${fact(RxAdminUI.t("lastSeen"), RxAdminUI.dateTime(user.seen))}
-                    ${fact("Discord", user.discord || RxAdminUI.t("notLinked"))}
-                    ${fact(RxAdminUI.t("password"), user.hasPassword ? RxAdminUI.t("passwordSet") : RxAdminUI.t("passwordNone"))}
-                    ${fact(RxAdminUI.t("copyMode"), copyModes[user.copyMode] || copyModes.nobody)}
-                    ${fact(RxAdminUI.t("renamed"), user.renamed ? RxAdminUI.dateTime(user.renamed) : RxAdminUI.t("never"))}
                 </div>
-                <div class="rxad-section">${esc(RxAdminUI.t("lastGame"))}</div>
-                <div class="fr-status">${user.last?.version ? RxFriendsUI.gameChips(user.last) + `<span class="fr-time">${esc(RxAdminUI.dateTime(user.last.at))}</span>` : "—"}</div>
-                <div class="rxad-section">${esc(RxAdminUI.t("activity").replace("{0}", data.activeDays.length))}</div>
-                <div class="rxad-days">${days.map(day => `<i class="${active.has(day) ? "on" : ""}" title="${esc(day)}"></i>`).join("")}</div>
-                <div class="rxad-section">${esc(RxAdminUI.t("friendsCount"))} · ${data.friends.length}</div>
-                <div class="rxad-people">${data.friends.length ? data.friends.map(friend => `<span>${friend.online ? "<i></i>" : ""}${esc(friend.nick)}</span>`).join("") : `<em>${esc(RxAdminUI.t("none"))}</em>`}</div>
-                <div class="rxad-section">${esc(RxAdminUI.t("devices"))} · ${data.sessions.length}</div>
-                <div class="rxad-sessions">${data.sessions.map(item => `<div><span class="material-symbols-outlined">devices</span>${esc(RxAdminUI.t("signedIn").replace("{0}", RxAdminUI.dateTime(item.created)))}<em>${esc(RxAdminUI.t("used").replace("{0}", RxAdminUI.dateTime(item.used)))}</em></div>`).join("") || `<em>${esc(RxAdminUI.t("none"))}</em>`}</div>
-                <div class="rxad-section">${esc(RxAdminUI.t("cape"))}</div>
-                ${user.cape ? `<div class="rxad-cape">
-                    <img alt="" src="${esc(user.cape.url)}"/>
-                    <div><span>${esc(`${user.cape.width}×${user.cape.height} · ${RxAdminUI.dateTime(user.cape.updated)}`)}</span>
-                        <em>${esc([user.nick, ...(user.capeNicks || [])].join(", "))}</em></div>
-                    <button class="transparent" data-admin-cape-delete><span class="material-symbols-outlined">delete</span><span>${esc(RxAdminUI.t("capeDelete"))}</span></button>
-                </div>` : `<em class="rxad-none">${esc(RxAdminUI.t("none"))}</em>`}
-                <div class="rxad-section">${esc(RxAchievements.t("title", "Достижения"))}</div>
-                ${RxAchievements.adminHtml(user.achievements)}
-                <div class="rxad-player-actions">
-                    <button class="transparent" data-admin-logout-all ${data.sessions.length ? "" : "disabled"}><span class="material-symbols-outlined">logout</span><span>${esc(RxAdminUI.t("logoutAll"))}</span></button>
-                </div>`);
+                <div class="ap-cols">
+                    <div class="ap-col">
+                        ${box(RxAdminUI.t("activityTitle"), `<div class="ap-days">${days.map(day => `<i class="${active.has(day) ? "on" : ""}" title="${esc(dayLabel(day))}"></i>`).join("")}</div>
+                            <div class="ap-axis"><span>${esc(dayLabel(days[0]))}</span><span>${esc(RxAdminUI.t("today"))}</span></div>`, RxAdminUI.t("activityDays").replace("{0}", data.activeDays.length))}
+                        ${box(RxAdminUI.t("lastGame"), user.last?.version ? `<div class="fr-status">${RxFriendsUI.gameChips(user.last)}</div>` : `<p class="ap-none">${esc(RxAdminUI.t("noGame"))}</p>`, user.last?.version ? RxAdminUI.dateTime(user.last.at) : "")}
+                        ${box(RxAdminUI.t("friendsCount"), data.friends.length ? `<div class="ap-people">${data.friends.map(friend => `<span><img alt="" loading="lazy" src="${esc(RxFriendsUI.head(friend.nick, 24))}"/>${esc(friend.nick)}${friend.online ? "<i></i>" : ""}</span>`).join("")}</div>`
+                            : `<p class="ap-none">${esc(RxAdminUI.t("none"))}</p>`, String(data.friends.length))}
+                    </div>
+                    <div class="ap-col">
+                        ${box(RxAdminUI.t("account"), line(RxAdminUI.t("group"), `<select class="rxad-select" data-admin-set-group aria-label="${esc(RxAdminUI.t("group"))}">${groups}</select>`)
+                            + line("Discord", text(user.discord || RxAdminUI.t("notLinked")))
+                            + line(RxAdminUI.t("password"), text(user.hasPassword ? RxAdminUI.t("passwordSet") : RxAdminUI.t("passwordNone")))
+                            + line(RxAdminUI.t("copyMode"), text(copyModes[user.copyMode] || copyModes.nobody))
+                            + line(RxAdminUI.t("renamed"), text(user.renamed ? RxAdminUI.dateTime(user.renamed) : RxAdminUI.t("never")))
+                            + (user.cape ? "" : line(RxAdminUI.t("cape"), text(RxAdminUI.t("none")))))}
+                        ${user.cape ? box(RxAdminUI.t("cape"), `<div class="ap-cape"><img alt="" src="${esc(user.cape.url)}"/>
+                            <div><b>${esc([user.nick, ...(user.capeNicks || [])].join(", "))}</b><span>${esc(`${user.cape.width}×${user.cape.height} · ${RxAdminUI.dateTime(user.cape.updated)}`)}</span></div>
+                            <button type="button" class="ap-back" data-admin-cape-delete title="${esc(RxAdminUI.t("capeDelete"))}" aria-label="${esc(RxAdminUI.t("capeDelete"))}"><span class="material-symbols-outlined">delete</span></button></div>`) : ""}
+                        ${box(RxAdminUI.t("devices"), data.sessions.map(item => `<div class="ap-dev"><span class="material-symbols-outlined">computer</span><div><b>${esc(RxAdminUI.t("signedIn").replace("{0}", RxAdminUI.dateTime(item.created)))}</b><span>${esc(RxAdminUI.t("used").replace("{0}", RxAdminUI.dateTime(item.used)))}</span></div></div>`).join("")
+                            || `<p class="ap-none">${esc(RxAdminUI.t("none"))}</p>`, String(data.sessions.length))}
+                    </div>
+                </div>
+                ${box(RxAchievements.t("title", "Достижения"), RxAchievements.adminHtml(user.achievements))}
+            </div>`);
+            $pane.find("select").each((_, select) => RxSelect.enhance(select));
             RxAchievements.bindAdmin($pane, id, () => RxAdminUI.openPlayer(id));
             // Неподобающий плащ: удалить картинку и привязанные ники
             $pane.find("[data-admin-cape-delete]").on("click", async () => {

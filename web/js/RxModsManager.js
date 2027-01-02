@@ -625,7 +625,7 @@ class RxModsManager {
 
     static remove = fileName => RxModsManager.removeFiles([fileName], false);
 
-    static removeAll = () => {
+    static removeAll = async () => {
         const context = RxModsManager.getContext();
         if (!context) return false;
         const names = RxModsManager.scan().map(file => file.fileName);
@@ -639,7 +639,15 @@ class RxModsManager {
             }
         }
         if (!names.length) return false;
-        if (!window.confirm(RxModsManager.message("confirmDeleteAll", "Удалить все моды выбранной версии?"))) return false;
+        const confirmed = await RxDialog.confirm({
+            icon: "delete_sweep",
+            title: RxModsManager.message("confirmDeleteAll", "Удалить все моды?"),
+            text: RxModsManager.message("confirmDeleteAllText", "{0}: модов {1}. Вернуть их можно клавишами Ctrl+Z на этой же странице.")
+                .replace("{0}", context.displayName).replace("{1}", names.length),
+            confirmText: RxModsManager.message("deleteAll", "Удалить все"),
+            danger: true
+        });
+        if (!confirmed) return false;
         return RxModsManager.removeFiles(names, true);
     };
 
@@ -650,20 +658,53 @@ class RxModsManager {
             if (context.packId !== null) {
                 if (!await RxPacks.deletePackMods(context.packId, names)) throw new Error(context.displayName);
             } else {
-                for (const name of names) {
-                    const file = RxModsManager.resolveManagedPath(name, context);
-                    // Уже удалённый вручную файл — не повод бросать остальные
-                    if (!file) continue;
-                    await fsPromises.unlink(file).catch(error => { if (error?.code !== "ENOENT") throw error; });
+                const snap = RxSnapshots.begin(context.gameRoot, {kind: "deleted", label: names.slice(0, 3).join(", ")});
+                try {
+                    for (const name of names) {
+                        const file = RxModsManager.resolveManagedPath(name, context);
+                        // Уже удалённый вручную файл — не повод бросать остальные
+                        if (!file || !fs.existsSync(file)) continue;
+                        RxSnapshots.moveOut(snap, file);
+                    }
+                } finally {
+                    // Не удалось убрать часть файлов — то, что уже убрано, всё равно можно вернуть
+                    if (RxSnapshots.isEmpty(snap)) RxSnapshots.discard(snap);
+                    else RxSnapshots.commit(snap);
                 }
             }
             names.forEach(name => RxModsManager.expanded.delete(name));
             RxCollector.writeLog(`Mods: Deleted ${names.length} [version=${context.versionId}]`);
-            if (all) RxToasts.create(RxModsManager.message("allDeleted", "Все моды удалены"), "delete_sweep", String(names.length));
-            else RxToasts.create(RxModsManager.message("deleted", "Мод удалён"), "delete", names[0]);
+            const deleted = RxSnapshots.lastDeleted(context.gameRoot);
+            const undo = deleted ? {duration: 10000, action: {label: RxModsManager.message("undo", "Вернуть"),
+                onClick: () => RxModsManager.undoDelete(context.gameRoot, deleted.id)}} : {};
+            const hint = RxModsManager.message("undoHint", "Ctrl+Z — вернуть");
+            if (all) RxToasts.create(RxModsManager.message("allDeleted", "Все моды удалены"), "delete_sweep", `${names.length} · ${hint}`, undo);
+            else RxToasts.create(RxModsManager.message("deleted", "Мод удалён"), "delete", `${names[0]} · ${hint}`, undo);
             return true;
         } catch (error) {
             RxToasts.create(MESSAGES.mods.deleteFailed, "error", error.message, "error");
+            return false;
+        } finally {
+            RxModsManager.refresh();
+        }
+    };
+
+    // Вернуть последнее удаление (Ctrl+Z на странице «Моды» или кнопка в уведомлении)
+    static undoDelete = async (gameRoot = RxModsManager.getContext()?.gameRoot, id = "") => {
+        if (!gameRoot) return false;
+        const target = id || RxSnapshots.lastDeleted(gameRoot)?.id;
+        if (!target) {
+            RxToasts.create(RxModsManager.message("undoNone", "Возвращать нечего"), "undo", RxModsManager.message("undoNoneText", "В этой сборке моды не удаляли"));
+            return false;
+        }
+        try {
+            const restored = await RxSnapshots.restoreDeleted(gameRoot, target);
+            RxToasts.create(RxModsManager.message("undone", "Моды вернулись"), "undo",
+                restored.length === 1 ? restored[0] : RxModsManager.message("undoneCount", "Файлов: {0}").replace("{0}", restored.length), "success");
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Mods: Undo failed [error=${error?.message || error}]`);
+            RxToasts.create(RxModsManager.message("undoFailed", "Не удалось вернуть моды"), "error", error.message, "error");
             return false;
         } finally {
             RxModsManager.refresh();
@@ -752,6 +793,7 @@ class RxModsManager {
             if (action === "bisect" && typeof RxModBisect !== "undefined") RxModBisect.start();
             if (action === "safe-start") RxSafeStart.launch();
             if (action === "keys") RxKeybinds.open();
+            if (action === "configs") RxModConfigs.open();
             if (action === "backup") RxModsManager.backup();
             if (action === "rollback") RxModsManager.rollback();
             if (action === "folder") RxModsManager.openFolder();

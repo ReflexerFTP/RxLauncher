@@ -11,6 +11,15 @@
         <button type="button" data-srv-act="add"><span class="material-symbols-outlined">add</span><span>{{servers.add}}</span></button>
     </header>
     <p class="srv-note" data-srv-note hidden><span class="material-symbols-outlined">shield_lock</span><span>{{servers.privacy}}</span></p>
+    <div class="srv-bar">
+        <label class="srv-find"><span class="material-symbols-outlined">search</span><input type="text" data-srv-query maxlength="60" spellcheck="false" autocomplete="off" placeholder="{{servers.search}}"/></label>
+        <div class="srv-chips" data-srv-tabs></div>
+        <select class="srv-sort" data-srv-sort aria-label="{{servers.sort}}">
+            <option value="most">{{servers.sortMost}}</option>
+            <option value="least">{{servers.sortLeast}}</option>
+            <option value="name">{{servers.sortName}}</option>
+        </select>
+    </div>
     <div class="srv-list" data-srv-list></div>
-    <div class="srv-empty" data-srv-empty hidden><span class="material-symbols-outlined">dns</span><h2>{{servers.emptyTitle}}</h2><p>{{servers.emptyText}}</p></div>
+    <div class="srv-empty" data-srv-empty hidden><span class="material-symbols-outlined">dns</span><h2></h2><p></p></div>
 </div>

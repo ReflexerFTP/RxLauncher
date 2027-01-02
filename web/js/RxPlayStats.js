@@ -530,6 +530,7 @@ class RxPlayStats {
         }, true);
 
         RxPlayStats.data.activeSession = RxPlayStats.currentSession;
+        RxPlayStats.forYear("launch", versionId);
         RxPlayStats.data.totals.sessions++;
         RxPlayStats.touchDimension("versions", versionId, now).sessions++;
         RxPlayStats.touchDimension("nicknames", nickname, now).sessions++;
@@ -785,6 +786,12 @@ class RxPlayStats {
             RxPlayStats.confirmPendingServer(now);
         }
 
+        // Без агента свои сообщения узнаются по нику в чате
+        if (isChatLine && !session.hearsPlayer && typeof RxYear !== "undefined") {
+            const own = RxYear.ownChat(RxPlayStats.normalizeChatText(line.replace(/^.*?(?:\[CHAT\]\s*|ChatComponent\/\]:\s*)/i, "")), session.nickname);
+            if (own) RxYear.say({text: own}, now, session.nickname);
+        }
+
         RxPlayStats.detectCombatEvent(line, now);
         return true;
     };
@@ -849,6 +856,7 @@ class RxPlayStats {
         if (!session || !session.agentToken || token.toLowerCase() !== session.agentToken.toLowerCase()) return false;
         const nickname = session.nickname.toLocaleLowerCase("en-US");
         if (payload === "READY" || payload.startsWith("HOOK ")) {
+            if (payload.startsWith("HOOK tag=say ")) session.hearsPlayer = true;
             if (!session.agentReady) {
                 session.agentReady = true;
                 RxCollector.writeLog("Statistics: In-game stats agent active");
@@ -857,6 +865,18 @@ class RxPlayStats {
         }
         // Кадры разбирает RxFps, для статистики боёв они не нужны
         if (payload.startsWith("FPS ")) return true;
+        // Для «Итогов года»: что игрок отправил в чат и кто его убил
+        if (payload.startsWith("SAY ")) {
+            const said = payload.match(/^SAY (cmd|text)=(.+)$/);
+            if (said) RxPlayStats.forYear("say", said[1] === "cmd" ? {command: said[2]} : {text: said[2]}, timestamp, session.nickname);
+            return true;
+        }
+        const slain = payload.match(/^SLAIN kind=(player|mob|any) by=(.+)$/);
+        if (slain) {
+            const isPlayer = slain[1] === "player" || slain[1] === "any" && RxPlayStats.NICKNAME.test(slain[2]) && !RxPlayStats.SHOOTERS.test(slain[2]);
+            RxPlayStats.forYear("slain", slain[2], isPlayer, timestamp);
+            return true;
+        }
         if (payload.startsWith("DEATH")) {
             const src = (payload.match(/\bsource=([A-Za-z0-9_-]+)/) || [])[1] || "agent";
             if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) {
@@ -871,18 +891,19 @@ class RxPlayStats {
             if (victim && victim === nickname) return true;
             // Убийства мобов агент уже дедуплицировал по сущности и паре combat/stat — серия мобов за 1 удар не режется
             if (kind === "mob") {
-                RxPlayStats.recordKill(`agent-${src}`, timestamp);
+                const mob = (payload.match(/\bname=(.+)$/) || [])[1] || (payload.match(/\bvictim=(\S+)/) || [])[1] || "";
+                RxPlayStats.recordKill(`agent-${src}`, timestamp, {name: mob, player: false});
                 return true;
             }
             if (victim) {
                 if (!RxPlayStats.isDuplicateEvent(`kill:self:${victim}`, timestamp)) {
                     RxPlayStats.recentLogEvents.set(crypto.createHash("sha1").update(`kill:agent:player`).digest("hex"), timestamp);
-                    RxPlayStats.recordKill(`agent-${src}`, timestamp);
+                    RxPlayStats.recordKill(`agent-${src}`, timestamp, {name: payload.match(/\bvictim=(\S+)/)[1], player: true});
                 }
                 return true;
             }
             if (!RxPlayStats.isDuplicateEvent(`kill:agent:${kind}`, timestamp)) {
-                RxPlayStats.recordKill(`agent-${src}`, timestamp);
+                RxPlayStats.recordKill(`agent-${src}`, timestamp, {player: kind === "player"});
             }
             return true;
         }
@@ -903,7 +924,7 @@ class RxPlayStats {
                 }
                 if (RxPlayStats.HUD_KILL_HINT.test(text)) {
                     if (!RxPlayStats.isDuplicateEvent(`kill:hud:${text.toLocaleLowerCase("en-US").slice(0, 48)}`, timestamp)) {
-                        RxPlayStats.recordKill(`agent-${kind}`, timestamp);
+                        RxPlayStats.recordKill(`agent-${kind}`, timestamp, {player: true});
                     }
                     return true;
                 }
@@ -965,9 +986,10 @@ class RxPlayStats {
         if (killerLower === nickname && victimLower !== nickname) {
             // Ключ по жертве: одно убийство, о котором сервер пишет несколькими сообщениями, не задваивается
             if (!RxPlayStats.isDuplicateEvent(`kill:self:${victimLower}`, timestamp)) {
-                RxPlayStats.recordKill(sourcePrefix, timestamp);
+                RxPlayStats.recordKill(sourcePrefix, timestamp, {name: victim, player: true});
             }
         } else if (victimLower === nickname && killerLower !== nickname) {
+            RxPlayStats.forYear("slain", killer, true, timestamp);
             if (!RxPlayStats.isDuplicateEvent(`death:${nickname}`, timestamp)) {
                 RxPlayStats.recordDeath(sourcePrefix, timestamp);
             }
@@ -1014,9 +1036,25 @@ class RxPlayStats {
         session.eventsByWorld[key][type] = RxPlayStats.number(session.eventsByWorld[key][type]) + 1;
     };
 
-    static recordKill = (source = "log", timestamp = Date.now()) => {
+    static NICKNAME = /^[A-Za-z0-9_]{3,16}$/;
+    // Стрела и взрыв бывают и от игрока, и от моба: английские имена мобов похожи на ники
+    static SHOOTERS = /^(?:skeleton|stray|bogged|parched|drowned|blaze|ghast|creeper|witch|pillager|piglin|breeze|wither|shulker|guardian|illusioner|evoker|warden|llama|vex|phantom)$/i;
+
+    // «Итоги года» ведут свой счёт; их ошибка не должна задеть общую статистику
+    static forYear = (method, ...args) => {
+        if (typeof RxYear === "undefined") return;
+        try {
+            RxYear[method](...args);
+        } catch (error) {
+            RxCollector.writeLog(`Year: ${method} failed [error=${error?.message || error}]`);
+        }
+    };
+
+    // prey — {name, player}, если известно, кого убили
+    static recordKill = (source = "log", timestamp = Date.now(), prey = {}) => {
         const session = RxPlayStats.currentSession;
         if (!session) return false;
+        RxPlayStats.forYear("kill", prey, timestamp);
         RxPlayStats.checkpoint(false, timestamp);
         session.kills++;
         session.currentKillStreak++;
@@ -1048,6 +1086,7 @@ class RxPlayStats {
     static recordDeath = (source = "log", timestamp = Date.now()) => {
         const session = RxPlayStats.currentSession;
         if (!session) return false;
+        RxPlayStats.forYear("death", timestamp);
         RxPlayStats.checkpoint(false, timestamp);
         session.deaths++;
         if (String(source).startsWith("agent-")) session.sources.agentDeaths++;
@@ -1304,6 +1343,7 @@ class RxPlayStats {
         RxPlayStats.worldLocksAtLaunch = {};
         RxPlayStats.vanillaStatsAtLaunch = {};
         RxPlayStats.saveStats();
+        RxPlayStats.forYear("save");
         RxPlayStats.emitUpdate();
         RxCollector.writeLog(`Statistics: Session closed [seconds=${session.playSeconds}] [kills=${session.kills}] [deaths=${session.deaths}]`);
         if (typeof RxPlayStats.syncCloud === "function") {
@@ -1755,6 +1795,7 @@ if (typeof window !== "undefined") {
         if (RxPlayStats.currentSession) {
             RxPlayStats.checkpoint(false);
             RxPlayStats.saveStats();
+            RxPlayStats.forYear("save");
         }
     });
 }

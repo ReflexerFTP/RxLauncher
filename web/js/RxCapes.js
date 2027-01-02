@@ -3,7 +3,7 @@
 // у сервера плащ по нику игрока — поэтому плащи видят только те, кто играет через RxLauncher
 class RxCapes {
     // Агент лежит в assets/agents; перед запуском копируется в кэш и сверяется по SHA-256
-    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "4027608f50dcfd048e50a8bebfbd3f10c02642461ed674cb683d0cf94bef28bf"});
+    static AGENT = Object.freeze({file: "rxcapes.jar", sha256: "0bde056a1e8572060c962e17ff396e848112ce5251f18524aa3b607adf9a7430"});
     static GROUPS = ["developer", "admin", "tester_plus", "player_plus"];
     static CONFIG_KEY = "rxCapesInGame";
     static BADGE_KEY = "rxBadgeInGame";
@@ -24,7 +24,7 @@ class RxCapes {
     // Подключить агент к запуску. Любая ошибка здесь не мешает игре запуститься
     // Один агент на плащи, значок Rx в табе и точную игровую статистику (убийства/смерти);
     // аргумент: «адрес;capes=on;badge=on;stats=<токен>;nick=Steve»
-    static setupLaunch = async (config, activeAccount, versionParsed = null) => {
+    static setupLaunch = async (config, activeAccount, versionParsed = null, server = "") => {
         const capes = RxCapes.enabledInGame();
         const badge = RxCapes.badgeInGame() && RxCapes.badgeVersion(versionParsed);
         const rawStatsToken = String(config?.rxStatsToken || "");
@@ -35,7 +35,10 @@ class RxCapes {
         try { skin = typeof RxSkins === "undefined" ? "" : RxSkins.launchOption(account); } catch (error) { RxCollector.writeLog(`RxCapes: Skin skipped [error=${error?.message || error}]`); }
         // Файл-задвижка: пока он есть, агент держит окно игры скрытым (показ — gate.rs и WindowGate.java)
         const gate = config?.windowGate ? Buffer.from(config.windowGate, "utf8").toString("base64").replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "") : "";
-        if (!capes && !badge && !statsToken && !skin && !gate) return config;
+        // Мир друга по LAN пускает и без лицензии, но при входе по адресу игра обрывала вход сама (JoinTransformer.java)
+        const friendWorld = typeof RxShare !== "undefined" && RxShare.isTunnel(server);
+        const join = friendWorld || ["local", "elyby"].includes(account?.type);
+        if (!capes && !badge && !statsToken && !skin && !gate && !friendWorld) return config;
         try {
             const source = path.join(__dirname, "assets", "agents", RxCapes.AGENT.file);
             const target = path.join(GAME_DATA, "cache", `rxcapes-${RxCapes.AGENT.sha256.slice(0, 12)}.jar`);
@@ -52,6 +55,7 @@ class RxCapes {
             // Свой ник агент отмечает в API (для значка) и использует для сверки убийств/смертей
             const nick = String(account?.nickname || "");
             if (skin) options.push(`skin=${skin}`);
+            if (join) options.push("join=lan");
             if (gate) options.push(`window=${gate}`);
             if ((badge || statsToken || skin) && RxCapes.NICK.test(nick)) options.push(`nick=${nick}`);
             config.customArgs.push(`-javaagent:${target.replaceAll("\\", "/")}=${SITE_URL};${options.join(";")}`);

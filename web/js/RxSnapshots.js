@@ -2,6 +2,9 @@
 // откат возвращает всё как было. Снимки лежат в <папка игры>/rx-snapshots/<id>/ (files/ — файлы, meta/ — манифест)
 class RxSnapshots {
     static KEEP = 8;
+    // Удалённые моды хранятся отдельно от обновлений, чтобы десяток удалений не вытеснил точки отката
+    static KEEP_DELETED = 10;
+    static DELETED_DAYS = 30;
     static META = ["manifest.json", "modrinth.index.json"];
 
     static t = (key, fallback) => MESSAGES.snapshots?.[key] || fallback;
@@ -95,7 +98,49 @@ class RxSnapshots {
     };
 
     static prune = (gameRoot) => {
-        RxSnapshots.list(gameRoot).slice(RxSnapshots.KEEP).forEach(RxSnapshots.discard);
+        const all = RxSnapshots.list(gameRoot);
+        all.filter(snap => snap.kind !== "deleted").slice(RxSnapshots.KEEP).forEach(RxSnapshots.discard);
+        const oldest = Date.now() - RxSnapshots.DELETED_DAYS * 86400000;
+        all.filter(snap => snap.kind === "deleted").forEach((snap, index) => {
+            if (index >= RxSnapshots.KEEP_DELETED || snap.time < oldest) RxSnapshots.discard(snap);
+        });
+    };
+
+    // Последнее удаление модов в этой папке игры — его возвращает Ctrl+Z
+    static lastDeleted = (gameRoot) => RxSnapshots.list(gameRoot).find(snap => snap.kind === "deleted") || null;
+
+    // Вернуть удалённые моды. Возвращаются только сами файлы и их строки в манифесте: всё, что игрок успел
+    // поставить или поменять после удаления, остаётся на месте. Результат — имена вернувшихся файлов
+    static restoreDeleted = async (gameRoot, id) => {
+        const snap = RxSnapshots.list(gameRoot).find(item => item.id === id && item.kind === "deleted");
+        if (!snap) throw new Error("Snapshot not found");
+        const work = async () => {
+            const restored = [];
+            const store = path.join(snap.dir, "files");
+            for (const relative of snap.removed) {
+                const full = RxSnapshots.target(gameRoot, relative);
+                const source = path.join(store, relative);
+                if (!RxSnapshots.inside(store, source)) throw new Error("Unsafe snapshot path");
+                const plain = full.replace(/\.(?:disabled|dis)$/i, "");
+                // Такой мод уже поставили заново — второй экземпляр не нужен
+                if ([plain, `${plain}.disabled`, `${plain}.dis`].some(file => fs.existsSync(file)) || !fs.existsSync(source)) continue;
+                fs.mkdirSync(path.dirname(full), {recursive: true});
+                fs.renameSync(source, full);
+                restored.push(path.basename(full));
+            }
+            if (snap.pack && Array.isArray(snap.entries) && snap.entries.length) {
+                const manifest = RxPacks.getModpackManifest(snap.pack);
+                if (manifest && Array.isArray(manifest.files)) {
+                    const known = new Set(manifest.files.map(item => RxPacks.modKey(item.path || item.name || "")));
+                    const back = snap.entries.filter(item => !known.has(RxPacks.modKey(item.path || item.name || "")));
+                    if (back.length) RxPacks.writeModpackManifest(snap.pack, {...manifest, files: [...manifest.files, ...back]});
+                }
+            }
+            RxSnapshots.discard(snap);
+            RxCollector.writeLog(`Snapshots: Restored deleted mods [id=${id}] [files=${restored.length}]`);
+            return restored;
+        };
+        return snap.pack ? RxPacks.withPackFiles(snap.pack, work) : work();
     };
 
     static isGameRunningIn = (gameRoot) => typeof RxStarter !== "undefined"
@@ -105,6 +150,10 @@ class RxSnapshots {
     static rollback = async (gameRoot, id) => {
         const snap = RxSnapshots.list(gameRoot).find(item => item.id === id);
         if (!snap) throw new Error("Snapshot not found");
+        if (snap.kind === "deleted") {
+            await RxSnapshots.restoreDeleted(gameRoot, id);
+            return true;
+        }
         const work = async () => {
             if (RxSnapshots.isGameRunningIn(gameRoot)) throw new Error("Game is running");
             if (!fs.existsSync(path.join(snap.dir, "snapshot.json"))) throw new Error("Snapshot not found");
@@ -188,7 +237,10 @@ class RxSnapshots {
         const kinds = {
             mods: RxSnapshots.t("kindMods", "Обновление модов"),
             pack: RxSnapshots.t("kindPack", "Обновление сборки"),
-            rollback: RxSnapshots.t("kindRollback", "Перед откатом")
+            rollback: RxSnapshots.t("kindRollback", "Перед откатом"),
+            deleted: RxSnapshots.t("kindDeleted", "Удаление модов"),
+            deps: RxSnapshots.t("kindDeps", "Установка зависимостей"),
+            migrate: RxSnapshots.t("kindMigrate", "Перенос на другую версию")
         };
         const counts = RxSnapshots.t("counts", "вернётся файлов: {0}, уберётся: {1}")
             .replace("{0}", snap.removed.length + snap.replaced.length).replace("{1}", snap.added.length);
@@ -208,7 +260,7 @@ class RxSnapshots {
             text: title,
             choices: list.map(snap => {
                 const info = RxSnapshots.describe(snap);
-                return {value: snap.id, icon: snap.kind === "pack" ? "deployed_code_history" : snap.kind === "rollback" ? "undo" : "extension",
+                return {value: snap.id, icon: snap.kind === "pack" ? "deployed_code_history" : snap.kind === "rollback" ? "undo" : snap.kind === "deleted" ? "delete" : "extension",
                     title: `${format.format(new Date(snap.time))} — ${info.title}`, text: info.text};
             })
         });

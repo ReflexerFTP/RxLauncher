@@ -79,6 +79,7 @@
         <span class="name">{{settings.personalization.backgroundAppearance.title}}</span>
         <div class="description">{{settings.personalization.backgroundAppearance.description}}</div>
     </div>
+    <button class="wallpaper-appearance-reset" type="button">{{settings.personalization.backgroundAppearance.reset}}</button>
     <div class="wallpaper-appearance-controls">
         <label>
             <span>{{settings.personalization.backgroundAppearance.blur}}</span>
@@ -95,10 +96,6 @@
             <output data-output="scale">104%</output>
             <input type="range" min="100" max="120" step="1" value="104" data-wallpaper-setting="scale"/>
         </label>
-        <button class="small transparent wallpaper-appearance-reset" type="button">
-            <span class="material-symbols-outlined">restart_alt</span>
-            <span>{{settings.personalization.backgroundAppearance.reset}}</span>
-        </button>
     </div>
 </div>
 

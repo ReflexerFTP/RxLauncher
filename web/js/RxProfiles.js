@@ -34,6 +34,9 @@ class RxProfiles {
         $modal.find("[data-pf-body]").html('<div class="pf-loading"><span class="material-symbols-outlined spin">progress_activity</span></div>');
         $modal.find("[data-pf-actions], [data-pf-tags]").empty();
         $modal.find("[data-pf-nick]").text(who.nick || "");
+        // Пока грузится — не показываем лицо и баннер предыдущего игрока
+        $modal.removeClass("has-banner editing").find("[data-pf-banner]").css("background-image", "").attr("data-group", "");
+        $modal.find("[data-pf-avatar]").attr("src", RxFriendsUI.head(who.nick || "", 128));
         RxModals.showModal("profile");
         try {
             const data = await RxAccount.call("profile/get", who.id ? {id: who.id} : {nick: who.nick});
@@ -63,13 +66,13 @@ class RxProfiles {
         if (!profile) return;
         const esc = RxProfiles.esc;
         const $modal = $("#modal-profile");
-        $modal.toggleClass("has-banner", Boolean(profile.banner));
+        $modal.toggleClass("has-banner", Boolean(profile.banner)).toggleClass("editing", RxProfiles.editing);
         $modal.find("[data-pf-banner]").css("background-image", profile.banner ? `url("${RxProfiles.url(profile.banner)}")` : "")
             .attr("data-group", profile.group);
-        $modal.find("[data-pf-avatar]").attr("src", RxProfiles.avatar(profile, 96));
+        $modal.find("[data-pf-avatar]").attr("src", RxProfiles.avatar(profile, 128));
         $modal.find("[data-pf-nick]").text(profile.nick);
         const tags = [RxFriendsUI.groupBadge(profile.group)];
-        if (profile.online) tags.push(`<span class="pf-tag online"><i></i>${esc(RxProfiles.t("online", "В сети"))}</span>`);
+        if (!profile.hidden) tags.push(`<span class="pf-tag${profile.online ? " online" : ""}"><i></i>${esc(profile.online ? RxProfiles.t("online", "В сети") : RxProfiles.t("offline", "Не в сети"))}</span>`);
         if (profile.friend) tags.push(`<span class="pf-tag"><span class="material-symbols-outlined">diversity_3</span>${esc(RxProfiles.t("friend", "Друг"))}</span>`);
         if (profile.private) tags.push(`<span class="pf-tag"><span class="material-symbols-outlined">lock</span>${esc(RxProfiles.t("private", "Только для друзей"))}</span>`);
         $modal.find("[data-pf-tags]").html(tags.join(""));
@@ -93,22 +96,34 @@ class RxProfiles {
         }
         if (RxProfiles.editing) return RxProfiles.renderEditor();
 
-        const fact = (icon, label, value) => `<div class="pf-fact"><span class="material-symbols-outlined">${icon}</span><div><b>${esc(value)}</b><span>${esc(label)}</span></div></div>`;
-        const got = (profile.achievements || []).filter(item => item.got);
-        const game = profile.game?.version ? `<div class="pf-section">${esc(RxProfiles.t("playingNow", "Сейчас играет"))}</div>
-            <div class="fr-status">${RxFriendsUI.gameChips(profile.game)}</div>` : "";
+        const fact = (label, value) => `<div class="pf-fact"><b>${esc(value)}</b><span>${esc(label)}</span></div>`;
+        const game = profile.game?.version ? `<div class="pf-game"><span class="material-symbols-outlined">sports_esports</span><b>${esc(RxProfiles.t("playingNow", "Сейчас играет"))}</b>
+            <div class="fr-status">${RxFriendsUI.gameChips(profile.game)}</div></div>` : "";
         $modal.find("[data-pf-body]").html(`
             ${profile.bio ? `<p class="pf-bio">${esc(profile.bio)}</p>` : profile.self ? `<p class="pf-bio empty">${esc(RxProfiles.t("noBio", "Расскажите о себе — нажмите «Редактировать»"))}</p>` : ""}
             <div class="pf-facts">
-                ${fact("schedule", RxProfiles.t("playTime", "в игре"), RxProfiles.hours(profile.playSeconds))}
-                ${fact("cake", RxProfiles.t("since", "аккаунт с"), new Date(profile.created).toLocaleDateString(RxPatchNotes.locale()))}
-                ${fact("diversity_3", RxProfiles.t("friends", "друзей"), String(profile.friendsCount || 0))}
-                ${fact("emoji_events", RxProfiles.t("achievements", "достижений"), `${got.length} / ${(profile.achievements || []).length}`)}
+                ${fact(RxProfiles.t("playTime", "в игре"), RxProfiles.hours(profile.playSeconds))}
+                ${fact(RxProfiles.t("friends", "друзей"), String(profile.friendsCount || 0))}
+                ${fact(RxProfiles.t("since", "аккаунт с"), RxUtils.intl("DateTimeFormat", RxPatchNotes.locale(), {day: "numeric", month: "long", year: "numeric"}).format(new Date(profile.created)))}
             </div>
             ${game}
-            <div class="pf-section">${esc(RxAchievements.t("title", "Достижения"))}</div>
-            <div class="fx-ach-grid pf-ach">${RxAchievements.board(profile.achievements || [], "data-pf-achievement")}</div>
+            ${RxProfiles.trophies(profile.achievements || [])}
         `);
+    };
+
+    // Трофеи одной сеткой: часы, годы и награды отличаются цветом, полученные — яркие
+    static trophies = (list) => {
+        if (!list.length) return "";
+        const esc = RxProfiles.esc, number = RxAchievements.number;
+        const order = {play: 0, age: 1, badge: 2};
+        const items = [...list].sort((a, b) => order[a.kind] - order[b.kind] || (a.kind === "badge" ? 0 : number(a.id) - number(b.id)));
+        const got = items.filter(item => item.got).length;
+        return `<section class="pf-tro">
+            <header><b>${esc(RxAchievements.t("title", "Достижения"))}</b><span>${esc(RxProfiles.t("gotOf", "{0} из {1}").replace("{0}", got).replace("{1}", items.length))}</span></header>
+            <div class="pf-tro-bar"><i style="width:${(got / items.length * 100).toFixed(1)}%"></i></div>
+            <div class="pf-tro-grid">${items.map(item => `<button type="button" class="pf-tro-item${item.got ? " got" : ""}" data-kind="${esc(item.kind)}" data-pf-achievement="${esc(item.id)}" title="${esc(RxAchievements.name(item))}" aria-label="${esc(RxAchievements.name(item))}">
+                <span class="material-symbols-outlined">${RxAchievements.icon(item)}</span><b>${esc(RxAchievements.short(item))}</b></button>`).join("")}</div>
+        </section>`;
     };
 
     // ---------- редактирование ----------

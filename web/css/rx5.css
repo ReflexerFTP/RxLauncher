@@ -66,15 +66,20 @@ body.rx5-bg-image #rx5Backdrop { opacity: 0; }
     inset: 0;
     z-index: -999;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .1) 55%, rgba(0, 0, 0, 0) 80%),
-                linear-gradient(0deg, rgba(0, 0, 0, .75) 0%, rgba(0, 0, 0, 0) 42%);
-    transition: background .6s var(--ease);
 }
 
-/* В разделах (не на главной) фон приглушается сильнее */
-body:not([data-section="content"]) .rx5-shade {
-    background: rgba(0, 0, 0, .55);
+/* Два слоя: градиент главной и ровное затемнение разделов. Браузер не умеет плавно менять градиент на цвет:
+   одним слоем градиент исчезал сразу, а цвет проявлялся полсекунды — фон при смене раздела вспыхивал */
+.rx5-shade::before, .rx5-shade::after { content: ""; position: absolute; inset: 0; transition: opacity .35s linear; }
+.rx5-shade::before {
+    background: linear-gradient(90deg, rgba(0, 0, 0, .6) 0%, rgba(0, 0, 0, .1) 55%, rgba(0, 0, 0, 0) 80%),
+                linear-gradient(0deg, rgba(0, 0, 0, .75) 0%, rgba(0, 0, 0, 0) 42%);
 }
+.rx5-shade::after { background: rgba(0, 0, 0, .55); opacity: 0; }
+
+/* В разделах (не на главной) фон приглушается сильнее: новый слой ложится сразу, старый уходит после него */
+body:not([data-section="content"]) .rx5-shade::before { opacity: 0; transition-delay: .12s; }
+body:not([data-section="content"]) .rx5-shade::after { opacity: 1; transition-duration: .12s; }
 
 body.rx5-onboarding #rx5Backdrop, body.rx5-onboarding .background.img {
     filter: blur(18px) brightness(.55);
@@ -808,10 +813,11 @@ input[type=range].rx5-range::-webkit-slider-thumb:active { transform: scale(1.2)
     visibility: hidden;
     transform: translateY(-8px) scale(.97);
     transform-origin: top right;
-    transition: opacity .3s var(--ease), transform .4s var(--spring), visibility 0s .3s;
+    transition: opacity .12s linear, transform .2s var(--ease), visibility 0s .12s;
 }
 
-.rx5-pop.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s var(--ease), transform .4s var(--spring); }
+/* Меню непрозрачно с первого кадра: сквозь полупрозрачное просвечивал крупный белый заголовок */
+.rx5-pop.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0s, transform .28s var(--ease); }
 .rx5-pop.menu { width: 250px; }
 .rx5-pop.wide { width: 560px; }
 
@@ -1536,7 +1542,9 @@ button.transparent:disabled, button.transparent:disabled * { color: var(--fg3) !
 .rx5-accents button.on { box-shadow: 0 0 0 3px rgba(0, 0, 0, .9), 0 0 0 5px rgba(255, 255, 255, .9) !important; }
 
 /* ---------- страница «Версии» (окно RxVersionsUI во весь экран) ---------- */
-body[data-section="versions"] > .layout .content { opacity: 0; pointer-events: none; transition: opacity .3s; }
+/* Прошлый раздел прячется сразу: «Версии» прозрачные, и при плавном затухании текст ложился на текст */
+/* opacity гасит страницу сразу: visibility наследуется, и у вложенных блоков с общим transition .2s старая страница просвечивала сквозь новую */
+body[data-section="versions"] > .layout .content { opacity: 0; visibility: hidden; pointer-events: none; transition: none; }
 body[data-section="versions"] > .modal-overlay { display: none !important; }
 
 html body #modal-versions.modal.overlay {

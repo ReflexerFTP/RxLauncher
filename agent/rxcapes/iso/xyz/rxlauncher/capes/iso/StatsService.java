@@ -34,6 +34,8 @@ final class StatsService {
 
     private volatile float lastHealth = -1.0f;
     private volatile long healthAt;
+    private volatile long saidAt;
+    private volatile String mobName = "";
     private final FrameService frames = new FrameService(this::emit, this::healthAge);
     private volatile WeakReference<Object> selfPlayer = new WeakReference<>(null);
     private final Map<Integer, AttackMark> attacked = new ConcurrentHashMap<>();
@@ -109,6 +111,9 @@ final class StatsService {
                     break;
                 case "chat":
                     handleMessage("chat", payload);
+                    break;
+                case "say":
+                    handleSay(payload);
                     break;
                 case "overlay":
                 case "title":
@@ -187,8 +192,10 @@ final class StatsService {
         long now = System.currentTimeMillis();
         if (now - mark.at > ATTACK_TTL_MS) return;
         String victim = mark.name;
+        mobName = mark.isPlayer || mark.name == null ? "" : mark.name;
         if ((victim == null || victim.isEmpty()) && entityPlayerName != null) victim = entityPlayerName;
         emitKill("combat", mark.isPlayer ? "player" : "mob", victim);
+        mobName = "";
     }
 
     // ---------- 4. Ванильный счётчик StatsCounter.increment ----------
@@ -226,6 +233,31 @@ final class StatsService {
         emit("MSG kind=" + kind + " text=" + text);
     }
 
+    /**
+     * Что игрок сам отправил в чат. У команды передаётся только имя: после /login и /register идут пароли,
+     * после /msg — личная переписка. Пачка строк за один миг — мод вернул историю чата, а не игрок печатает.
+     */
+    private void handleSay(Object raw) {
+        if (!(raw instanceof String)) return;
+        long now = System.nanoTime();
+        boolean burst = saidAt != 0 && now - saidAt < 200_000_000L;
+        saidAt = now;
+        if (burst) return;
+        String text = cleanText((String) raw);
+        if (text.isEmpty()) return;
+        if (text.charAt(0) == '/') {
+            int space = text.indexOf(' ');
+            String name = space < 0 ? text : text.substring(0, space);
+            if (name.length() > 1 && name.length() <= 32) emit("SAY cmd=" + name);
+            return;
+        }
+        emit("SAY text=" + shortText(text, 200));
+    }
+
+    private static String shortText(String text, int limit) {
+        return text.length() > limit ? text.substring(0, limit) : text;
+    }
+
     private boolean tryTranslatableDeath(Object component) {
         try {
             // 1.19+: Component.contents (поле TranslatableContents), 1.13-1.18: сам TranslatableComponent
@@ -250,6 +282,11 @@ final class StatsService {
             if (victim.isEmpty()) return false;
             if (!selfNick.isEmpty() && victim.equalsIgnoreCase(selfNick)) {
                 emitDeath("death_msg");
+                // Отдельной строкой: сама смерть уже могла прийти раньше, из экрана смерти или пакета здоровья
+                if (!killer.isEmpty() && !killer.equalsIgnoreCase(selfNick)) {
+                    String kind = key.startsWith("death.attack.player") ? "player" : key.startsWith("death.attack.mob") ? "mob" : "any";
+                    emit("SLAIN kind=" + kind + " by=" + shortText(killer, 48));
+                }
                 return true;
             }
             if (!selfNick.isEmpty() && !killer.isEmpty() && killer.equalsIgnoreCase(selfNick) && !victim.equalsIgnoreCase(selfNick)) {
@@ -308,7 +345,8 @@ final class StatsService {
                 if (consumeRecent(recentStatMobKills, now, 1_800L)) return;
                 recentCombatMobKills.addLast(now);
             }
-            emit("KILL source=" + source + " kind=mob" + (cleanVictim.isEmpty() ? "" : " victim=" + cleanVictim));
+            emit("KILL source=" + source + " kind=mob" + (cleanVictim.isEmpty() ? "" : " victim=" + cleanVictim)
+                + (mobName.isEmpty() ? "" : " name=" + shortText(mobName, 48)));
             return;
         }
         if ("stat".equals(source)) {

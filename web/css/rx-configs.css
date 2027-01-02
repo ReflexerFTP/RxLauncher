@@ -1,0 +1,76 @@
+/* Настройки модов (RxModConfigs.js) */
+.rx-cfg-back { position: fixed; inset: 0; z-index: 1900000; display: grid; place-items: center; background: rgba(0, 0, 0, .6); animation: rx-dialog-fade .16s ease-out; }
+.rx-cfg { display: grid; grid-template: auto minmax(0, 1fr) / 270px minmax(0, 1fr); width: min(1120px, calc(100% - 48px)); height: min(760px, calc(100% - 56px)); overflow: hidden; border-radius: 24px; background: var(--theme-primaryBg, #15151a); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); color: #fff; animation: rx-dialog-pop .18s cubic-bezier(.22, 1, .36, 1); }
+/* Сообщения и списки выбора — поверх окна */
+body.rx-cfg-open #toasts-pool, body.rx-cfg-open .rx-select-menu { z-index: 1950000 !important; }
+.rx-cfg header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 16px 18px 14px 22px; }
+.rx-cfg header > .material-symbols-outlined { font-size: 26px; color: var(--acc); }
+.rx-cfg header > div { flex: 1 1 auto; min-width: 0; }
+.rx-cfg h2 { margin: 0; font-size: 19px; }
+.rx-cfg header p { margin: 2px 0 0; color: var(--fg2); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .rx-cfg button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px !important; min-width: 0; margin: 0; padding: 0 16px !important; border: 0 !important; border-radius: 99px !important; background: rgba(255, 255, 255, .08) !important; box-shadow: none !important; color: #fff !important; font-size: 13.5px !important; font-weight: 600; transform: none !important; }
+html body .rx-cfg button:hover:not(:disabled) { background: rgba(255, 255, 255, .16) !important; }
+html body .rx-cfg button:disabled { opacity: .4; }
+html body .rx-cfg button.primary { background: var(--acc) !important; color: var(--acc-ink) !important; }
+html body .rx-cfg button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+html body .rx-cfg button .material-symbols-outlined { font-size: 19px; color: inherit !important; }
+html body .rx-cfg header button { width: 38px; padding: 0 !important; }
+.rx-cfg aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 0 0 16px 16px; }
+.rx-cfg aside label { position: relative; flex: none; display: block; }
+.rx-cfg aside label .material-symbols-outlined { position: absolute; left: 13px; top: 10px; font-size: 20px; color: var(--fg2); pointer-events: none; }
+html body .rx-cfg input[type=text], html body .rx-cfg select { box-sizing: border-box; height: 40px !important; margin: 0; padding: 0 14px !important; border: 0 !important; border-radius: 12px !important; background: rgba(255, 255, 255, .08) !important; color: #fff !important; font-size: 14px !important; font-family: inherit; outline: none; }
+html body .rx-cfg input[type=text]:focus { box-shadow: inset 0 0 0 2px var(--acc) !important; }
+html body .rx-cfg aside input[type=text] { width: 100%; padding-left: 41px !important; }
+.rx-cfg [data-cfg-list] { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 6px; }
+.rx-cfg [data-cfg-list] > p { margin: 24px 10px; color: var(--fg2); font-size: 13.5px; text-align: center; }
+.rx-cfg h3 { margin: 16px 6px 6px; color: var(--fg2); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+html body .rx-cfg [data-cfg-file] { position: relative; display: block; width: 100%; height: auto !important; padding: 9px 26px 9px 13px !important; border-radius: 12px !important; background: transparent !important; text-align: left; }
+html body .rx-cfg [data-cfg-file]:hover { background: rgba(255, 255, 255, .07) !important; }
+html body .rx-cfg [data-cfg-file].active { background: rgba(255, 255, 255, .13) !important; }
+.rx-cfg [data-cfg-file] b, .rx-cfg [data-cfg-file] small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body .rx-cfg [data-cfg-file] b { color: #fff !important; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.rx-cfg [data-cfg-file] small { color: var(--fg2); font-size: 12px; font-weight: 500; }
+.rx-cfg [data-cfg-file].missing b { opacity: .55; text-decoration: line-through; }
+.rx-cfg [data-cfg-file] i { position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -3px; border-radius: 50%; background: var(--acc); }
+.rx-cfg main { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0 16px 16px 10px; border-radius: 18px; background: rgba(0, 0, 0, .24); overflow: hidden; }
+.rx-cfg-top { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px 18px; }
+.rx-cfg-top code { flex: 1 1 auto; min-width: 0; overflow: hidden; direction: rtl; text-align: left; text-overflow: ellipsis; white-space: nowrap; color: var(--fg2); font: 13px ui-monospace, Consolas, monospace; }
+.rx-cfg nav { flex: none; display: flex; gap: 4px; }
+html body .rx-cfg nav button { height: 34px !important; padding: 0 13px !important; background: transparent !important; color: var(--fg2) !important; }
+html body .rx-cfg nav button.active { background: rgba(255, 255, 255, .14) !important; color: #fff !important; }
+.rx-cfg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 18px 12px; }
+.rx-cfg-body.text { display: flex; padding: 0 12px; overflow: hidden; }
+html body .rx-cfg textarea { flex: 1 1 auto; width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 12px 14px !important; border: 0 !important; border-radius: 12px !important; background: rgba(0, 0, 0, .3) !important; color: #e8eaf0 !important; font: 13px/1.6 ui-monospace, Consolas, monospace !important; resize: none; outline: none; white-space: pre; overflow: auto; tab-size: 4; }
+html body .rx-cfg textarea:focus { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .16) !important; }
+html body .rx-cfg .rx-cfg-filter { position: sticky; top: 0; z-index: 2; width: 100%; margin-bottom: 6px; background: #26262d !important; }
+.rx-cfg-row { display: flex; align-items: center; gap: 18px; min-height: 46px; padding: 7px 4px; cursor: default; }
+.rx-cfg-row[hidden], .rx-cfg-body.filtered h3 { display: none; }
+.rx-cfg-row > div { flex: 1 1 auto; min-width: 0; }
+.rx-cfg-row b { display: block; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.rx-cfg-row small { display: block; margin-top: 2px; color: var(--fg2); font-size: 12.5px; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.rx-cfg-row > input, .rx-cfg-row > select, .rx-cfg-row > .rx-select { flex: none; width: 220px; }
+html body .rx-cfg .rx-cfg-row > input.number { width: 110px; text-align: right; }
+.rx-cfg footer { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 18px; }
+.rx-cfg footer span { flex: 1 1 auto; min-width: 0; font-size: 13px; }
+.rx-cfg footer span.quiet { color: var(--fg2); }
+.rx-cfg footer span.warn { color: #ffc65c; }
+.rx-cfg-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 240px; padding: 30px; text-align: center; }
+.rx-cfg-empty .material-symbols-outlined { font-size: 40px; color: var(--fg2); }
+.rx-cfg-empty small { max-width: 420px; color: var(--fg2); font-size: 13.5px; line-height: 1.5; }
+.rx-cfg-body.history > p { margin: 2px 4px 10px; color: var(--fg2); font-size: 13.5px; line-height: 1.5; }
+.rx-cfg-version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 4px; }
+.rx-cfg-version > div { flex: 1 1 auto; min-width: 0; }
+.rx-cfg-version b { font-size: 14.5px; font-weight: 600; }
+.rx-cfg-version small { display: block; color: var(--fg2); font-size: 12.5px; }
+.rx-cfg-version pre { flex: 1 1 100%; max-height: 260px; margin: 4px 0; padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, .3); color: var(--fg2); font: 12.5px/1.6 ui-monospace, Consolas, monospace; overflow: auto; user-select: text; }
+.rx-cfg-version pre[hidden] { display: none; }
+.rx-cfg-version .out { color: #ff8f8f; }
+.rx-cfg-version .in { color: #7fe3a1; }
+
+/* «Игрок+» за друзей (RxJoin.js) */
+html body #modal-friends .fx-invite > button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px !important; margin: 10px 0 0; border: 0 !important; border-radius: 99px !important; background: var(--acc) !important; color: var(--acc-ink) !important; font-size: 14px !important; font-weight: 700; }
+html body #modal-friends .fx-invite > button * { color: inherit !important; }
+.fx-invite ul { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.fx-invite ul[hidden] { display: none; }
+.fx-invite li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.4; }
+.fx-invite li .material-symbols-outlined { flex: none; font-size: 18px; color: var(--fg2); }

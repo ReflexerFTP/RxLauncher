@@ -1,0 +1,135 @@
+/* RxLauncher 5.6: профиль игрока и карточка игрока в админке */
+
+/* ---------- профиль ---------- */
+html body #modal-profile.modal:not(#_) { width: min(700px, calc(100vw - 48px)) !important; max-height: calc(100vh - 76px) !important; padding: 0 !important; gap: 0 !important; background: var(--win) !important; }
+html body #modal-profile .pf-banner:not(#_) { height: 168px; border-radius: 30px 30px 0 0 !important; }
+/* Баннер растворяется в окне: ник стоит на ровном фоне и не режется краем картинки */
+html body #modal-profile .pf-banner::after { content: ""; display: block; height: 100%; background: linear-gradient(transparent 42%, var(--win)); }
+html body #modal-profile.has-banner .pf-banner::after { background: linear-gradient(transparent 66%, var(--win)); }
+.pf-top { flex: none; position: relative; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px 18px; margin-top: -76px; padding: 0 28px; }
+.pf-face { width: 112px; height: 112px; border-radius: 28px; image-rendering: pixelated; object-fit: cover; background: var(--win); box-shadow: 0 0 0 6px var(--win), 0 18px 40px rgba(0, 0, 0, .5); }
+.pf-face[src*="/api/img/"] { image-rendering: auto; }
+.pf-top .pf-actions { align-self: end; justify-self: end; gap: 8px; padding: 0; }
+html body #modal-profile .pf-actions button:not(#_) { width: auto; height: 42px !important; margin: 0; padding: 0 16px !important; gap: 8px; border: 0 !important; border-radius: 14px !important; font-size: 14px !important; font-weight: 650 !important; }
+html body #modal-profile .pf-actions button.transparent:not(#_) { background: rgba(255, 255, 255, .1) !important; box-shadow: none !important; color: #fff !important; }
+html body #modal-profile .pf-actions button.transparent:hover:not(#_) { background: rgba(255, 255, 255, .18) !important; }
+.pf-who { grid-column: 1 / -1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+html body #modal-profile .pf-who h1 { margin: 0; max-width: 100%; font-size: 30px !important; font-weight: 750 !important; line-height: 1.15; letter-spacing: -.03em; color: #fff !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-profile .pf-tags { margin: 0; gap: 6px; }
+html body #modal-profile .pf-tag, html body #modal-profile .pf-tags .rx-group { height: 28px; margin: 0; padding: 0 11px; gap: 6px; border-radius: 9px; font-size: 12.5px; font-weight: 600; }
+html body #modal-profile .pf-tag { background: rgba(255, 255, 255, .08) !important; color: var(--fg2) !important; }
+html body #modal-profile .pf-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--fg3); }
+html body #modal-profile .pf-tag.online { background: rgba(79, 213, 138, .16) !important; color: #7ee6ab !important; }
+html body #modal-profile .pf-tag.online i { background: currentColor; }
+
+html body #modal-profile [data-pf-body]:not(#_) { max-height: none; min-height: 0; flex: 1 1 auto; gap: 12px; padding: 20px 28px 28px; overflow-y: auto; }
+html body #modal-profile .pf-bio { padding: 0; background: transparent; color: var(--fg2); font-size: 15px; line-height: 1.5; }
+html body #modal-profile .pf-bio.empty { font-style: normal; color: var(--fg3); }
+html body #modal-profile .pf-facts { flex: none; grid-template-columns: 1fr 1fr 1.5fr; gap: 10px; }
+html body #modal-profile .pf-fact { display: block; min-width: 0; padding: 14px 18px; border: 0; border-radius: 18px; background: var(--win-row); }
+html body #modal-profile .pf-fact b { display: block; color: #fff; font-size: 21px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-profile .pf-fact span { color: var(--fg3); font-size: 13px; }
+.pf-game { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 18px; border-radius: 18px; background: rgba(79, 213, 138, .12); }
+.pf-game > .material-symbols-outlined { font-size: 22px; color: #7ee6ab; }
+.pf-game > b { color: #fff; font-size: 14.5px; font-weight: 650; }
+
+.pf-tro { flex: none; padding: 18px; border-radius: 22px; background: var(--win-row); }
+.pf-tro header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pf-tro header b { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.pf-tro header span { color: var(--fg2); font-size: 14px; font-weight: 600; }
+.pf-tro-bar { height: 6px; margin: 12px 0 16px; border-radius: 9px; background: rgba(255, 255, 255, .09); overflow: hidden; }
+.pf-tro-bar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, #6aa8ff, #a98bff); }
+.pf-tro-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+html body #modal-profile .pf-tro-item:not(#_) { --k: #6aa8ff; width: 100%; min-width: 0; height: 84px !important; margin: 0; padding: 0 4px !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 0 !important; border-radius: 16px !important; background: rgba(255, 255, 255, .04) !important; box-shadow: none !important; transition: background .18s; }
+html body #modal-profile .pf-tro-item[data-kind="age"]:not(#_) { --k: #ffbe4d; }
+html body #modal-profile .pf-tro-item[data-kind="badge"]:not(#_) { --k: #ff83b8; }
+html body #modal-profile .pf-tro-item:hover:not(#_) { background: rgba(255, 255, 255, .1) !important; }
+html body #modal-profile .pf-tro-item .material-symbols-outlined { font-size: 26px !important; color: color-mix(in srgb, var(--k) 42%, #6b6d76) !important; }
+html body #modal-profile .pf-tro-item b { max-width: 100%; font-size: 12.5px; font-weight: 600; color: var(--fg3) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-profile .pf-tro-item.got:not(#_) { background: color-mix(in srgb, var(--k) 20%, transparent) !important; }
+html body #modal-profile .pf-tro-item.got .material-symbols-outlined { color: var(--k) !important; font-variation-settings: "FILL" 1; }
+html body #modal-profile .pf-tro-item.got b { color: #fff !important; }
+
+html body #modal-profile .pf-edit-row, html body #modal-profile .pf-edit-check { padding: 14px 16px; border: 0; border-radius: 16px; background: var(--win-row); }
+html body #modal-profile .pf-edit button:not(#_):not([data-admin-badge]) { width: auto; height: 42px !important; margin: 0; padding: 0 16px !important; border-radius: 14px !important; }
+html body #modal-profile .pf-edit textarea { border: 0 !important; border-radius: 16px !important; background: rgba(255, 255, 255, .07) !important; }
+
+/* ---------- карточка игрока в админке ---------- */
+.ap { display: flex; flex-direction: column; gap: 12px; padding-bottom: 2px; }
+.ap > * { flex: none; }
+html body #modal-rxAdmin .rxad-player:not([hidden]) { padding-right: 8px; }
+.ap-hero { --g: #6aa8ff; display: flex; align-items: center; gap: 18px; padding: 16px 18px; border-radius: 22px; background: linear-gradient(100deg, color-mix(in srgb, var(--g) 30%, transparent), rgba(255, 255, 255, .05) 72%); }
+.ap-hero[data-group="player_plus"] { --g: #f5c451; }
+.ap-hero[data-group="admin"] { --g: #ff6f66; }
+.ap-hero[data-group="developer"] { --g: #a985ff; }
+.ap-hero[data-group^="tester"] { --g: #41cfc6; }
+.ap-hero > img { flex: none; width: 76px; height: 76px; border-radius: 20px; image-rendering: pixelated; }
+.ap-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ap-who strong { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 26px; font-weight: 750; letter-spacing: -.03em; line-height: 1.1; color: #fff; }
+.ap .fr-status { font-size: 13.5px; }
+html body #modal-rxAdmin .ap-back:not(#_) { flex: none; width: 44px !important; height: 44px !important; min-width: 0; margin: 0; padding: 0 !important; display: grid; place-items: center; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .1) !important; box-shadow: none !important; }
+html body #modal-rxAdmin .ap-back:hover:not(#_) { background: rgba(255, 255, 255, .2) !important; }
+
+.ap-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+html body #modal-rxAdmin .ap-act:not(#_) { width: 100%; min-width: 0; height: 46px !important; margin: 0; padding: 0 10px !important; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .08) !important; box-shadow: none !important; }
+html body #modal-rxAdmin .ap-act:hover:not(#_) { background: rgba(255, 255, 255, .16) !important; }
+html body #modal-rxAdmin .ap-act span { color: #fff !important; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #modal-rxAdmin .ap-act .material-symbols-outlined { flex: none; font-size: 19px; }
+html body #modal-rxAdmin .ap-act.danger:not(#_) { background: rgba(255, 111, 102, .14) !important; }
+html body #modal-rxAdmin .ap-act.danger:hover:not(#_) { background: rgba(255, 111, 102, .28) !important; }
+html body #modal-rxAdmin .ap-act.danger span { color: #ff9d96 !important; }
+html body #modal-rxAdmin .ap-act:disabled:not(#_) { opacity: .4; pointer-events: none; }
+
+.ap-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ap-fact { min-width: 0; padding: 13px 16px; border-radius: 18px; background: var(--win-row); }
+.ap-fact b { display: block; color: #fff; font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-fact span { color: var(--fg3); font-size: 12.5px; }
+
+.ap-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.ap-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ap-box { padding: 16px 18px; border-radius: 20px; background: var(--win-row); }
+.ap-box > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ap-box > header b { color: #fff; font-size: 15px; font-weight: 700; }
+.ap-box > header span { color: var(--fg3); font-size: 13px; }
+.ap-none { margin: 0; color: var(--fg3); font-size: 13.5px; }
+.ap-days { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); gap: 3px; }
+.ap-days i { height: 30px; border-radius: 4px; background: rgba(255, 255, 255, .08); }
+.ap-days i.on { background: #4fd58a; }
+.ap-axis { display: flex; justify-content: space-between; margin-top: 8px; color: var(--fg3); font-size: 12px; }
+.ap-people { display: flex; flex-wrap: wrap; gap: 6px; max-height: 118px; overflow-y: auto; }
+.ap-people span { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 6px; border-radius: 12px; background: rgba(255, 255, 255, .07); color: #fff; font-size: 13.5px; font-weight: 600; }
+.ap-people img { width: 24px; height: 24px; border-radius: 7px; image-rendering: pixelated; }
+.ap-people i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.ap-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 38px; }
+.ap-line + .ap-line { border-top: 1px solid rgba(255, 255, 255, .07); }
+.ap-line > span { color: var(--fg2); font-size: 13.5px; }
+.ap-line > b { min-width: 0; color: #fff; font-size: 13.5px; font-weight: 650; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-rxAdmin .ap-line .rx-select { flex: none !important; width: auto !important; margin-bottom: 8px; }
+html body #modal-rxAdmin .ap-line .rx-select-trigger { width: 100%; min-width: 136px; height: 36px !important; padding: 0 8px 0 14px !important; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px !important; font-weight: 650 !important; }
+.ap-dev { display: flex; align-items: center; gap: 12px; }
+.ap-dev + .ap-dev { margin-top: 10px; }
+.ap-dev > .material-symbols-outlined { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .08); color: var(--fg2); font-size: 20px; }
+.ap-dev b, .ap-cape b { display: block; color: #fff; font-size: 13.5px; font-weight: 650; }
+.ap-dev div span, .ap-cape div span { color: var(--fg3); font-size: 12.5px; }
+.ap-cape { display: flex; align-items: center; gap: 14px; }
+.ap-cape img { flex: none; width: 96px; height: 48px; object-fit: contain; border-radius: 8px; image-rendering: pixelated; background: rgba(0, 0, 0, .3); }
+.ap-cape div { flex: 1; min-width: 0; }
+.ap-cape b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body #modal-rxAdmin .ap .rxad-badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+html body #modal-rxAdmin .ap .rxad-badges button:not(#_) { width: 100%; height: 46px !important; margin: 0; padding: 0 14px !important; gap: 10px; justify-content: flex-start; border: 0 !important; border-radius: 14px !important; background: rgba(255, 255, 255, .07) !important; box-shadow: none !important; font-size: 13.5px !important; font-weight: 600 !important; }
+html body #modal-rxAdmin .ap .rxad-badges button:hover:not(#_) { background: rgba(255, 255, 255, .14) !important; }
+html body #modal-rxAdmin .ap .rxad-badges button.on:not(#_) { background: rgba(245, 197, 90, .16) !important; }
+html body #modal-rxAdmin .ap .rxad-badges button span:last-child { margin-left: auto; }
+html body #modal-rxAdmin .ap .rxad-people { margin-top: 10px; }
+@media (max-width: 1020px) {
+    .ap-cols { grid-template-columns: minmax(0, 1fr); }
+    .ap-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ap-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Правка: баннер ниже, а «Сохранить» всегда на виду */
+html body #modal-profile.editing .pf-banner:not(#_) { height: 116px; }
+html body #modal-profile .pf-edit-actions { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: flex-end; gap: 8px; margin: 0 -28px -28px; padding: 14px 28px 24px; background: linear-gradient(transparent, var(--win) 26%); }
+html body #modal-profile .pf-edit, html body #modal-profile .pf-edit > * { flex: none; }
+html body #modal-profile .pf-edit:not(#_), html body #modal-profile .pf-edit-actions:not(#_) { overflow: visible !important; }
+html body #modal-profile.editing [data-pf-body]:not(#_) { padding-bottom: 0; }
+html body #modal-profile .pf-edit-actions { margin-bottom: 0; }

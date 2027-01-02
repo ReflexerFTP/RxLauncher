@@ -43,6 +43,24 @@
     </div>
 </div>
 
+<div class="about-rows">
+    <button type="button" class="about-row" data-rx-onclick="RxChangelogUI.open()" data-tone="blue">
+        <span class="material-symbols-outlined">new_releases</span>
+        <span class="about-row-copy"><b>{{settings.about.history}}</b><small>{{settings.about.historyText}}</small></span>
+        <span class="material-symbols-outlined about-row-go">chevron_right</span>
+    </button>
+    <button type="button" class="about-row" data-rx5-act="year" data-tone="violet">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        <span class="about-row-copy"><b>{{year.title}}</b><small>{{year.settingsText}}</small></span>
+        <span class="material-symbols-outlined about-row-go">chevron_right</span>
+    </button>
+    <button type="button" class="about-row" data-about-link="https://rxlauncher.xyz/plus/" data-tone="amber">
+        <span class="material-symbols-outlined">workspace_premium</span>
+        <span class="about-row-copy"><b>{{rx5.plus.badge}}</b><small>{{settings.about.plusText}}</small></span>
+        <span class="material-symbols-outlined about-row-go">north_east</span>
+    </button>
+</div>
+
 <!-- Сообщество и ссылки проекта -->
 <section class="about-community">
     <div class="about-community-head">
@@ -92,23 +110,13 @@
             <span class="material-symbols-outlined about-link-arrow">north_east</span>
         </button>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/plus/">{{rx5.plus.badge}}</button>
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/terms/">{{settings.about.eula}}</button>
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/privacy/">{{settings.about.privacyPolicy}}</button>
-        <button type="button" class="transparent" data-about-link="https://rxlauncher.xyz/contacts/">{{settings.about.contacts}} (@mintcrow)</button>
-    </div>
+    <!-- Документы — спокойной строкой, а не кнопками -->
+    <nav class="about-docs">
+        <button type="button" data-about-link="https://rxlauncher.xyz/terms/">{{settings.about.eula}}</button>
+        <button type="button" data-about-link="https://rxlauncher.xyz/privacy/">{{settings.about.privacyPolicy}}</button>
+        <button type="button" data-about-link="https://rxlauncher.xyz/contacts/">{{settings.about.contacts}}</button>
+    </nav>
 </section>
-
-<div class="flex flex-center flex-gap-8 settings-item clickable" data-rx-onclick="RxChangelogUI.open()">
-    <div class="icon">
-        <span class="material-symbols-outlined">history</span>
-    </div>
-    <div class="flex flex-grow flex-col flex-justify-center">
-        <span class="name">{{settings.about.history}}</span>
-    </div>
-    <span class="material-symbols-outlined about-history-arrow">chevron_right</span>
-</div>
 
 <div class="flex flex-center flex-gap-8 settings-item">
     <div class="icon">
@@ -119,6 +127,20 @@
         <div class="description">{{settings.about.lessDataCollection.description}}</div>
     </div>
     <label class="switch" data-setting="lessDataCollection">
+        <input type="checkbox">
+        <span class="inner"></span>
+    </label>
+</div>
+
+<div class="flex flex-center flex-gap-8 settings-item">
+    <div class="icon">
+        <span class="material-symbols-outlined">auto_awesome</span>
+    </div>
+    <div class="flex flex-grow flex-col flex-justify-center">
+        <span class="name">{{settings.about.yearStats.title}}</span>
+        <div class="description">{{settings.about.yearStats.description}}</div>
+    </div>
+    <label class="switch" data-setting="yearStats" data-checked>
         <input type="checkbox">
         <span class="inner"></span>
     </label>

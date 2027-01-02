@@ -193,6 +193,7 @@ class RxFriends {
         if (!RxFriends.game) return;
         RxFriends.game = null;
         RxFriends.sync();
+        if (typeof RxJoin !== "undefined") RxJoin.refresh(); // время в игре могло принести «Игрок+»
     };
 
     // Сервер берём из лога игры, как и для Discord

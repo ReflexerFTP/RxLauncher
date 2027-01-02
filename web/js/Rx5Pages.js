@@ -4,28 +4,76 @@ const Rx5Pages = {};
 
 // ---------- Настройки: слева категории, справа строки без карточек ----------
 Rx5Pages.Settings = class {
-    // Категория → строки: [селектор настройки | "h:ключ подзаголовка"]. Настройка находится по data-setting, id или ключу названия
+    // Категория → строки: [настройка | "g:группа:значок"]. Настройка находится по data-setting, "#id" или "@селектору".
+    // Группа свёрнута в одну строку: нажал — открылся список её переключателей
     static CATS = [
         {key: "game", icon: "sports_esports", rows: [
-            "#autoMemorySwitch", "gameInFullscreen", "showGameWhenLoaded", "hideLauncherOnStart", "lowEndMode", "ramSaverMode", "rxPerformanceMode", "preferDiscreteGpu", "zgcMode",
-            "h:options", "commonGameOptions", "commonGameOptionsEverywhere", "fpsMeter",
-            "h:mods", "autoInstallDeps", "checkModsBeforeLaunch", "autoBackupWorlds", "consoleOnStart", "consoleOnCrash", "separatedStorage", "fullySeparatedStorage",
-            "h:notify", "notifyFriends", "notifyDownloads",
-            "h:discord", "discordRpcEnabled", "discordRpcShowNickname", "discordRpcShowServer", "discordRpcShowTime",
-            "h:ingame", "rxCapesInGame", "rxBadgeInGame", "horizonEnabled"]},
+            "#autoMemorySwitch",
+            "g:launch:rocket_launch", "gameInFullscreen", "showGameWhenLoaded", "hideLauncherOnStart", "consoleOnStart", "consoleOnCrash",
+            "g:perf:speed", "lowEndMode", "ramSaverMode", "rxPerformanceMode", "preferDiscreteGpu", "zgcMode", "fpsMeter",
+            "g:options:tune", "commonGameOptions", "commonGameOptionsEverywhere",
+            "g:mods:extension", "autoInstallDeps", "checkModsBeforeLaunch", "autoBackupWorlds", "separatedStorage", "fullySeparatedStorage", "*",
+            "g:ingame:checkroom", "rxCapesInGame", "rxBadgeInGame", "horizonEnabled",
+            "g:discord:forum", "discordRpcEnabled", "discordRpcShowNickname", "discordRpcShowServer", "discordRpcShowTime",
+            "g:notify:notifications", "notifyFriends", "notifyDownloads"]},
         {key: "java", icon: "coffee", rows: ["autoSelectJava", "#javaDirectoryInput", "#javaStartParams", "#gameStartParams"]},
-        {key: "look", icon: "palette", from: "personalization"},
+        {key: "look", icon: "palette", from: "personalization", open: "colors", rows: [
+            "g:colors:palette", "@[data-rx5-accents]", "@[data-rx5-bgs]", "@[data-rx5-bgimgs]", "@.wallpaper-appearance-controls",
+            "g:motion:animation", "@[data-rx5-anim]", "sfx5", "disableCssEffects", "disableStartupAnimation",
+            "g:song:music_note", "mediaIsland", "homeLyrics",
+            "g:text:translate", "#languages-list", "#fontFamily"]},
         // Музыка: только пока включён текст песни на главной (строки помечены data-p5-cat="music")
         {key: "music", icon: "music_note", pick: "music", when: () => RxConfig.read("homeLyrics", true) !== false},
         {key: "downloads", icon: "download", rows: ["#downloadSourceSelect", "autoDownloadUpdates", "#gameDirectoryInput", "#cleanupBtn", "networkCompatibilityMode"]},
-        {key: "security", icon: "shield", rows: ["scanModsForStealers", "antiTheftCommandHistory", "stripCommandPasswords", "serverPrivacyMode", "lessDataCollection", "sendTechnicalStats"]},
+        {key: "security", icon: "shield", rows: [
+            "g:shield:shield", "scanModsForStealers", "antiTheftCommandHistory", "stripCommandPasswords",
+            "g:private:visibility_off", "serverPrivacyMode", "lessDataCollection", "yearStats", "sendTechnicalStats"]},
         {key: "import", icon: "move_to_inbox", from: "import"},
         {key: "about", icon: "info", from: "about"}
     ];
 
     static item = ($modal, ref) => {
-        const $control = ref.startsWith("#") ? $modal.find(ref) : $modal.find(`[data-setting="${ref}"]`);
+        const $control = ref.startsWith("#") ? $modal.find(ref) : ref.startsWith("@") ? $modal.find(ref.slice(1)) : $modal.find(`[data-setting="${ref}"]`);
         return $control.first().closest(".settings-item");
+    };
+
+    // Свёрнутая группа: шапка со счётчиком включённого и список под ней
+    static group = (key, icon) => $(`<section class="p5-group" data-p5-group="${key}">
+        <button type="button" class="p5-ghead" aria-expanded="false">
+            <span class="material-symbols-outlined">${icon}</span>
+            <span class="p5-gcopy"><b><span>{{rx5.set.g.${key}}}</span></b><small data-p5-gcount></small></span>
+            <span class="material-symbols-outlined p5-garrow">expand_more</span>
+        </button>
+        <div class="p5-gbody"><div class="p5-glist"></div></div>
+    </section>`);
+
+    static countGroup = (element) => {
+        const switches = [...element.querySelectorAll(".p5-glist .switch input[type=checkbox]")];
+        const rows = element.querySelectorAll(".p5-glist > .settings-item").length;
+        const onlySwitches = switches.length >= rows;
+        element.querySelector("[data-p5-gcount]").textContent = onlySwitches
+            ? Rx5.t("set.onCount").replace("{0}", switches.filter(input => input.checked).length).replace("{1}", switches.length)
+            : Rx5.t("set.itemCount").replace("{0}", rows);
+    };
+
+    static toggleGroup = (element, open = !element.classList.contains("open"), animate = true) => {
+        element.classList.toggle("still", !animate);
+        element.classList.toggle("open", open);
+        element.querySelector(".p5-ghead").setAttribute("aria-expanded", String(open));
+        // Строки свёрнутой группы недоступны с клавиатуры
+        element.querySelector(".p5-gbody").inert = !open;
+    };
+
+    // Открыть группу, в которой лежит нужная настройка (переход из поиска)
+    static reveal = (ref) => {
+        const $item = Rx5Pages.Settings.item($("#modal-settings"), ref);
+        const key = $item.closest(".p5-cat").attr("data-p5cat");
+        if (!key) return false;
+        Rx5Pages.Settings.show(key, false);
+        const group = $item.closest(".p5-group")[0];
+        if (group) Rx5Pages.Settings.toggleGroup(group, true, false);
+        $item[0].scrollIntoView({block: "center"});
+        return true;
     };
 
     static mount = () => {
@@ -40,20 +88,31 @@ Rx5Pages.Settings = class {
             const $rows = $cat.find(".p5-rows");
             if (cat.pick) {
                 $modal.find(`.settings-item[data-p5-cat="${cat.pick}"]`).each(function () { used.add(this); $rows.append(this); });
-            } else if (cat.from) {
-                $layout.children(`.layout-tab[data-tab="${cat.from}"]`).children().not("[data-p5-cat]").each(function () { used.add(this); $rows.append(this); });
-            } else {
-                for (const ref of cat.rows) {
-                    if (ref.startsWith("h:")) { $rows.append(`<div class="p5-shead"><span>{{rx5.set.h.${ref.slice(2)}}}</span></div>`); continue; }
-                    const $item = Rx5Pages.Settings.item($modal, ref);
-                    if ($item.length && !used.has($item[0])) { used.add($item[0]); $rows.append($item); }
+                return $cat;
+            }
+            let $target = $rows;
+            for (const ref of cat.rows || []) {
+                if (ref === "*") { $target.attr("data-p5-rest", ""); continue; }
+                if (ref.startsWith("g:")) {
+                    const [, key, icon] = ref.split(":");
+                    const $group = Rx5Pages.Settings.group(key, icon);
+                    $rows.append($group);
+                    Rx5Pages.Settings.toggleGroup($group[0], cat.open === key, false);
+                    $target = $group.find(".p5-glist");
+                    continue;
                 }
+                const $item = Rx5Pages.Settings.item($modal, ref);
+                if ($item.length && !used.has($item[0])) { used.add($item[0]); $target.append($item); }
+            }
+            if (cat.from) {
+                $layout.children(`.layout-tab[data-tab="${cat.from}"]`).children().not("[data-p5-cat]").each(function () { used.add(this); $rows.append(this); });
             }
             return $cat;
         });
-        // Всё, что не попало в список, — в «Игру», чтобы ни одна настройка не потерялась
+        // Всё, что не попало в список, — в «Игру», в группу с пометкой "*", чтобы ни одна настройка не потерялась
+        const $rest = cats[0].find("[data-p5-rest]");
         $layout.children(".layout-tab").not(".p5-cat").find(".settings-item").each(function () {
-            if (!used.has(this)) cats[0].find(".p5-rows").append(this);
+            if (!used.has(this)) $rest.append(this);
         });
         $layout.children(".layout-tab").not(".p5-cat").remove();
         cats.forEach($cat => $layout.append($cat));
@@ -64,6 +123,18 @@ Rx5Pages.Settings = class {
             `<div class="tab p5-sitem${i ? "" : " active"}" data-tab="${cat.key === "import" ? "import" : `p5-${cat.key}`}" data-p5go="${cat.key}">
                 <span class="material-symbols-outlined">${cat.icon}</span><span>{{rx5.set.${cat.key}}}</span></div>`).join(""));
         $modal.on("click", "[data-p5go]", function () { Rx5Pages.Settings.show(this.dataset.p5go); });
+        $modal.on("click", ".p5-ghead", function () {
+            const group = this.parentElement;
+            const open = !group.classList.contains("open");
+            // Открыта одна группа: список не растягивается на несколько экранов
+            $(group).siblings(".p5-group.open").each(function () { Rx5Pages.Settings.toggleGroup(this, false); });
+            Rx5Pages.Settings.toggleGroup(group, open);
+            if (open) Rx5.sfx.open(); else Rx5.sfx.close();
+        });
+        $modal.on("change", ".p5-group input[type=checkbox]", function () {
+            const group = this.closest(".p5-group");
+            setTimeout(() => Rx5Pages.Settings.countGroup(group));
+        });
         Rx5Pages.Settings.sync();
         $modal.on("change", '[data-setting="homeLyrics"] input', () => setTimeout(Rx5Pages.Settings.sync));
         // Настройки — окно поверх всего, как на консоли: крестик возвращает туда, откуда пришли
@@ -110,6 +181,7 @@ Rx5Pages.Settings = class {
         $modal.find(".p5-cat").each(function () { this.classList.toggle("active", this.dataset.p5cat === key); });
         const $cat = $modal.find(`.p5-cat[data-p5cat="${key}"]`);
         $cat.parent().scrollTop(0);
+        $cat.find(".p5-group").each(function () { Rx5Pages.Settings.countGroup(this); });
         if (animate) {
             const $rows = $cat.find(".p5-rows > *");
             $rows.removeClass("p5-in").each(function (i) {
@@ -130,12 +202,12 @@ Rx5Pages.Settings = class {
 // ---------- Сборки: крупная обложка, «Играть» и одно меню «⋯» вместо россыпи значков ----------
 Rx5Pages.Packs = class {
     static menuId = "";
-    static MENU = [["mods", "extension"], ["folder", "folder_open"], ["edit", "tune"], ["safe", "extension_off"], ["migrate", "upgrade"], ["share", "ios_share"], ["group", "create_new_folder"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
+    static MENU = [["mods", "extension"], ["configs", "settings_suggest"], ["folder", "folder_open"], ["edit", "tune"], ["safe", "extension_off"], ["migrate", "upgrade"], ["share", "ios_share"], ["group", "create_new_folder"], ["shortcut", "add_to_home_screen"], ["duplicate", "content_copy"], ["delete", "delete"]];
 
     static mount = () => {
         RxInstancesUI.render = Rx5Pages.Packs.render;
         RxWorldsUI.render = Rx5Pages.Worlds.render;
-        const titles = {mods: MESSAGES.instances.openMods, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings, safe: MESSAGES.safeStart.short,
+        const titles = {mods: MESSAGES.instances.openMods, configs: MESSAGES.configs.title, folder: MESSAGES.instances.openFolder, edit: MESSAGES.instances.settings, safe: MESSAGES.safeStart.short,
             migrate: MESSAGES.instances.migrate || "Обновить версию MC", share: MESSAGES.instances.share, group: MESSAGES.packFolders.menu, shortcut: MESSAGES.instances.shortcut || "Ярлык на рабочий стол", duplicate: MESSAGES.instances.duplicate, delete: MESSAGES.instances.delete};
         $("body").append(`<div class="rx5-pop menu" id="rx5-pop-inst">${Rx5Pages.Packs.MENU.map(([action, icon]) =>
             `${action === "delete" ? `<div class="rx5-pp-sep"></div>` : ""}<button type="button" class="rx5-pp-row${action === "delete" ? " danger" : ""}" data-p5-inst="${action}">
@@ -305,13 +377,11 @@ Rx5Pages.About = class {
         $item.addClass("p5-about").append(`<div class="p5-about-acts">
             <button type="button" class="rx5-pill sm" data-p5-about="diag"><span class="material-symbols-outlined">health_and_safety</span><span>{{rx5.more.diag}}</span></button>
             <button type="button" class="rx5-pill sm ghost" data-p5-about="logs"><span class="material-symbols-outlined">description</span><span>{{rx5.about.logs}}</span></button>
-            <button type="button" class="rx5-pill sm ghost" data-p5-about="site"><span class="material-symbols-outlined">public</span><span>rxlauncher.xyz</span></button>
         </div>`);
         $(document).on("click", "[data-p5-about]", function () {
             const action = this.dataset.p5About;
             if (action === "diag") return RxDiagnostics.open();
             if (action === "logs") return openExternal(path.join(USERDATA_PATH, "logs"));
-            if (action === "site") return openExternal(SITE_URL);
         });
     };
 };

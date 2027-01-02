@@ -198,7 +198,11 @@ pub fn register_protocol() {
     }
 }
 
-// Валидация входящей ссылки rxlauncher:// (только разрешённые маршруты pack/play/launch)
+fn valid_nick(nick: &str) -> bool {
+    (3..=16).contains(&nick.len()) && nick.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+// Валидация входящей ссылки rxlauncher:// (только разрешённые маршруты pack/play/launch/join/invite)
 pub fn sanitize_deep_link(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() || trimmed.len() > 8192 || trimmed.chars().any(|c| c.is_control()) {
@@ -214,6 +218,21 @@ pub fn sanitize_deep_link(raw: &str) -> Option<String> {
     } else if let Some(addr) = rest.strip_prefix("play/") {
         if !addr.is_empty() && addr.len() <= 260 && addr.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | ':')) {
             return Some(format!("rxlauncher://play/{addr}"));
+        }
+    } else if let Some(target) = rest.strip_prefix("join/") {
+        // Мир друга: живой код сборки и, если есть, ник того, кто позвал
+        let (code, nick) = target.split_once('/').map(|(code, nick)| (code, Some(nick))).unwrap_or((target, None));
+        let code = code.to_ascii_uppercase();
+        let valid = code.strip_prefix("RXS-").is_some_and(|id| (6..=10).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric()));
+        if valid && nick.is_none_or(valid_nick) {
+            return Some(match nick {
+                Some(nick) => format!("rxlauncher://join/{code}/{nick}"),
+                None => format!("rxlauncher://join/{code}"),
+            });
+        }
+    } else if let Some(nick) = rest.strip_prefix("invite/") {
+        if valid_nick(nick) {
+            return Some(format!("rxlauncher://invite/{nick}"));
         }
     } else if let Some(ver) = rest.strip_prefix("launch/") {
         if !ver.is_empty() && ver.len() <= 384 && ver.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+' | '%')) {

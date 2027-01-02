@@ -62,7 +62,6 @@
                     </div>
                 </div>
                 <div class="fx-me-actions">
-                    <button class="fx-me-profile" data-friends-action="profile"><span class="material-symbols-outlined">badge</span><span>{{profiles.myProfile}}</span></button>
                     <button class="fx-me-admin" data-friends-action="admin" hidden><span class="material-symbols-outlined">shield_person</span><span>{{friends.admin.title}}</span></button>
                     <button class="transparent" data-friends-action="rename"><span class="material-symbols-outlined">edit</span><span>{{friends.short.rename}}</span></button>
                     <button class="transparent" data-friends-action="password"><span class="material-symbols-outlined">key</span><span data-friends-password-text>{{friends.short.password}}</span></button>
@@ -70,6 +69,14 @@
                     <button class="transparent" data-friends-action="site"><span class="material-symbols-outlined">open_in_new</span><span>{{friends.short.site}}</span></button>
                     <button class="transparent" data-friends-action="logout"><span class="material-symbols-outlined">logout</span><span>{{friends.short.logout}}</span></button>
                 </div>
+            </div>
+
+            <!-- Дни «Игрок+» за приглашённых друзей (RxJoin) -->
+            <div class="fx-card fx-invite" data-invite-card hidden>
+                <div class="fx-card-title"><span class="material-symbols-outlined">redeem</span><strong>{{join.cardTitle}}</strong></div>
+                <p data-invite-text></p>
+                <button type="button" data-invite-copy><span class="material-symbols-outlined">link</span><span>{{join.cardCopy}}</span></button>
+                <ul data-invite-rows hidden></ul>
             </div>
 
             <!-- Достижения: часы в игре, возраст аккаунта, награды от админа -->

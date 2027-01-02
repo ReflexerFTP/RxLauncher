@@ -1,5 +1,6 @@
 // Горячие клавиши лаунчера:
 //   Ctrl+1…6 — вкладки сверху по порядку, Ctrl+, — настройки,
+//   Ctrl+Z — вернуть удалённые моды (на странице «Моды»),
 //   Ctrl+F — поиск в открытом окне (если поиска нет — каталог), Ctrl+Enter — «Играть»
 class RxHotkeys {
     static SEARCH = "[data-catalog-search], [data-mods-search], [data-console-search], input.search, .pp-search input, .rxad-search input";
@@ -73,6 +74,14 @@ class RxHotkeys {
         return true;
     };
 
+    // В поле ввода Ctrl+Z отменяет текст, в редакторе настроек модов — правку
+    static undo = (target) => {
+        if (target?.closest?.("input, textarea, [contenteditable]") || document.body.classList.contains("rx-cfg-open")) return false;
+        if (RxModals.currentModalName() !== "mods" || RxModals.shownOverlays().length) return false;
+        RxModsManager.undoDelete();
+        return true;
+    };
+
     static onKey = (event) => {
         if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.repeat || RxHotkeys.blocked()) return;
         let handled = false;
@@ -80,6 +89,7 @@ class RxHotkeys {
         else if (event.code === "Comma") handled = RxHotkeys.openSection("settings");
         else if (event.code === "KeyF") handled = Boolean(RxHotkeys.focusSearch());
         else if (event.code === "Enter" || event.code === "NumpadEnter") handled = RxHotkeys.play();
+        else if (event.code === "KeyZ") handled = RxHotkeys.undo(event.target);
         if (handled) event.preventDefault();
     };
 

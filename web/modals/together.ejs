@@ -29,7 +29,8 @@
                         <span>{{tunnel.portLabel}}</span>
                         <input type="number" min="1024" max="65535" data-tunnel-port placeholder="54321"/>
                     </label>
-                    <button type="button" data-tunnel-action="open">
+                    <button type="button" data-tunnel-action="share"><span class="material-symbols-outlined">link</span><span>{{join.share}}</span></button>
+                    <button type="button" class="transparent" data-tunnel-action="open">
                         <span class="material-symbols-outlined">public</span>
                         <span>{{tunnel.openBtn}}</span>
                     </button>
@@ -49,8 +50,8 @@
                     </div>
                 </div>
                 <div class="tg-actions">
-                    <button type="button" data-tunnel-action="copy"><span class="material-symbols-outlined">content_copy</span><span>{{tunnel.copyAddress}}</span></button>
-                    <button type="button" class="transparent" data-tunnel-action="copy-link"><span class="material-symbols-outlined">link</span><span>{{tunnel.copyLink}}</span></button>
+                    <button type="button" data-tunnel-action="share"><span class="material-symbols-outlined">link</span><span>{{join.share}}</span></button>
+                    <button type="button" class="transparent" data-tunnel-action="copy"><span class="material-symbols-outlined">content_copy</span><span>{{tunnel.copyAddress}}</span></button>
                     <button type="button" class="transparent" data-tunnel-action="invite"><span class="material-symbols-outlined">send</span><span>{{tunnel.inviteFriend}}</span></button>
                     <button type="button" class="transparent tg-tunnel-stop" data-tunnel-action="close"><span class="material-symbols-outlined">link_off</span><span>{{tunnel.closeBtn}}</span></button>
                 </div>

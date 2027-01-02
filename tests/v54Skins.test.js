@@ -47,7 +47,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 
     // Агент подключается и при выключенных плащах и значке; в журнал путь и ник не попадают
     const launch = await RxCapes.setupLaunch({customArgs: []}, "steve", null);
-    assert.match(launch.customArgs[0], new RegExp(`;capes=off;badge=off;skin=slim:${encoded};nick=Steve_1$`));
+    assert.match(launch.customArgs[0], new RegExp(`;capes=off;badge=off;skin=slim:${encoded};join=lan;nick=Steve_1$`));
     assert.ok(context.log.includes("skin=on") && !context.log.includes(encoded) && !context.log.includes("Steve_1"));
     assert.deepEqual(plain((await RxCapes.setupLaunch({customArgs: []}, "alex", null)).customArgs), [], "no skin, capes off: no agent");
 

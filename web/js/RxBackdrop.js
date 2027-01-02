@@ -3,8 +3,8 @@
 class RxBackdrop {
     // ключ → [номер сцены в шейдере, только для «Игрок+»]
     static PRESETS = {
-        waves: [0], particles: [5], nebula: [4], aurora: [1], pixels: [7], ocean: [8], sunset: [6], embers: [2], graphite: [3],
-        galaxy: [9, true], gold: [10, true], synth: [11, true], holo: [12, true], portal: [13, true], prism: [14, true]
+        waves: [0], particles: [5], nebula: [4], aurora: [1], pixels: [7], ocean: [8], embers: [2],
+        galaxy: [9, true], portal: [13, true]
     };
     static CONFIG_KEY = "backdrop5";
     // По умолчанию — обложка выбранной сборки, как обложка игры за интерфейсом PS5
@@ -61,10 +61,6 @@ void main(){
       vec2 id=floor(q);vec2 f=fract(q)-.5;float r=h(id+fi*13.);
       if(r<.1){vec2 o=vec2(sin(t*.8+r*50.)*.3,h(id+5.)-.5);float d=length(f-o*.5);
         c+=vec3(1.,.42,.1)*smoothstep(.13,0.,d)*(1.15-uv.y)*(1.3-fi*.3);}}
-  } else if(M<3.5){
-    c=vec3(.011,.011,.013);
-    for(int i=0;i<4;i++){float fi=float(i);vec2 o=vec2(sin(t*.06+fi*2.1)*.6,cos(t*.045+fi*1.3)*.35);
-      c+=vec3(.075,.075,.085)*smoothstep(.8,0.,length(p-o));}
   } else if(M<4.5){
     c=vec3(.012,.006,.024);float f=fbm(p*1.5+vec2(t*.02,-t*.01));float g=fbm(p*3.+f*2.2+vec2(0.,t*.025));
     c+=vec3(.42,.12,.62)*pow(f,3.)*1.7+vec3(.12,.3,.75)*pow(g,4.)*1.6+vec3(.9,.4,.6)*pow(g*f,5.)*2.;
@@ -74,11 +70,6 @@ void main(){
     for(int i=0;i<3;i++){float fi=float(i);float s=4.+fi*4.;vec2 q=p*s+vec2(t*.03*(1.+fi),-t*(.06+fi*.05));
       vec2 id=floor(q);float r=h(id+fi*7.);if(r<.22){vec2 o=vec2(h(id+1.),h(id+2.))-.5;float d=length(fract(q)-.5-o*.5);
       float sz=.1+.18*h(id+4.);c+=vec3(.5,.68,1.)*smoothstep(sz,sz*.15,d)*(.12+.12*(2.-fi))*(.6+.4*sin(t+r*30.));}}
-  } else if(M<6.5){
-    c=mix(vec3(.3,.08,.05),vec3(.03,.02,.07),smoothstep(-.1,.6,p.y));
-    c+=vec3(1.,.55,.2)*smoothstep(.5,0.,abs(p.y+.12+.05*sin(p.x*2.+t*.15)))*.25;
-    c+=vec3(1.,.7,.4)*smoothstep(.2,.17,length(p-vec2(.38,-.06)))*.55+vec3(1.,.5,.2)*smoothstep(.6,0.,length(p-vec2(.38,-.06)))*.18;
-    c+=vec3(.25,.08,.06)*fbm(vec2(p.x*2.-t*.04,p.y*8.))*smoothstep(.3,-.2,p.y);
   } else if(M<7.5){
     float cs=R.y/38.;vec2 cell=floor(gl_FragCoord.xy/cs);vec2 fc=fract(gl_FragCoord.xy/cs);
     float sp=.25+h(vec2(cell.x,3.))*.7;float head=fract(h(vec2(cell.x,7.))-t*sp*.08);float yy=cell.y/(R.y/cs);
@@ -99,43 +90,13 @@ void main(){
     float g=pow(max(0.,arms),2.5)*exp(-r*2.4)*(.55+dust);
     c=vec3(.003,.003,.01)+vec3(.5,.42,1.)*g*1.4+vec3(1.,.78,.55)*exp(-r*10.)*1.3+vec3(.25,.45,1.)*exp(-r*3.2)*.22;
     c+=vec3(.95,.9,1.)*stars(uv,t,.1,110.)*.9;
-  } else if(M<10.5){
-    vec2 q=p*1.3;float f=fbm(q+vec2(t*.05,t*.02));float g=fbm(q*1.7+f*2.6+vec2(0.,t*.035));
-    float v=sin(g*13.+t*.25)*.5+.5;
-    c=mix(vec3(.02,.012,.0),vec3(.42,.27,.06),g*g)*.75+vec3(1.,.8,.42)*pow(v,22.)*.55+vec3(1.,.95,.8)*pow(v,90.)*.4;
-  } else if(M<11.5){
-    float hz=-.08;
-    if(p.y>hz){
-      c=mix(vec3(.95,.28,.55),vec3(.05,.01,.13),smoothstep(hz,.55,p.y));
-      float sd=length(p-vec2(0.,.12));float cut=step(.45,fract((p.y-hz)*26.))+step(.13,p.y-hz);
-      float sun=smoothstep(.25,.245,sd)*clamp(cut,0.,1.);
-      c=mix(c,mix(vec3(1.,.3,.45),vec3(1.,.85,.35),smoothstep(-.05,.33,p.y)),sun);
-      c+=vec3(1.,.35,.6)*.22*exp(-sd*4.);
-      c+=vec3(1.)*stars(uv,t,.05,80.)*.6*smoothstep(.15,.5,p.y);
-    } else {
-      float z=.32/(hz-p.y+.003);vec2 g=vec2(p.x*z,z+t*.7);
-      vec2 fg=fract(g);float d=min(min(fg.x,1.-fg.x),min(fg.y,1.-fg.y));
-      float fade=clamp((hz-p.y)*7.,0.,1.);
-      c=vec3(.03,.0,.06)+vec3(1.,.22,.8)*smoothstep(.06,0.,d)*fade*.9+vec3(.7,.12,.55)*exp(-(hz-p.y)*9.)*.45;
-    }
-  } else if(M<12.5){
-    vec2 q=p*.9;float g=fbm(q+vec2(t*.03,0.)+fbm(q*1.5-vec2(t*.02,0.)));
-    vec3 iri=.6+.4*cos(6.2831*(g*.6+(p.x+p.y)*.22+vec3(0.,.33,.67)+t*.02));
-    c=iri*.5*(.55+.45*g);
-    c+=vec3(1.)*pow(max(0.,sin((p.x-p.y)*4.+t*.3+g*3.)),30.)*.16;
-    c*=.8;
-  } else if(M<13.5){
+  } else {
     float r=length(p),a=atan(p.y,p.x);
     float ang=a+r*3.2-t*.35;float sw=fbm(vec2(cos(ang),sin(ang))*(r*2.2+.3)+vec2(t*.05,-t*.03));
     c=vec3(.01,.0,.03)+vec3(.38,.08,.62)*pow(sw,2.)*exp(-r*1.1)*1.7+vec3(.1,.65,.58)*pow(sw,6.)*exp(-r*1.4)*1.6;
     c*=smoothstep(.0,.14,r)*.92+.08;
     vec2 ru=uv-.5;float ca=cos(t*.04),sa=sin(t*.04);ru=vec2(ru.x*ca-ru.y*sa,ru.x*sa+ru.y*ca)+.5;
     c+=vec3(.75,.55,1.)*stars(ru,t,.08,70.)*.8;
-  } else {
-    c=vec3(.008,.008,.014);float x=p.x*.8+p.y*.6;float w=.1*fbm(p*2.+t*.05);
-    for(int i=0;i<3;i++){float fi=float(i);float b=smoothstep(.07,0.,abs(fract(x*2.6+fi*.02+t*.02+w)-.5));
-      vec3 col=vec3(0.);col[i]=1.;c+=col*b*.5*(.4+.6*fbm(vec2(x*3.,t*.1+fi)));}
-    c+=vec3(.55,.65,1.)*pow(fbm(p*3.+t*.05),4.)*.35+vec3(1.)*stars(uv,t,.04,60.)*.4;
   }
   c+=(grain(gl_FragCoord.xy+fract(t*7.)*100.)-.5)*.02;
   c*=1.-.38*length(uv-.5);

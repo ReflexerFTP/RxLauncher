@@ -298,7 +298,14 @@ class RxShare {
         return match ? match[0] : "";
     };
 
-    static publishLivePack = async (versionId, server = "", {existingCode = ""} = {}) => {
+    // Мир, открытый через RxTunnel (relay: порты 25510–25599). Адрес живёт, пока мир открыт, потом порт достаётся другому игроку
+    static isTunnel = (address) => /^rxlauncher\.xyz:255[1-9]\d$/i.test(String(address || ""));
+    // Куда заходить: адрес от хозяина сборки; старый адрес закрытого мира не годится
+    static liveServer = (remote, saved) => remote || (RxShare.isTunnel(saved) ? "" : saved || "");
+
+    // link — код для ссылки «играть вместе»: берём ровно existingCode и не отвязываем сборку, которую сами получили от друга
+    static liveWorld = null; // {code, data}: в каком коде сейчас записан адрес открытого мира
+    static publishLivePack = async (versionId, server = "", {existingCode = "", link = false} = {}) => {
         if (typeof RxAccount === "undefined" || !RxAccount.isLoggedIn()) throw new Error("needAccount");
         const source = RxShare.describe(versionId);
         const collected = await RxShare.collect(source);
@@ -306,14 +313,14 @@ class RxShare {
         if (source.loader !== "vanilla" && !loaderVersion) throw new Error("Cannot determine loader version");
         const parsed = RxVersionsManager.parseVersionID(versionId);
         const existingManifest = parsed.type === "pack" ? RxPacks.getModpackManifest(parsed.name) : null;
-        const codeToUse = existingCode || (existingManifest?.syncPack?.role === "host" ? existingManifest.syncPack.code : "");
+        const codeToUse = link ? existingCode : existingCode || (existingManifest?.syncPack?.role === "host" ? existingManifest.syncPack.code : "");
         const tunnelAddr = !server && typeof RxTunnel !== "undefined" && RxTunnel.state?.state === "open" ? RxTunnel.state.address : "";
         const finalServer = server ? RxMinecraftServers.normalizeAddress(server) : (tunnelAddr || "");
         const payload = {v: 1, g: source.game, l: source.loader, m: collected.m, r: collected.r, s: collected.s};
         if (loaderVersion) payload.lv = loaderVersion;
         if (finalServer) payload.sv = finalServer;
         const res = await RxAccount.call("syncpack/publish", {code: codeToUse, name: source.name.slice(0, 64), payload});
-        if (existingManifest) {
+        if (existingManifest && !(link && existingManifest.syncPack?.role === "client")) {
             existingManifest.syncPack = {code: res.code, role: "host", revision: res.revision, updated: res.updated || Date.now()};
             RxPacks.writeModpackManifest(parsed.name, existingManifest);
         }
@@ -322,16 +329,34 @@ class RxShare {
             g: payload.g, l: payload.l, lv: payload.lv || "", m: payload.m, r: payload.r, s: payload.s,
             by: res.ownerNick || RxShare.nickname(), ...(finalServer ? {sv: finalServer} : {})
         };
+        if (RxShare.isTunnel(finalServer)) RxShare.liveWorld = {code: res.code, data};
         RxShare.remember({direction: "sent", code: res.code, name: data.n, server: finalServer, live: true, revision: res.revision});
         RxCollector.writeLog(`Share: Published live sync pack [code=${res.code}] [rev=${res.revision}] [files=${payload.m.length + payload.r.length + payload.s.length}]`);
         return {code: res.code, revision: res.revision, data, unknown: collected.unknown};
+    };
+
+    // Мир закрыли: убираем его адрес из кода, чтобы друг по ссылке не стучался в пустоту
+    static closeLiveWorld = async () => {
+        const live = RxShare.liveWorld;
+        RxShare.liveWorld = null;
+        if (!live || !RxAccount.isLoggedIn()) return false;
+        const {g, l, lv, m, r, s, n} = live.data;
+        try {
+            await RxAccount.call("syncpack/publish", {code: live.code, name: n.slice(0, 64), payload: {v: 1, g, l, m, r, s, ...(lv ? {lv} : {})}});
+            return true;
+        } catch (error) {
+            RxCollector.writeLog(`Share: World address not cleared [code=${live.code}] [error=${error?.code || error}]`);
+            return false;
+        }
     };
 
     static fetchLivePack = async (codeText) => {
         const code = RxShare.extractSyncCode(codeText);
         if (!code) throw new Error("badCode");
         const base = typeof SITE_URL === "string" && SITE_URL ? SITE_URL.replace(/\/+$/, "") : "https://rxlauncher.xyz";
-        const res = await RxHttp.json(`${base}/api/syncpack/get`, {method: "POST", body: {code}, timeout: 10000});
+        const res = await RxHttp.json(`${base}/api/syncpack/get`, {method: "POST", body: {code}, timeout: 10000}).catch(error => {
+            throw error?.status === 404 ? new Error("badCode") : error; // код удалили, а не «нет связи»
+        });
         if (!res?.ok || !res.payload) throw new Error(res?.error === "notFound" ? "badCode" : "offline");
         const p = res.payload;
         const ids = arr => Array.isArray(arr) && arr.length <= RxShare.MAX_FILES && arr.every(id => /^[A-Za-z0-9]{8}$/.test(id));
@@ -389,14 +414,15 @@ class RxShare {
             remote = await RxShare.fetchLivePack(manifest.syncPack.code);
         } catch (error) {
             RxCollector.writeLog(`Share: Sync check offline [pack=${packId}] [code=${manifest.syncPack.code}] [error=${error?.message || error}]`);
-            return {offline: true, server: manifest.source?.server || ""};
+            return {offline: true, server: RxShare.liveServer("", manifest.source?.server)};
         }
         if (Number(remote.revision) === Number(manifest.syncPack.revision)) {
-            if (remote.sv && remote.sv !== manifest.source?.server) {
-                manifest.source = {...(manifest.source || {}), server: remote.sv};
+            const server = RxShare.liveServer(remote.sv, manifest.source?.server);
+            if (server !== (manifest.source?.server || "")) {
+                manifest.source = {...(manifest.source || {}), server};
                 RxPacks.writeModpackManifest(packId, manifest);
             }
-            return {updated: false, revision: remote.revision, server: remote.sv || manifest.source?.server || ""};
+            return {updated: false, revision: remote.revision, server};
         }
 
         const {files, missing} = await RxShare.resolveFiles(remote);
@@ -428,7 +454,7 @@ class RxShare {
 
         manifest.baseVersion = {full: `${remote.l}-${remote.g}`, type: remote.l, number: remote.g, loaderVersion: remote.lv || manifest.baseVersion?.loaderVersion || ""};
         manifest.files = files;
-        manifest.source = {...(manifest.source || {}), server: remote.sv || manifest.source?.server || ""};
+        manifest.source = {...(manifest.source || {}), server: RxShare.liveServer(remote.sv, manifest.source?.server)};
         manifest.syncPack = {...manifest.syncPack, revision: remote.revision, updated: Date.now()};
         RxPacks.writeModpackManifest(packId, manifest);
 
@@ -455,6 +481,11 @@ class RxShare {
         try {
             const res = await RxShare.syncPackInstance(packId, {quiet: false});
             if (res?.server && request && !request.server) {
+                // Мир друга закрыт — запускаем игру без входа на сервер, а не в ошибку подключения
+                if (RxShare.isTunnel(res.server) && typeof RxJoin !== "undefined" && !await RxJoin.isOpen(res.server)) {
+                    RxToasts.create(RxJoin.t("worldClosed"), "public_off", RxJoin.t("worldClosedText"), "warning");
+                    return res;
+                }
                 request.server = res.server;
             }
             return res;

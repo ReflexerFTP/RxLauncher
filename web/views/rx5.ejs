@@ -20,25 +20,33 @@
     <button class="rx5-pp-row" data-rx5-act="accounts"><span class="material-symbols-outlined">manage_accounts</span><span>{{rx5.profile.manage}}</span></button>
 </div>
 
-<!-- Ещё: все остальные разделы -->
-<div class="rx5-pop wide" id="rx5-pop-more">
-    <div class="rx5-pp-lab"><span>{{rx5.nav.more}}</span></div>
-    <div class="rx5-moregrid">
-        <button data-rx5-go="statistics"><span class="material-symbols-outlined">monitoring</span><b><span>{{flymenu.statistics}}</span></b><small><span>{{rx5.more.stats}}</span></small></button>
-        <button data-rx5-act="worlds"><span class="material-symbols-outlined">public</span><b><span>{{rx5.more.worlds}}</span></b><small><span>{{rx5.more.worldsSub}}</span></small></button>
-        <button data-rx5-go="screenshots"><span class="material-symbols-outlined">photo_library</span><b><span>{{flymenu.screenshots}}</span></b><small><span>{{rx5.more.shots}}</span></small></button>
-        <button data-rx5-go="servers"><span class="material-symbols-outlined">dns</span><b><span>{{servers.title}}</span></b><small><span>{{rx5.more.serversSub}}</span></small></button>
-        <button data-rx5-go="together"><span class="material-symbols-outlined">group</span><b><span>{{flymenu.together}}</span></b><small><span>{{rx5.more.together}}</span></small></button>
-        <button data-rx5-act="skins"><span class="material-symbols-outlined">checkroom</span><b><span>{{rx5.more.skins}}</span></b><small><span>{{rx5.more.skinsSub}}</span></small></button>
-        <button data-rx5-act="people"><span class="material-symbols-outlined">person_search</span><b><span>{{profiles.peopleTitle}}</span></b><small><span>{{rx5.more.people}}</span></small></button>
-        <button data-rx5-go="console"><span class="material-symbols-outlined">terminal</span><b><span>{{console.title}}</span></b><small><span>{{rx5.more.console}}</span></small></button>
-        <button data-rx5-act="import"><span class="material-symbols-outlined">move_to_inbox</span><b><span>{{rx5.more.import}}</span></b><small><span>{{rx5.more.importSub}}</span></small></button>
-        <button data-rx5-act="backups"><span class="material-symbols-outlined">cloud_upload</span><b><span>{{rx5.more.backups}}</span></b><small><span>{{rx5.more.backupsSub}}</span></small></button>
-        <button data-rx5-act="folder"><span class="material-symbols-outlined">folder</span><b><span>{{flymenu.folder}}</span></b><small><span>{{rx5.more.folder}}</span></small></button>
-        <button data-rx5-go="settings"><span class="material-symbols-outlined">settings</span><b><span>{{flymenu.settings}}</span></b><small><span>{{rx5.more.settings}}</span></small></button>
-        <button data-rx5-act="diagnostics"><span class="material-symbols-outlined">health_and_safety</span><b><span>{{rx5.more.diag}}</span></b><small><span>{{rx5.more.diagSub}}</span></small></button>
-        <button data-rx5-act="cleanup"><span class="material-symbols-outlined">cleaning_services</span><b><span>{{cleanup.short}}</span></b><small><span>{{cleanup.sub}}</span></small></button>
-        <button data-rx5-act="report"><span class="material-symbols-outlined">support_agent</span><b><span>{{report.short}}</span></b><small><span>{{report.sub}}</span></small></button>
+<!-- Ещё: шесть разделов на виду, редкое — на второй странице «Инструменты» -->
+<div class="rx5-pop rx-more" id="rx5-pop-more">
+    <div class="mr-pages">
+        <div class="mr-page" data-more-page="main">
+            <div class="rx5-moregrid">
+                <button data-rx5-go="statistics" data-tone="blue"><span class="material-symbols-outlined">monitoring</span><b><span>{{flymenu.statistics}}</span></b></button>
+                <button data-rx5-act="worlds" data-tone="green"><span class="material-symbols-outlined">public</span><b><span>{{rx5.more.worlds}}</span></b></button>
+                <button data-rx5-go="screenshots" data-tone="violet"><span class="material-symbols-outlined">photo_library</span><b><span>{{flymenu.screenshots}}</span></b></button>
+                <button data-rx5-go="servers" data-tone="teal"><span class="material-symbols-outlined">dns</span><b><span>{{servers.title}}</span></b></button>
+                <button data-rx5-go="together" data-tone="amber"><span class="material-symbols-outlined">group</span><b><span>{{flymenu.together}}</span></b></button>
+                <button data-rx5-act="skins" data-tone="pink"><span class="material-symbols-outlined">checkroom</span><b><span>{{rx5.more.skins}}</span></b></button>
+            </div>
+            <button class="mr-row year" data-rx5-act="year" data-year-entry hidden><span class="material-symbols-outlined">auto_awesome</span><span class="mr-copy"><b><span>{{year.title}}</span></b><small data-year-entry-sub></small></span><span class="material-symbols-outlined mr-go">chevron_right</span></button>
+            <button class="mr-row" data-rx5-act="people"><span class="material-symbols-outlined">person_search</span><span class="mr-copy"><b><span>{{profiles.peopleTitle}}</span></b></span><span class="material-symbols-outlined mr-go">chevron_right</span></button>
+            <button class="mr-row" data-rx5-act="moreTools"><span class="material-symbols-outlined">build</span><span class="mr-copy"><b><span>{{rx5.more.tools}}</span></b><small><span>{{rx5.more.toolsSub}}</span></small></span><span class="material-symbols-outlined mr-go">chevron_right</span></button>
+            <button class="mr-row" data-rx5-go="settings"><span class="material-symbols-outlined">settings</span><span class="mr-copy"><b><span>{{flymenu.settings}}</span></b></span><span class="material-symbols-outlined mr-go">chevron_right</span></button>
+        </div>
+        <div class="mr-page" data-more-page="tools" inert>
+            <button class="mr-back" data-rx5-act="moreMain"><span class="material-symbols-outlined">arrow_back</span><span>{{rx5.more.tools}}</span></button>
+            <button class="mr-row" data-rx5-go="console"><span class="material-symbols-outlined">terminal</span><span class="mr-copy"><b><span>{{console.title}}</span></b><small><span>{{rx5.more.console}}</span></small></span></button>
+            <button class="mr-row" data-rx5-act="import"><span class="material-symbols-outlined">move_to_inbox</span><span class="mr-copy"><b><span>{{rx5.more.import}}</span></b><small><span>{{rx5.more.importSub}}</span></small></span></button>
+            <button class="mr-row" data-rx5-act="backups"><span class="material-symbols-outlined">cloud_upload</span><span class="mr-copy"><b><span>{{rx5.more.backups}}</span></b><small><span>{{rx5.more.backupsSub}}</span></small></span></button>
+            <button class="mr-row" data-rx5-act="folder"><span class="material-symbols-outlined">folder</span><span class="mr-copy"><b><span>{{flymenu.folder}}</span></b><small><span>{{rx5.more.folder}}</span></small></span></button>
+            <button class="mr-row" data-rx5-act="cleanup"><span class="material-symbols-outlined">cleaning_services</span><span class="mr-copy"><b><span>{{cleanup.short}}</span></b><small><span>{{cleanup.sub}}</span></small></span></button>
+            <button class="mr-row" data-rx5-act="diagnostics"><span class="material-symbols-outlined">health_and_safety</span><span class="mr-copy"><b><span>{{rx5.more.diag}}</span></b><small><span>{{rx5.more.diagSub}}</span></small></span></button>
+            <button class="mr-row" data-rx5-act="report"><span class="material-symbols-outlined">support_agent</span><span class="mr-copy"><b><span>{{report.short}}</span></b><small><span>{{report.sub}}</span></small></span></button>
+        </div>
     </div>
 </div>
 

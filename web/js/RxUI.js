@@ -43,6 +43,9 @@ class RxUI {
         await Promise.race([new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))), wait(250)]);
     };
 
+    // Показывать ли заставку при этом запуске
+    static wantsSplash = () => RxConfig.read("disableStartupAnimation", false) !== true;
+
     // Начать загрузочную анимацию
     static startLoadScreenAnimation = () => {
         let loadingScreenElem = $(".loading-screen");

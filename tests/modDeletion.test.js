@@ -20,6 +20,8 @@ const trash = path.join(root, "trash");
 
 function session() {
     const requested = [];
+    const asked = [];
+    const answer = {yes: true};
     const context = vm.createContext({
         fs, path, crypto, Buffer, console, URL, GAME_DATA: root,
         require: name => {
@@ -29,19 +31,20 @@ function session() {
         },
         RxCollector: {writeLog() {}}, RxToasts: {create() {}}, MESSAGES: {mods: {}, packs: {}},
         RxVersionsManager: {getActiveVersion: () => "pack-test-pack", parseVersionID: () => ({type: "pack", name: "test-pack"}), versionToDisplayName: () => "Test"},
-        RxUtils: {getGameRoot: () => pack}, window: {confirm: () => true}, $() {},
+        RxUtils: {getGameRoot: () => pack}, RxDialog: {confirm: async options => { asked.push(options); return answer.yes; }}, $() {},
         RxHttp: {isFileValid: async file => fs.existsSync(file)},
         RxDownloader: {downloadMany: async missing => {
             for (const item of missing) { requested.push(path.basename(item.path)); fs.writeFileSync(item.path, jar); }
         }}
     });
-    for (const name of ["RxCurseForge", "RxPacks", "RxModsManager"]) {
+    for (const name of ["RxCurseForge", "RxPacks", "RxSnapshots", "RxModsManager"]) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, "../web/js", name + ".js"), "utf8"), context);
     }
     const manager = vm.runInContext("RxModsManager", context);
     const packs = vm.runInContext("RxPacks", context);
     manager.refresh = () => { manager.files = manager.scan(); };
-    return {manager, packs, context, requested};
+    const snapshots = vm.runInContext("RxSnapshots", context);
+    return {manager, packs, context, requested, asked, answer, snapshots};
 }
 
 async function run() {
@@ -102,6 +105,22 @@ async function run() {
     }
     fs.writeFileSync(manifestPath, JSON.stringify(manifest));
     bulk.manager.refresh();
+    // Без согласия ничего не удаляется
+    const before = fs.readdirSync(mods).sort();
+    bulk.answer.yes = false;
+    assert.equal(await bulk.manager.removeAll(), false);
+    assert.equal(bulk.asked.length, 1);
+    assert.deepEqual(fs.readdirSync(mods).sort(), before);
+    bulk.answer.yes = true;
+    assert.equal(await bulk.manager.removeAll(), true);
+    const kept = files();
+    // Ctrl+Z возвращает файлы и манифест, не трогая то, что поставили после удаления
+    put("installed-later.jar");
+    assert.equal(await bulk.manager.undoDelete(), true);
+    assert.deepEqual(fs.readdirSync(mods).sort(), [...before, "installed-later.jar"].sort());
+    assert.ok(files().length > kept.length && files().includes("mods\\mod-1.jar"));
+    fs.unlinkSync(path.join(mods, "installed-later.jar"));
+    bulk.manager.refresh();
     assert.equal(await bulk.manager.removeAll(), true);
     const restarted = session();
     assert.equal(await restarted.packs.verifyAndInstall("test-pack"), true);
@@ -109,6 +128,13 @@ async function run() {
     assert.deepEqual(files(), ["config/alpha.jar"]);
     assert.deepEqual(fs.readdirSync(mods), ["readme.txt"]);
     assert.deepEqual(fs.readFileSync(path.join(other, "alpha.jar")), jar);
+    // Прошлые одиночные удаления возвращаются по одному, от последнего
+    const again = session();
+    const left = again.snapshots.list(pack).filter(snap => snap.kind === "deleted").length;
+    assert.ok(left > 1 && left <= again.snapshots.KEEP_DELETED);
+    for (let i = 0; i < left; i++) assert.equal(await again.manager.undoDelete(), true);
+    assert.equal(await again.manager.undoDelete(), false);
+    assert.ok(fs.existsSync(path.join(mods, "alpha.jar")) && fs.existsSync(path.join(mods, "beta.jar.disabled")));
 }
 
 run().then(() => console.log("Pack mod deletion persists across reload, repair, rollback and bulk deletion"))

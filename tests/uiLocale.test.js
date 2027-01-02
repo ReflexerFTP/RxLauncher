@@ -43,17 +43,17 @@ const notesSource = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxP
 vm.runInContext(`${notesSource}\nthis.RxPatchNotes = RxPatchNotes;`, context, {filename: "RxPatchNotes.js"});
 assert.strictEqual(context.RxPatchNotes.locale(), "ru-RU");
 assert.doesNotThrow(() => context.RxPatchNotes.formatDate("2026-07-29T18:00:00+03:00"));
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Minecraft открывается уже загруженным");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Игра с другом по ссылке, настройки модов и итоги года");
 language = "en";
 assert.strictEqual(context.RxPatchNotes.locale(), "en-US");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Minecraft opens once it has loaded");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Play with a friend by link, mod settings and your year");
 language = "pl";
 assert.strictEqual(context.RxPatchNotes.locale(), "pl-PL");
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Minecraft otwiera się już załadowany");
-assert.strictEqual(context.RxPatchNotes.getAll()[19].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Gra ze znajomym przez link, ustawienia modów i podsumowanie roku");
+assert.strictEqual(context.RxPatchNotes.getAll()[20].title, "Minecraft in Rust: Horizon in the launcher", "older notes fall back to English in Polish");
 // Устаревший сохранённый язык откатывается на английские тексты
 language = "ua";
-assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Minecraft opens once it has loaded");
+assert.strictEqual(context.RxPatchNotes.getAll()[0].title, "Play with a friend by link, mod settings and your year");
 // Каждый патч локализован для обоих языков
 for (const lang of ["ru", "en", "pl"]) {
     language = lang;

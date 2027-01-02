@@ -3,6 +3,16 @@
 class RxDialog {
     static current = null;
 
+    // Цвет окна по смыслу значка: опасное — красное, предупреждение — жёлтое, возврат — фиолетовое, готово — зелёное
+    static TONES = {
+        red: ["delete", "delete_sweep", "delete_forever", "block", "person_remove", "heart_broken", "error", "gpp_bad", "logout"],
+        amber: ["warning", "key", "restart_alt", "timer", "lock", "report"],
+        violet: ["history", "undo", "deployed_code_history", "auto_awesome", "extension", "redeem"],
+        green: ["check", "check_circle", "download", "verified", "verified_user", "cleaning_services", "health_and_safety", "rocket_launch"]
+    };
+    static tone = (options) => options.tone || ((options.buttons || []).some(button => button.danger) ? "red"
+        : Object.keys(RxDialog.TONES).find(tone => RxDialog.TONES[tone].includes(options.icon)) || "blue");
+
     static escape = (value) => String(value ?? "").replace(/[&<>"']/g, char => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"})[char]);
 
     // options: {icon, title, text, items: [{icon, title, text, level}], choices: [{value, icon, image, plain, title, text}],
@@ -39,7 +49,7 @@ class RxDialog {
         </button>`).join("");
 
         const $root = $(`<div class="rx-dialog-backdrop">
-            <div class="rx-dialog${options.wide ? " wide" : ""}" role="dialog" aria-modal="true">
+            <div class="rx-dialog${options.wide ? " wide" : ""}" data-tone="${RxDialog.tone(options)}" role="dialog" aria-modal="true">
                 <div class="rx-dialog-head">
                     ${options.icon ? `<span class="rx-dialog-icon material-symbols-outlined">${esc(options.icon)}</span>` : ""}
                     <div class="rx-dialog-copy">

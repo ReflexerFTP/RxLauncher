@@ -766,7 +766,8 @@ html body .title-wrapper.rx5-top .rx5-tr { margin-right: 0 !important; }
 /* Живой фон рисуется в маленьком разрешении — растягиваем мягко; размытие при знакомстве без CSS-фильтра на каждом кадре */
 #rx5Backdrop { image-rendering: auto; }
 body.rx5-onboarding #rx5Backdrop { filter: none !important; transform: none !important; }
-body.rx5-onboarding .rx5-shade { background: rgba(0, 0, 0, .55) !important; }
+body.rx5-onboarding .rx5-shade::before { opacity: 0 !important; }
+body.rx5-onboarding .rx5-shade::after { opacity: 1 !important; background: rgba(0, 0, 0, .55) !important; }
 
 /* Шапка на узком окне: кнопки окна не сжимаются, ник прячется (он есть в меню профиля), остров уже */
 html body .title-wrapper.rx5-top .windowButtons { flex: none !important; }

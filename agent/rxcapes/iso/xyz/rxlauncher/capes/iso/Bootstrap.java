@@ -10,7 +10,7 @@ public final class Bootstrap {
     }
 
     /**
-     * Аргумент агента: «адрес API;capes=on;badge=on;stats=<токен>;skin=slim:<путь>;window=<файл>;nick=Steve».
+     * Аргумент агента: «адрес API;capes=on;badge=on;stats=<токен>;skin=slim:<путь>;window=<файл>;join=lan;nick=Steve».
      * Без параметров (лаунчеры до 4.10) — только плащи.
      * Возвращает функции для Bridge: PACKED, UNPACK, TEXTURES, TAB, STATS, WINDOW.
      */
@@ -69,8 +69,11 @@ public final class Bootstrap {
             hooks[5] = (BiConsumer<String, Object>) gate::onEvent;
         }
 
+        JoinTransformer joinTransformer = option(parts, "join", "").equals("lan") ? new JoinTransformer() : null;
+
         // 2. Регистрируем трансформеры только после загрузки всех классов агента
         if (authlibTransformer != null) instrumentation.addTransformer(authlibTransformer, false);
+        if (joinTransformer != null) instrumentation.addTransformer(joinTransformer, false);
         if (tabTransformer != null) instrumentation.addTransformer(tabTransformer, false);
         if (statsTransformer != null) instrumentation.addTransformer(statsTransformer, false);
 
@@ -80,7 +83,7 @@ public final class Bootstrap {
         if (badges != null) badges.start();
         if (skin != null) skin.start();
         if (statsService != null) statsService.emitReady();
-        System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : "") + (skin != null ? " skin" : "") + (gate != null ? " window" : ""));
+        System.out.println("[RxCapes] Ready: " + base + (capes ? " capes" : "") + (badge ? " badge" : "") + (stats ? " stats" : "") + (skin != null ? " skin" : "") + (gate != null ? " window" : "") + (joinTransformer != null ? " join" : ""));
         return hooks;
     }
 

@@ -31,7 +31,7 @@ body.rx5-bg-art #rx5Art { opacity: 1; }
     inset: -4%;
     background: center / cover no-repeat;
     opacity: 0;
-    transition: opacity 1.1s var(--ease), filter .7s var(--ease);
+    transition: opacity 1.1s var(--ease), filter .25s linear;
     animation: rx5-art-drift 46s ease-in-out infinite alternate;
     will-change: transform;
 }
@@ -57,14 +57,14 @@ body.rx5-bg-image #rx5BgLayers { animation-play-state: paused; }
 .rx5-onb.on .rx5-ob:not(.on) *::after { animation-play-state: paused !important; }
 
 /* Затемнение: слева и снизу под текст, сверху под шапку; справа обложка видна целиком */
-body.rx5-bg-art .rx5-shade {
+body.rx5-bg-art .rx5-shade::before {
     background:
         linear-gradient(180deg, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 190px),
         linear-gradient(90deg, rgba(0, 0, 0, .8) 0%, rgba(0, 0, 0, .45) 38%, rgba(0, 0, 0, 0) 68%),
         linear-gradient(0deg, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .5) 30%, rgba(0, 0, 0, 0) 58%);
 }
 
-body.rx5-bg-art:not([data-section="content"]) .rx5-shade { background: rgba(0, 0, 0, .3); }
+body.rx5-bg-art .rx5-shade::after { background: rgba(0, 0, 0, .3); }
 
 /* ---------- шапка ---------- */
 .rx5-nav { gap: 20px !important; font-size: 15.5px; font-weight: 500; }
@@ -335,7 +335,7 @@ html body #modal-mods .p5-drop b, html body #modal-mods .p5-drop small { white-s
 /* Живая сцена на время записи ролика фона: полное разрешение, плавно уступает видео */
 
 /* ---------- Настройки: окно поверх всего, как в прототипе ---------- */
-body[data-section="settings"] .rx5-top > :not(.windowButtons) { visibility: hidden; }
+body[data-section="settings"] .rx5-top > :not(.windowButtons) { opacity: 0; visibility: hidden; transition: none; }
 /* Скрытая шапка не перехватывает клики (крестик настроек под ней), кнопки окна работают */
 html body[data-section="settings"] > .layout > .title-wrapper.rx5-top { pointer-events: none; }
 html body[data-section="settings"] .rx5-top .windowButtons { pointer-events: auto; }
@@ -453,7 +453,7 @@ html body #modal-versions .rx5-vbtns { display: grid !important; grid-template-c
 html body #modal-versions .rx5-vbtns .rx5-pill.sm { min-width: 0 !important; width: 112px; }
 
 /* ---------- Создание / настройка сборки: большое окно на весь экран ---------- */
-html body.rx-editor.rx-editor:not(#_) .rx5-top > :not(.windowButtons) { visibility: hidden; }
+html body.rx-editor.rx-editor:not(#_) .rx5-top > :not(.windowButtons) { opacity: 0; visibility: hidden; transition: none; }
 html body.rx-editor.rx-editor:not(#_) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
 html body.rx-editor.rx-editor:not(#_) .rx5-top .windowButtons { pointer-events: auto; }
 html body #modal-instances .inst-dialog-backdrop {
@@ -872,8 +872,8 @@ html body .rx5-tile.block { background-image: var(--blk) !important; background-
 html body .rx5-tw.on .rx5-tile.block { background-color: rgba(255, 255, 255, .1) !important; }
 
 /* ---------- Яркие обои (картинки): ровное мягкое затемнение вместо полос, без резких теней ---------- */
-body.rx5-bg-image .rx5-shade { background: linear-gradient(0deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .18) 45%, rgba(0, 0, 0, .25) 100%) !important; }
-body.rx5-bg-image:not([data-section="content"]) .rx5-shade { background: rgba(0, 0, 0, .6) !important; }
+body.rx5-bg-image .rx5-shade::before { background: linear-gradient(0deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .18) 45%, rgba(0, 0, 0, .25) 100%) !important; }
+body.rx5-bg-image .rx5-shade::after { background: rgba(0, 0, 0, .6) !important; }
 body.rx5-bg-image .rx5-tw.on .rx5-tile, body.rx5-bg-image .rx5-tile { box-shadow: none !important; }
 body.rx5-bg-image .rx5-hero h1 { text-shadow: 0 2px 24px rgba(0, 0, 0, .35); }
 body.rx5-bg-image .rx5-card, body.rx5-bg-image .rx5-cb, body.rx5-bg-image .rx5-tile.add { background: rgba(14, 14, 18, .55) !important; }
@@ -967,7 +967,7 @@ html body .rx5-ob[data-ob="2"], html body .rx5-ob[data-ob="2"] .rx5-obx { overfl
 .rx5-langs img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
 
 /* ---------- «Кто играет?»: профили игроков на весь экран, крупные лица сеткой ---------- */
-html body.rx-who.rx-who:not(#_) .rx5-top > :not(.windowButtons) { visibility: hidden; }
+html body.rx-who.rx-who:not(#_) .rx5-top > :not(.windowButtons) { opacity: 0; visibility: hidden; transition: none; }
 html body.rx-who.rx-who:not(#_) > .layout > .title-wrapper.rx5-top { pointer-events: none; }
 html body.rx-who.rx-who:not(#_) .rx5-top .windowButtons { pointer-events: auto; }
 html body #modal-accounts.p5-who.modal {

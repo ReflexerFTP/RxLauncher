@@ -472,6 +472,8 @@ class RxInstancesUI {
             case "mods":
                 RxVersionsManager.setActiveVersion(`pack-${id}`);
                 return RxModals.switchModal("mods");
+            case "configs":
+                return RxModConfigs.open(`pack-${id}`);
             case "folder":
                 return openExternal(RxInstancesUI.dirFor(id));
             case "edit":

@@ -603,13 +603,15 @@ Rx5.Tour = class {
 
 // Заставка при запуске: после завершения первого знакомства открываем главную мгновенно (без клика «Далее»),
 // заставку «hello» можно вернуть настройкой repeatSplash5
+RxUI.wantsSplash = () => RxConfig.read("disableStartupAnimation", false) !== true
+    && RxConfig.read("repeatSplash5", false) === true && !Rx5.Onboarding.shouldRun();
 RxUI.startLoadScreenAnimation = () => {
     const $screen = $(".loading-screen");
     const done = () => {
         $screen.hide();
         $(".hide-on-loading").removeClass("hide-on-loading");
     };
-    if (Rx5.Onboarding.shouldRun() || RxConfig.read("repeatSplash5", false) !== true) return done();
+    if (!RxUI.wantsSplash()) return done();
     $screen.addClass("rx5-splash");
     // Слово пишется и сменяется на другие языки, как на первом экране знакомства; дальше — по «Далее» или Enter
     const word = $screen.find(".rx5-splash-word")[0];

@@ -534,6 +534,12 @@ fn deep_link_validation() {
     assert_eq!(sanitize_deep_link("rxlauncher://pack/RX1-AbCdEf1234_x").as_deref(), Some("rxlauncher://pack/RX1-AbCdEf1234_x"));
     assert_eq!(sanitize_deep_link("rxlauncher://play/mc.hypixel.net:25565/").as_deref(), Some("rxlauncher://play/mc.hypixel.net:25565"));
     assert_eq!(sanitize_deep_link("rxlauncher://launch/Fabric%201.21.4").as_deref(), Some("rxlauncher://launch/Fabric%201.21.4"));
+    assert_eq!(sanitize_deep_link("rxlauncher://join/RXS-AB12CD").as_deref(), Some("rxlauncher://join/RXS-AB12CD"));
+    assert_eq!(sanitize_deep_link("rxlauncher://join/rxs-ab12cd/Steve_1/").as_deref(), Some("rxlauncher://join/RXS-AB12CD/Steve_1"));
+    assert_eq!(sanitize_deep_link("rxlauncher://invite/Steve_1").as_deref(), Some("rxlauncher://invite/Steve_1"));
+    for bad in ["rxlauncher://join/RX1-AB12CD", "rxlauncher://join/RXS-AB", "rxlauncher://join/RXS-AB12CD/a/b", "rxlauncher://join/RXS-AB12CD/../x", "rxlauncher://invite/no nick", "rxlauncher://invite/ab"] {
+        assert_eq!(sanitize_deep_link(bad), None, "{bad} must be rejected");
+    }
     for bad in ["https://rxlauncher.xyz", "rxlauncher://exec/calc", "rxlauncher://play/bad host", "rxlauncher://pack/notrx", "rxlauncher://launch/a\nb"] {
         assert_eq!(sanitize_deep_link(bad), None, "{bad} must be rejected");
     }

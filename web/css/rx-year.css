@@ -1,0 +1,188 @@
+/* =====================================================================
+   Итоги года: колода карточек. У каждой свой сплошной цвет (--c), светлый или тёмный текст (--ink)
+   и россыпь блоков в углу. Двигаются только transform и opacity.
+   ===================================================================== */
+#rx-year, #rx-year * { box-sizing: border-box; transition: none; overflow: visible; }
+#rx-year {
+    position: fixed; inset: 0; z-index: 900; outline: none;
+    display: grid; grid-template-columns: 1fr; grid-template-rows: 84px 1fr;
+    background: #08080b; color: #fff; overflow: hidden;
+    animation: ry-fade .22s ease-out both;
+}
+#rx-year[hidden] { display: none; }
+#rx-year.leaving { animation: ry-fade .18s ease-in reverse both; }
+@keyframes ry-fade { from { opacity: 0; } }
+
+/* ---------- верх ---------- */
+#rx-year .ry-top { display: flex; align-items: center; gap: 18px; padding: 30px 28px 0; }
+#rx-year .ry-top button, #rx-year .ry-nav { border: 0; margin: 0; box-shadow: none; font-family: inherit; cursor: pointer; }
+#rx-year .ry-years { display: flex; gap: 4px; }
+#rx-year .ry-years button { height: 36px; min-width: 0; width: auto; padding: 0 14px; border-radius: 12px; background: transparent; color: rgba(255, 255, 255, .6); font-size: 15px; font-weight: 700; }
+#rx-year .ry-years button:hover { color: #fff; }
+#rx-year .ry-years button.on { background: rgba(255, 255, 255, .13); color: #fff; }
+#rx-year .ry-bar { flex: 1; display: flex; gap: 5px; max-width: 620px; margin: 0 auto; }
+#rx-year .ry-bar button { flex: 1; height: 26px; min-width: 0; width: auto; padding: 0; background: transparent; display: flex; align-items: center; }
+#rx-year .ry-bar i { display: block; width: 100%; height: 5px; border-radius: 2px; background: rgba(255, 255, 255, .2); transition: background-color .25s; }
+#rx-year .ry-bar button:hover i { background: rgba(255, 255, 255, .45); }
+#rx-year .ry-bar .done i { background: rgba(255, 255, 255, .6); }
+#rx-year .ry-bar .on i { background: #fff; }
+#rx-year .ry-btn { flex: none; width: 42px; height: 42px; min-width: 0; padding: 0; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, .09); color: #fff; }
+#rx-year .ry-btn[hidden] { display: none; }
+#rx-year .ry-btn:hover { background: rgba(255, 255, 255, .2); }
+#rx-year .ry-btn span { font-size: 22px; color: inherit; }
+#rx-year button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---------- листание ---------- */
+#rx-year .ry-nav { position: absolute; top: calc(50% + 42px); width: 56px; height: 56px; min-width: 0; margin-top: -28px; padding: 0; border-radius: 18px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: #fff; transition: opacity .2s, background-color .2s; }
+#rx-year .ry-nav:hover { background: rgba(255, 255, 255, .24); }
+#rx-year .ry-nav span { font-size: 27px; color: inherit; }
+#rx-year .ry-nav.prev { left: 24px; }
+#rx-year .ry-nav.next { right: 24px; }
+#rx-year .ry-nav:disabled { opacity: 0; pointer-events: none; }
+
+#rx-year .ry-stage { position: relative; min-height: 0; margin: 34px 104px 44px; display: grid; place-items: center; touch-action: pan-y; user-select: none; }
+#rx-year .ry-card {
+    --c: #6a4cff; --ink: #fff; --u: clamp(7px, min(.95vw, 1.45vh), 13px);
+    grid-area: 1 / 1; position: relative; width: min(100%, 1060px); height: min(100%, 640px);
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 4);
+    padding: calc(var(--u) * 5); border-radius: 34px; background: var(--c); color: var(--ink);
+    overflow: hidden; cursor: pointer; backface-visibility: hidden;
+    transition: transform .62s cubic-bezier(.22, 1, .3, 1), opacity .3s ease-out;
+}
+#rx-year .ry-card.now { z-index: 3; transform: translateX(var(--dx, 0px)) rotate(var(--tilt, 0deg)); }
+#rx-year .ry-card.next { z-index: 2; transform: translateY(-20px) scale(.955); }
+#rx-year .ry-card.later { z-index: 1; transform: translateY(-38px) scale(.91); }
+#rx-year .ry-card.far { visibility: hidden; transform: translateY(-38px) scale(.88); opacity: 0; }
+/* Ушедшая карточка улетает поверх остальных и поворачивается, как брошенная */
+#rx-year .ry-card.past { z-index: 4; transform: translate3d(-118%, 26px, 0) rotate(-13deg); opacity: 0; pointer-events: none; transition: transform .62s cubic-bezier(.5, 0, .3, 1), opacity .3s ease-in .22s; }
+#rx-year .ry-card.past.far { visibility: hidden; }
+#rx-year .ry-card.next > *, #rx-year .ry-card.later > * { opacity: .0; }
+#rx-year .ry-card > * { transition: opacity .25s; }
+#rx-year .ry-stage.dragging .ry-card.now { transition: none; cursor: grabbing; }
+
+/* ---------- текст ---------- */
+#rx-year .ry-copy { position: relative; z-index: 2; min-width: 0; align-self: center; }
+#rx-year .ry-kicker { margin: 0 0 calc(var(--u) * 1.6); font-size: max(15px, calc(var(--u) * 1.85)); font-weight: 700; line-height: 1.25; color: inherit; }
+#rx-year .ry-main { margin: 0; padding: 0; font-weight: 800; line-height: 1.02; letter-spacing: -.045em; color: inherit; font-size: calc(var(--u) * 8.6 * var(--fit, 1)); text-wrap: balance; }
+#rx-year .ry-year { font-size: calc(var(--u) * 15.5); letter-spacing: -.07em; line-height: .9; }
+#rx-year .ry-number b { display: block; font-size: calc(var(--u) * 15); font-weight: 800;  line-height: .92; letter-spacing: -.065em; color: inherit; }
+#rx-year .ry-number small { display: block; margin-top: calc(var(--u) * .9); font-size: calc(var(--u) * 3.2); font-weight: 750; letter-spacing: -.03em; line-height: 1.1; color: inherit; }
+#rx-year .ry-text { margin: calc(var(--u) * 2.2) 0 0; max-width: 30em; font-size: max(15px, calc(var(--u) * 1.75)); font-weight: 550; line-height: 1.5; color: inherit; opacity: .86; text-wrap: pretty; }
+#rx-year .ry-note { position: absolute; left: calc(var(--u) * 5); right: calc(var(--u) * 5); bottom: calc(var(--u) * 2.2); margin: 0; font-size: 13px; font-weight: 550; color: inherit; opacity: .75; }
+
+/* Части карточки въезжают по очереди, когда она становится верхней */
+#rx-year .ry-card.now .ry-copy > * { animation: ry-rise .6s cubic-bezier(.2, 1, .3, 1) both; }
+#rx-year .ry-card.now .ry-copy > :nth-child(1) { animation-delay: .1s; }
+#rx-year .ry-card.now .ry-copy > :nth-child(2) { animation-delay: .17s; }
+#rx-year .ry-card.now .ry-copy > :nth-child(3) { animation-delay: .27s; }
+@keyframes ry-rise { from { opacity: 0; transform: translate3d(0, 34px, 0); } }
+@keyframes ry-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes ry-grow-x { from { transform: scaleX(0); } }
+@keyframes ry-grow-y { from { transform: scaleY(0); } }
+@keyframes ry-float { 50% { transform: translate3d(0, -12px, 0); } }
+
+/* ---------- блоки в углу ---------- */
+#rx-year .ry-pixels { --p: calc(var(--u) * 3.6); position: absolute; right: 0; bottom: 0; z-index: 0; }
+#rx-year .ry-pixels i { position: absolute; right: calc(var(--x) * var(--p)); bottom: calc(var(--y) * var(--p)); width: var(--p); height: var(--p); background: var(--ink); opacity: var(--o); }
+#rx-year .ry-card.now .ry-pixels i { animation: ry-block .5s cubic-bezier(.2, 1, .3, 1) calc(var(--d) * 45ms) both; }
+@keyframes ry-block { from { opacity: 0; transform: translate3d(0, -60px, 0); } }
+
+/* ---------- правая половина ---------- */
+#rx-year .ry-art { position: relative; z-index: 2; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 3); }
+#rx-year .ry-head, #rx-year .ry-block { display: block; width: calc(var(--u) * 17); height: calc(var(--u) * 17); object-fit: contain; image-rendering: pixelated; }
+#rx-year .ry-head { border-radius: calc(var(--u) * 1.6); box-shadow: 0 calc(var(--u) * 1.6) 0 rgba(0, 0, 0, .22); }
+#rx-year .ry-head.own { width: calc(var(--u) * 25); height: calc(var(--u) * 25); }
+#rx-year .ry-card.now .ry-head, #rx-year .ry-card.now .ry-sym { animation: ry-pop .6s cubic-bezier(.2, 1.4, .4, 1) .22s both; }
+#rx-year .ry-card.now .ry-block { animation: ry-pop .6s cubic-bezier(.2, 1.4, .4, 1) .22s both, ry-float 4.5s ease-in-out .9s infinite; }
+#rx-year .ry-sym { font-size: calc(var(--u) * 18); line-height: 1; color: inherit; }
+
+#rx-year .ry-rest { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .9); counter-reset: place 1; }
+#rx-year .ry-rest li { position: relative; display: flex; align-items: center; gap: 12px; min-height: calc(var(--u) * 4.4); padding: 0 calc(var(--u) * 1.5); border-radius: calc(var(--u) * 1.2); background: color-mix(in srgb, var(--ink) 11%, transparent); overflow: hidden; counter-increment: place; }
+#rx-year .ry-rest li::before { content: counter(place); position: relative; z-index: 1; font-weight: 800; font-size: max(14px, calc(var(--u) * 1.6)); opacity: .65; }
+#rx-year .ry-rest i { position: absolute; inset: 0 auto 0 0; width: var(--w); background: color-mix(in srgb, var(--ink) 17%, transparent); transform-origin: left; }
+#rx-year .ry-card.now .ry-rest i { animation: ry-grow-x .8s cubic-bezier(.2, 1, .3, 1) calc(.35s + var(--d) * .08s) both; }
+#rx-year .ry-rest span { position: relative; flex: 1; min-width: 0; font-size: max(14px, calc(var(--u) * 1.65)); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; }
+#rx-year .ry-rest b { position: relative; flex: none; font-size: max(13px, calc(var(--u) * 1.5)); font-weight: 700; color: inherit; }
+
+#rx-year .ry-months { width: 100%; height: 72%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: calc(var(--u) * .7); }
+#rx-year .ry-months div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
+#rx-year .ry-months i { display: block; width: 100%; height: var(--h); border-radius: calc(var(--u) * .5); background: color-mix(in srgb, var(--ink) 38%, transparent); transform-origin: bottom; }
+#rx-year .ry-months .top i { background: var(--ink); }
+#rx-year .ry-months span { flex: none; font-size: max(11px, calc(var(--u) * 1.15)); font-weight: 650; color: inherit; }
+#rx-year .ry-card.now .ry-months i { animation: ry-grow-y .7s cubic-bezier(.2, 1, .3, 1) calc(.2s + var(--d) * .04s) both; }
+
+#rx-year .ry-cloud { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; align-content: center; gap: calc(var(--u) * .6) calc(var(--u) * 1.8); height: 100%; }
+#rx-year .ry-cloud span { font-size: calc(var(--u) * 5 * var(--s)); font-weight: 800; letter-spacing: -.03em; line-height: 1.15; color: inherit; opacity: calc(.35 + var(--s) * .6); }
+#rx-year .ry-card.now .ry-cloud span { animation: ry-pop .5s cubic-bezier(.2, 1.4, .4, 1) calc(.25s + var(--d) * .05s) backwards; }
+
+#rx-year .ry-chat { width: 100%; display: flex; flex-direction: column; gap: calc(var(--u) * .7); font-family: "Fira Code", monospace; }
+#rx-year .ry-chat p { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(var(--u) * 1.1) calc(var(--u) * 1.6); border-radius: calc(var(--u) * 1); background: rgba(255, 255, 255, .07); font-size: max(14px, calc(var(--u) * 1.6)); color: inherit; }
+#rx-year .ry-chat b { font-family: Manrope, sans-serif; font-weight: 650; font-size: .88em; opacity: .7; color: inherit; white-space: nowrap; }
+#rx-year .ry-chat span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; color: inherit; }
+#rx-year .ry-chat .typed { justify-content: flex-start; gap: 2px; background: #000; color: #7dffa6; font-size: max(17px, calc(var(--u) * 2.3)); margin-bottom: calc(var(--u) * .8); }
+#rx-year .ry-chat .typed i { width: .6em; height: 1.15em; background: #7dffa6; animation: ry-caret 1s steps(1) infinite; }
+#rx-year .ry-card.now .ry-chat .typed span { animation: ry-type calc(var(--n) * 70ms) steps(var(--n)) .4s both; }
+#rx-year .ry-card.now .ry-chat p:not(.typed) { animation: ry-rise .5s cubic-bezier(.2, 1, .3, 1) calc(.5s + var(--d) * .07s) both; }
+@keyframes ry-caret { 50% { opacity: 0; } }
+@keyframes ry-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+#rx-year .ry-stairs { width: 100%; height: 74%; display: flex; align-items: flex-end; gap: 4px; }
+#rx-year .ry-stairs i { flex: 1; height: calc(var(--h) / var(--n) * 100%); background: color-mix(in srgb, var(--ink) calc(30% + var(--h) / var(--n) * 70%), transparent); transform-origin: bottom; border-radius: 4px; }
+#rx-year .ry-card.now .ry-stairs i { animation: ry-grow-y .55s cubic-bezier(.2, 1.2, .3, 1) calc(.25s + var(--d) * .07s) both; }
+
+#rx-year .ry-clock { width: 100%; max-height: 100%; }
+#rx-year .ry-clock rect { fill: currentColor; opacity: .32; }
+#rx-year .ry-clock rect.on { opacity: 1; }
+#rx-year .ry-clock text { fill: currentColor; font-size: 11px; font-weight: 700; text-anchor: middle; }
+#rx-year .ry-card.now .ry-clock { animation: ry-turn .9s cubic-bezier(.2, 1, .3, 1) .15s both; }
+@keyframes ry-turn { from { opacity: 0; transform: rotate(-60deg) scale(.8); } }
+
+#rx-year .ry-facts { width: 100%; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 1); }
+#rx-year .ry-facts div { padding: calc(var(--u) * 1.7); border-radius: calc(var(--u) * 1.5); background: color-mix(in srgb, var(--ink) 14%, transparent); }
+#rx-year .ry-facts dd { margin: 0; font-size: calc(var(--u) * 3.4); font-weight: 800; letter-spacing: -.04em; line-height: 1.1; color: inherit; }
+#rx-year .ry-facts dt { margin-top: 4px; font-size: max(13px, calc(var(--u) * 1.35)); font-weight: 600; color: inherit; opacity: .85; }
+#rx-year .ry-card.now .ry-facts div { animation: ry-rise .5s cubic-bezier(.2, 1, .3, 1) calc(.25s + var(--d) * .06s) both; }
+
+/* ---------- цвета ---------- */
+#rx-year .time { --c: #ff5b35; --ink: #1d0700; }
+#rx-year .server { --c: #1fc27a; --ink: #00210f; }
+#rx-year .version { --c: #2f7dff; }
+#rx-year .pack { --c: #ffa51f; --ink: #271400; }
+#rx-year .word { --c: #ffe03d; --ink: #1c1600; }
+#rx-year .command { --c: #1b1e27; }
+#rx-year .prey { --c: #e5264b; }
+#rx-year .killer { --c: #3d1a78; }
+#rx-year .wins { --c: #b8f042; --ink: #142000; }
+#rx-year .losses { --c: #56647a; }
+#rx-year .part.night { --c: #141b4d; --ink: #dfe4ff; }
+#rx-year .part.morning { --c: #ffb3a1; --ink: #33100a; }
+#rx-year .part.day { --c: #5cc8ff; --ink: #00202f; }
+#rx-year .part.evening { --c: #c2417f; }
+#rx-year .persona { --c: #ff6ab0; --ink: #2d0018; }
+#rx-year .empty { --c: #23252e; }
+
+/* Календарь широкий: текст сверху, сетка на всю карточку */
+#rx-year .days { --c: #0f3b2b; --ink: #d9ffe9; grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: calc(var(--u) * 2); }
+#rx-year .days .ry-art { height: auto; }
+#rx-year .days .ry-number b { display: inline; font-size: calc(var(--u) * 11); }
+#rx-year .days .ry-number small { display: inline; margin-left: .35em; }
+#rx-year .days .ry-text { max-width: 44em; }
+#rx-year .days .ry-pixels { display: none; }
+#rx-year .ry-calendar { width: 100%; display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+#rx-year .ry-calendar i { aspect-ratio: 1; border-radius: 22%; background: #1c503c; }
+#rx-year .ry-calendar .off { visibility: hidden; }
+#rx-year .ry-calendar .l1 { background: #2b8a5c; }
+#rx-year .ry-calendar .l2 { background: #3fc27e; }
+#rx-year .ry-calendar .l3 { background: #74ec9f; }
+#rx-year .ry-calendar .l4 { background: #e2ffc9; }
+#rx-year .ry-card.now .ry-calendar { animation: ry-wipe 1s cubic-bezier(.3, .6, .3, 1) .25s both; }
+@keyframes ry-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+html.noAnimations #rx-year, html.noAnimations #rx-year * { animation: none !important; transition: none !important; }
+@media (max-width: 1000px) {
+    #rx-year .ry-stage { margin: 30px 84px 30px; }
+    #rx-year .ry-nav { width: 48px; height: 48px; border-radius: 16px; }
+    #rx-year .ry-nav.prev { left: 18px; }
+    #rx-year .ry-nav.next { right: 18px; }
+    #rx-year .ry-card { padding: calc(var(--u) * 4); gap: calc(var(--u) * 3); }
+}

@@ -134,7 +134,7 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bundle }}
         shell: pwsh
         timeout-minutes: 12
-        run: ./tauri/tests/update-install.ps1 out 5.5.1
+        run: ./tauri/tests/update-install.ps1 out 5.5.2
 
       - name: Core tests (Rust)
         shell: bash

@@ -104,6 +104,7 @@
     <script type="application/x-rx-script" src="./js/RxFriends.js"></script>
     <script type="application/x-rx-script" src="./js/RxFriendsUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxTunnel.js"></script>
+    <script type="application/x-rx-script" src="./js/RxJoin.js"></script>
     <script type="application/x-rx-script" src="./js/RxAdminUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxAchievements.js"></script>
     <script type="application/x-rx-script" src="./js/RxMediaIsland.js"></script>
@@ -119,6 +120,7 @@
     <script type="application/x-rx-script" src="./js/RxFps.js"></script>
     <script type="application/x-rx-script" src="./js/RxSafeStart.js"></script>
     <script type="application/x-rx-script" src="./js/RxKeybinds.js"></script>
+    <script type="application/x-rx-script" src="./js/RxModConfigs.js"></script>
     <script type="application/x-rx-script" src="./js/RxCleanup.js"></script>
     <script type="application/x-rx-script" src="./js/RxReport.js"></script>
     <script type="application/x-rx-script" src="./js/RxCommunity.js"></script>
@@ -129,6 +131,9 @@
     <script type="application/x-rx-script" src="./js/RxPackFolders.js"></script>
     <script type="application/x-rx-script" src="./js/RxMp4.js"></script>
     <script type="application/x-rx-script" src="./js/RxBackdrop.js"></script>
+    <script type="application/x-rx-script" src="./js/RxWindowDrag.js"></script>
+    <script type="application/x-rx-script" src="./js/RxYear.js"></script>
+    <script type="application/x-rx-script" src="./js/RxYearUI.js"></script>
     <script type="application/x-rx-script" src="./js/RxBlockIcons.js"></script>
     <script type="application/x-rx-script" src="./js/Rx5.js"></script>
     <script type="application/x-rx-script" src="./js/Rx5Onboarding.js"></script>
@@ -138,6 +143,10 @@
     <link href="./css/rx5.css" rel="stylesheet">
     <link href="./css/rx5-pages.css" rel="stylesheet">
     <link href="./css/rx5-ps.css" rel="stylesheet">
+    <link href="./css/rx-configs.css" rel="stylesheet">
+    <link href="./css/rx-windows.css" rel="stylesheet">
+    <link href="./css/rx-year.css" rel="stylesheet">
+    <link href="./css/rx-people.css" rel="stylesheet">
 
     <title>RxLauncher</title>
 </head>
@@ -261,22 +270,19 @@
 
         // Переводим DOM сразу до показа окна (без 500 мс паузы и мелькания ключей {{...}})
         RxTranslator.translateAllNodes();
+
+        // Заставка нужна не всегда. Решаем до показа окна: иначе она успевала мелькнуть на долю секунды и пропасть
+        const splash = !IS_APP_IN_DEV && RxUI.wantsSplash();
+        if (!splash) {
+            $(".hide-on-loading").removeClass("hide-on-loading");
+            $(".loading-screen").hide();
+        }
         $("html").show();
 
         // Окно появляется, когда интерфейс готов: без пустого тёмного окна, анимация видна с первого кадра
         await RxUI.revealWindow();
-        if (!IS_APP_IN_DEV && RxConfig.read("disableStartupAnimation", false) !== true) {
-            // Запустить загрузочную анимацию
-            RxUI.startLoadScreenAnimation();
-            // Показываем окно
-            $("html").addClass("animate__animated animate__fadeIn animate__fast");
-            RxCollector.writeLog("Started animation");
-        } else {
-            // Отключить все эффекты для максимально быстрого запуска
-            $(".hide-on-loading").removeClass("hide-on-loading");
-            $(".loading-screen").hide();
-            RxCollector.writeLog("DEVMODE: No start animation");
-        }
+        if (splash) RxUI.startLoadScreenAnimation();
+        RxCollector.writeLog(splash ? "Started animation" : "No start animation");
 
         // Брошенный мимо зоны файл не должен открываться вместо лаунчера
         $(document).on("dragover drop", (event) => event.preventDefault());
@@ -331,6 +337,7 @@
         // Список языков для настроек и очистка старого кэша — после первого кадра, не тормозим запуск
         setTimeout(() => RxTranslator.loadLanguagesList(), 300);
         setTimeout(() => RxAssetsParsers.clearAssetsCache(), 4000);
+        setTimeout(() => { RxYear.load(); RxYear.announce(); }, 6000);
 
         // Пустая копия рядом с настоящей: предлагаем открыть настоящую вместо знакомства с нуля
         if (!IS_APP_IN_TEST && await RxCopies.offer()) return;

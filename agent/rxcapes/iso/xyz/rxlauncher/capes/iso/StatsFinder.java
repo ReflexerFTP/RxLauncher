@@ -20,7 +20,8 @@ import org.objectweb.asm.Opcodes;
  *   4) ChatComponent.logChatMessage — живой Component чата с TranslatableContents (death.attack.*);
  *   5) MultiPlayerGameMode.attack — фиксация атак игрока по целям;
  *   6) LivingEntity.handleEntityEvent(byte) — точный момент смерти сущности (eventId == 3);
- *   7) StatsCounter.increment — реальное изменение ванильных счётчиков (mob_kills, player_kills, deaths).
+ *   7) StatsCounter.increment — реальное изменение ванильных счётчиков (mob_kills, player_kills, deaths);
+ *   8) ChatComponent.addRecentChat(String) — то, что игрок сам отправил в чат (для «Итогов года»).
  */
 final class StatsFinder {
     enum Kind {
@@ -115,6 +116,8 @@ final class StatsFinder {
         List<String[]> byteMethods = new ArrayList<>();
         List<String[]> statIncCandidates = new ArrayList<>();
         List<String[]> setHealthCandidates = new ArrayList<>();
+        List<String[]> sayCandidates = new ArrayList<>();
+        boolean[] logsChat = {false};
 
         new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
             @Override
@@ -152,6 +155,10 @@ final class StatsFinder {
                     return null;
                 }
 
+                if (maybeChat && (access & Opcodes.ACC_PUBLIC) != 0 && "(Ljava/lang/String;)V".equals(desc) && !"<init>".equals(name)) {
+                    sayCandidates.add(new String[]{name, desc});
+                }
+
                 boolean isObjVoid = isOneObjVoid(desc);
                 boolean isObjBoolVoid = isOneObjBoolVoid(desc);
                 boolean isTwoObjVoid = isTwoObjVoid(desc);
@@ -176,7 +183,10 @@ final class StatsFinder {
                     public void visitLdcInsn(Object value) {
                         if (maybeChat && value instanceof String) {
                             String s = (String) value;
-                            if ("[CHAT] {}".equals(s) || "[CHAT] ".equals(s)) hasChatLiteral = true;
+                            if ("[CHAT] {}".equals(s) || "[CHAT] ".equals(s)) {
+                                hasChatLiteral = true;
+                                logsChat[0] = true;
+                            }
                         }
                     }
 
@@ -236,6 +246,14 @@ final class StatsFinder {
                 };
             }
         }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+
+        // Только в самом классе чата и только если такой метод там один
+        if (logsChat[0] && sayCandidates.size() == 1) {
+            String[] say = sayCandidates.get(0);
+            boolean taken = false;
+            for (Hook hook : hooks) if (hook.method.equals(say[0]) && say[1].equals(hook.descriptor)) taken = true;
+            if (!taken) hooks.add(new Hook(say[0], say[1], Kind.ENTRY_ARG1, "say"));
+        }
 
         if (maybeLiving && byteMethods.size() == 1) {
             hooks.add(new Hook(byteMethods.get(0)[0], byteMethods.get(0)[1], Kind.ENTRY_THIS_BYTE1, "entityEvent"));

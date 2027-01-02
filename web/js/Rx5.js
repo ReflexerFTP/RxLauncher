@@ -211,6 +211,23 @@ class Rx5 {
     // ---------- всплывающие меню ----------
     static openPop = null;
 
+    // «Ещё»: главная страница и «Инструменты»; высота меню подстраивается под открытую
+    static morePage = (name, animate = true) => {
+        const pages = document.querySelector("#rx5-pop-more .mr-pages");
+        if (!pages) return;
+        pages.classList.toggle("still", !animate);
+        pages.classList.toggle("tools", name === "tools");
+        for (const page of pages.children) {
+            const on = page.dataset.morePage === name;
+            page.inert = !on;
+            if (on) pages.style.height = `${page.offsetHeight}px`;
+        }
+        if (animate) {
+            Rx5.sfx.swipe();
+            pages.querySelector(`[data-more-page="${name}"] button`)?.focus({preventScroll: true});
+        }
+    };
+
     static closeAll = () => {
         if (Rx5.openPop) {
             Rx5.openPop.classList.remove("on");
@@ -231,6 +248,7 @@ class Rx5 {
         if (id === "profile") Rx5.renderProfile();
         if (id === "downloads") Rx5.renderDownloads();
         if (id === "notes") Rx5.renderNotes(true);
+        if (id === "more") { Rx5.morePage("main", false); RxYear.syncEntry(); }
         const rect = anchor.getBoundingClientRect();
         element.style.transformOrigin = "";
         if (id === "pack") {
@@ -934,16 +952,20 @@ class Rx5 {
             return url ? `background-image:url('${Rx5.esc(url)}')` : "";
         };
         const keys = Rx5.bgKeys();
+        const own = "image:custom", ownUrl = RxBackdrop.peekThumb(own);
         $("[data-rx5-bgmini]").html(keys.map(key => `<button type="button" class="${key === current ? "on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
             data-rx5-bg="${Rx5.esc(key)}" title="${Rx5.esc(RxBackdrop.label(key))}${RxBackdrop.isPremium(key) ? " · Игрок+" : ""}" style="${thumb(key)}">${key === "image:custom" && !thumb(key) ? `<span class="material-symbols-outlined">add_photo_alternate</span>` : ""}</button>`).join(""));
-        $("[data-rx5-bgs]").html(keys.map((key, index) => `<div class="rx5-bgc${key === current ? " on" : ""}${locked(key) ? " plus" : ""}${key === "image:custom" ? " own" : ""}"
+        // Своя картинка — не живой фон: в настройках она стоит первой среди картинок
+        $("[data-rx5-bgs]").html(keys.filter(key => key !== own).map((key, index) => `<div class="rx5-bgc${key === current ? " on" : ""}${locked(key) ? " plus" : ""}"
             data-rx5-bg="${Rx5.esc(key)}" style="${thumb(key)};animation-delay:${index * 30}ms" tabindex="0">
             <div class="chk"><span class="material-symbols-outlined">check</span></div>
-            ${key === "image:custom" && !thumb(key) ? `<span class="material-symbols-outlined big">add_photo_alternate</span>` : ""}
             <span class="name">${Rx5.esc(RxBackdrop.label(key))}</span>
         </div>`).join(""));
-        // Картинки из прошлых версий — только в настройках
-        $("[data-rx5-bgimgs]").html(RxBackdrop.IMAGES.map((id, index) => `<div class="rx5-bgc${current === `image:${id}` ? " on" : ""}" data-rx5-bg="image:${id}"
+        // Своя и готовые картинки — только в настройках
+        $("[data-rx5-bgimgs]").html(`<div class="rx5-bgc own${current === own ? " on" : ""}" data-rx5-bg="${own}" style="${thumb(own)}" tabindex="0">
+            <div class="chk"><span class="material-symbols-outlined">check</span></div>
+            ${ownUrl ? "" : `<span class="material-symbols-outlined big">add_photo_alternate</span>`}
+            <span class="name">${Rx5.esc(RxBackdrop.label(own))}</span></div>` + RxBackdrop.IMAGES.map((id, index) => `<div class="rx5-bgc${current === `image:${id}` ? " on" : ""}" data-rx5-bg="image:${id}"
             style="background-image:url('assets/backgrounds/min/${id}.${Number(id) >= 6 ? "jpg" : "webp"}');animation-delay:${index * 30}ms" tabindex="0">
             <div class="chk"><span class="material-symbols-outlined">check</span></div></div>`).join(""));
         RxBackdrop.renderThumbsAsync(keys, (key, url) => {
@@ -1019,6 +1041,7 @@ class Rx5 {
             {t: Rx5.t("more.worlds"), s: kind("action"), icon: "public", run: Rx5.openWorlds},
             {t: MESSAGES.safeStart.title, s: kind("action"), icon: "extension_off", run: () => RxSafeStart.launch()},
             {t: MESSAGES.keybinds.title, s: kind("action"), icon: "keyboard", run: () => RxKeybinds.open()},
+            {t: MESSAGES.configs.title, s: kind("action"), icon: "tune", run: () => RxModConfigs.open()},
             {t: MESSAGES.cleanup.title, s: kind("action"), icon: "cleaning_services", run: () => RxCleanup.open()},
             {t: MESSAGES.report.title, s: kind("action"), icon: "support_agent", run: () => RxReport.open()},
             {t: MESSAGES.flymenu.folder, s: kind("action"), icon: "folder", run: () => openExternal(GAME_DATA)},
@@ -1064,6 +1087,9 @@ class Rx5 {
             case "people": Rx5.closeAll(); return RxProfiles.openPeople();
             case "import": Rx5.closeAll(); await Rx5.go("settings"); return Rx5.settingsTab("import");
             case "backups": Rx5.closeAll(); return RxBackups.open();
+            case "moreTools": return Rx5.morePage("tools");
+            case "moreMain": return Rx5.morePage("main");
+            case "year": Rx5.closeAll(); return RxYear.open();
             case "folder": Rx5.closeAll(); return openExternal(GAME_DATA);
             case "diagnostics": Rx5.closeAll(); return RxDiagnostics.open();
             case "report": Rx5.closeAll(); return RxReport.open();
@@ -1363,6 +1389,7 @@ class Rx5 {
         Rx5.lastDeepLink = {raw: link, at: now};
         RxCollector.writeLog(`DeepLink: received ${link}`);
         const rest = link.replace(/^rxlauncher:\/\//i, "").replace(/\/+$/, "");
+        if (/^(?:join|invite)\//.test(rest)) return RxJoin.handleLink(rest);
         if (rest.startsWith("pack/")) {
             const code = rest.slice(5);
             if (!/^RX1-[A-Za-z0-9_-]{6,}$/.test(code)) return false;

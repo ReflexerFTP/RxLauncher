@@ -32,6 +32,7 @@ const context = vm.createContext({
     os,
     path,
     Buffer,
+    crypto: require("node:crypto"),
     Date,
     Intl,
     MESSAGES: {commons: {notSelected: "none"}, mods: {}},
@@ -52,7 +53,8 @@ const context = vm.createContext({
 });
 
 const source = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxModsManager.js"), "utf8");
-vm.runInContext(`${source}\nthis.RxModsManager = RxModsManager;`, context, {filename: "RxModsManager.js"});
+const snapshots = fs.readFileSync(path.join(__dirname, "..", "web", "js", "RxSnapshots.js"), "utf8");
+vm.runInContext(`${snapshots}\n${source}\nthis.RxModsManager = RxModsManager; this.RxSnapshots = RxSnapshots;`, context, {filename: "RxModsManager.js"});
 const manager = context.RxModsManager;
 manager.refresh = () => true;
 
@@ -77,6 +79,8 @@ assert.ok(fs.existsSync(validJar));
 async function checkDeletion() {
     assert.strictEqual(await manager.remove(path.basename(validJar)), true, "managed JAR must be removable");
     assert.strictEqual(fs.existsSync(validJar), false);
+    // Удалённое лежит в снимке: его возвращает Ctrl+Z
+    assert.ok(context.RxSnapshots.lastDeleted(path.dirname(modsPath)), "deleted JAR must be restorable");
 }
 checkDeletion().then(() => console.log("Mods manager tests passed"))
     .finally(() => fs.rmSync(tempRoot, {recursive: true, force: true}))

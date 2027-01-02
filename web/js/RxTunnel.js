@@ -28,7 +28,10 @@ class RxTunnel {
         }
     };
 
-    static open = async (portOverride = null) => {
+    static clearWorld = () => { if (typeof RxShare !== "undefined") RxShare.closeLiveWorld?.(); };
+
+    // quiet — мир открывают ради ссылки другу: в буфер и в сообщение попадёт она, а не адрес
+    static open = async (portOverride = null, {quiet = false} = {}) => {
         if (RxTunnel.busy) return false;
         if (!RxAccount.isLoggedIn()) {
             RxToasts.create(RxTunnel.t("needAccount", "Войдите в аккаунт RxLauncher"), "person", RxTunnel.t("needAccountHint", ""), "warning");
@@ -62,12 +65,14 @@ class RxTunnel {
                 ttlSec: Number(opened.ttlSec) || Number(ticketData.ttlSec) || 7200
             };
             RxTunnel.publishToFriends(opened.address);
-            if (typeof RxShare !== "undefined" && typeof RxShare.updateHostTunnelAddress === "function") {
+            if (!quiet && typeof RxShare !== "undefined" && typeof RxShare.updateHostTunnelAddress === "function") {
                 RxShare.updateHostTunnelAddress(opened.address).catch(() => {});
             }
             $("#modal-together [data-share-server]").val(opened.address);
-            try { require("electron").clipboard.writeText(opened.address); } catch (_) {}
-            RxToasts.create(RxTunnel.t("opened", "Мир открыт для друзей"), "public", opened.address, "success");
+            if (!quiet) {
+                try { require("electron").clipboard.writeText(opened.address); } catch (_) {}
+                RxToasts.create(RxTunnel.t("opened", "Мир открыт для друзей"), "public", opened.address, "success");
+            }
             RxCollector.writeLog(`RxTunnel: opened ${opened.address} -> 127.0.0.1:${localPort}`);
             return true;
         } catch (error) {
@@ -88,6 +93,7 @@ class RxTunnel {
             await ipcRenderer.invoke("tunnel-close");
             RxTunnel.state = {state: "closed", address: "", port: 0, localPort: 0, players: 0, maxPlayers: 3, ttlSec: 7200};
             RxTunnel.publishToFriends("");
+            RxTunnel.clearWorld();
             RxToasts.create(RxTunnel.t("closed", "Доступ к миру закрыт"), "link_off");
             return true;
         } catch (error) {
@@ -103,13 +109,6 @@ class RxTunnel {
         if (RxTunnel.state.state !== "open" || !RxTunnel.state.address) return;
         require("electron").clipboard.writeText(RxTunnel.state.address);
         RxToasts.create(RxTunnel.t("addressCopied", "Адрес скопирован"), "content_copy", RxTunnel.state.address, "success");
-    };
-
-    static copyLink = () => {
-        if (RxTunnel.state.state !== "open" || !RxTunnel.state.address) return;
-        const link = `rxlauncher://play/${RxTunnel.state.address}`;
-        require("electron").clipboard.writeText(link);
-        RxToasts.create(RxTunnel.t("linkCopied", "Ссылка скопирована"), "link", link, "success");
     };
 
     static inviteFriend = async () => {
@@ -152,11 +151,11 @@ class RxTunnel {
                     type: "info",
                     duration: 12000,
                     action: {
-                        label: RxTunnel.t("openNow", "Открыть друзьям"),
+                        label: RxTunnel.t("openNow", "Позвать друга"),
                         onClick: async () => {
                             await RxModals.switchModal("together");
                             $("#modal-together [data-tunnel-port]").val(String(num));
-                            RxTunnel.open(num);
+                            RxJoin.share(num);
                         }
                     }
                 }
@@ -190,6 +189,7 @@ class RxTunnel {
             RxTunnel.state = {state: "closed", address: "", port: 0, localPort: 0, players: 0, maxPlayers: 3, ttlSec: 7200};
             if (wasOpen) {
                 RxTunnel.publishToFriends("");
+                RxTunnel.clearWorld();
                 if (data.reason && !["user", "stopped", "gameClosed"].includes(data.reason)) {
                     RxToasts.create(RxTunnel.t("disconnected", "Туннель закрылся"), "link_off", RxTunnel.errorText({code: data.reason}), "warning");
                 }
@@ -240,7 +240,6 @@ class RxTunnel {
             $modal.on("click", '[data-tunnel-action="open"]', () => RxTunnel.open());
             $modal.on("click", '[data-tunnel-action="close"]', () => RxTunnel.close());
             $modal.on("click", '[data-tunnel-action="copy"]', () => RxTunnel.copyAddress());
-            $modal.on("click", '[data-tunnel-action="copy-link"]', () => RxTunnel.copyLink());
             $modal.on("click", '[data-tunnel-action="invite"]', () => RxTunnel.inviteFriend());
             $modal.on("click", '[data-tunnel-action="plus"]', () => {
                 const nick = RxAccount?.user?.nick ? `?nick=${encodeURIComponent(RxAccount.user.nick)}` : "";

@@ -121,11 +121,11 @@ class RxTogetherUI {
         }
     };
 
-    static inviteText = (data, code) => RxTogetherUI.t("inviteText")
+    static inviteText = (data, code) => (/^RXS-/.test(code) ? RxJoin.t("inviteText") : RxTogetherUI.t("inviteText"))
         .replace("{name}", data.n)
         .replace("{version}", `${RxTogetherUI.loaderLabel(data.l)} ${data.g}`)
         .replace("{server}", data.sv ? RxTogetherUI.t("inviteServer").replace("{0}", data.sv) : "")
-        .replace("{code}", code);
+        .replace("{code}", /^RXS-/.test(code) ? RxJoin.link(code) : code);
 
     static copy = (text, toast) => {
         RxTogetherUI.clipboard().writeText(text);
@@ -168,6 +168,9 @@ class RxTogetherUI {
         const value = text ?? String($modal.find("[data-join-code]").val() || "");
         try {
             const syncCode = RxShare.extractSyncCode(value);
+            // Вставили ссылку целиком: в ней записано, кто позвал
+            const inviter = value.match(/[?&]by=([A-Za-z0-9_]{3,16})(?![A-Za-z0-9_])/)?.[1];
+            if (inviter) RxJoin.rememberInviter(inviter);
             const data = syncCode ? await RxShare.fetchLivePack(syncCode) : RxShare.decode(value);
             // Пока ждали ответа, вставили другой код — показывать старый уже нельзя
             if (token !== RxTogetherUI.checkToken) return false;

@@ -143,7 +143,7 @@
         }
         const gate = RxLaunchConfigurator.windowGate(resultConfig);
         if (gate) resultConfig.windowGate = gate;
-        return RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed);
+        return RxCapes.setupLaunch(resultConfig, activeAccount, versionParsed, server);
     }
 
     static setupAuthlib = async (config, activeAccount) => {
